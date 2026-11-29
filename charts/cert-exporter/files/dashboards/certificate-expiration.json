@@ -26,7 +26,7 @@
         "cert-exporter"
       ],
       "asDropdown": false,
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": true,
       "title": "cert-exporter",
       "icon": "external link",
@@ -274,13 +274,13 @@
         "label": "Exporter Namespace",
         "multi": false,
         "name": "namespace",
-        "query": "label_values(cert_exporter_secret_expires_in_seconds, namespace)",
+        "query": "label_values(cert_exporter_build_info, namespace)",
         "type": "query",
         "refresh": 1,
         "sort": 1,
         "current": {},
         "options": [],
-        "definition": "label_values(cert_exporter_secret_expires_in_seconds, namespace)",
+        "definition": "label_values(cert_exporter_build_info, namespace)",
         "description": "The exporter to show. One at a time: exporters in different namespaces can report the same secret."
       },
       {

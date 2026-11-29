@@ -58,6 +58,9 @@ for f in "${!uids[@]}"; do
   # one exporter at a time: exporters in different namespaces can report the same secret
   jq -e '.templating.list[] | select(.name == "namespace") | .multi == false and .includeAll == false' <<<"$json" >/dev/null \
     || fail "$f: the exporter namespace variable must be single-select"
+  # same exporter picker in both dashboards (also without reported secrets), kept when following the links
+  jq -e '(.templating.list[] | select(.name == "namespace") | .query == "label_values(cert_exporter_build_info, namespace)") and ([.links[].includeVars] | all)' <<<"$json" >/dev/null \
+    || fail "$f: the namespace variable must come from cert_exporter_build_info and links must keep variables"
 done
 
 # 2. a missing dashboards map uses the defaults (no nil pointer)
