@@ -4,12 +4,27 @@
 pycsw:
   image:
     repository: common/pycsw
-    tag: &pycswVersion "v6.7.2"
-    pullPolicy: IfNotPresent # TODO: remove after set this as the default value within service
+    tag: &pycswVersion "v7.0.5"
+  imagePullPolicy: IfNotPresent # TODO: remove after set this as the default value within service
 
+  # ConfigMap with the raster pycsw.cfg + mappings.py (templates/pycsw-configmaps.yaml)
+  existingConfigmap: "{{ .Release.Name }}-pycsw-config"
+
+  # rendered into config/pycsw.cfg by templates/pycsw-configmaps.yaml
   filterProductStatus: true
 
+  mclabels:
+    owner: raster
+    gisDomain: raster
+
   env:
+    # rendered into config/pycsw.cfg by templates/pycsw-configmaps.yaml
+    loglevel: WARNING
+    logfile: ""
+    profiles: mc_raster
+    cors:
+      # CORS headers and origin are always returned by the nginx sidecar; enabling them here duplicates Access-Control-Allow-Origin
+      enabled: false
     uwsgi:
       processes: 6
       threads: 2
@@ -31,6 +46,9 @@ pycsw:
     mclabels:
       partOf: serving
       owner: raster
+      gisDomain: raster
+    authorization:
+      domain: raster
     prometheusExporter:
        image:
          repository: common/nginx/nginx-prometheus-exporter
@@ -44,12 +62,26 @@ pycsw-private:
   image:
     repository: common/pycsw
     tag: *pycswVersion
-    pullPolicy: IfNotPresent # TODO: remove after set this as the default value within service
+  imagePullPolicy: IfNotPresent # TODO: remove after set this as the default value within service
+
+  # ConfigMap with the raster pycsw.cfg + mappings.py (templates/pycsw-configmaps.yaml)
+  existingConfigmap: "{{ .Release.Name }}-pycsw-private-config"
+
+  # rendered into config/pycsw.cfg by templates/pycsw-configmaps.yaml
+  filterProductStatus: false
 
   mclabels:
-    logScraping: true # TODO: fix the key typo in service
+    owner: raster
+    gisDomain: raster
 
   env:
+    # rendered into config/pycsw.cfg by templates/pycsw-configmaps.yaml
+    loglevel: WARNING
+    logfile: ""
+    profiles: mc_raster
+    cors:
+      # CORS headers and origin are always returned by the nginx sidecar; enabling them here duplicates Access-Control-Allow-Origin
+      enabled: false
     uwsgi:
       processes: 6
       threads: 2
@@ -71,6 +103,9 @@ pycsw-private:
     mclabels:
       partOf: serving
       owner: raster
+      gisDomain: raster
+    authorization:
+      domain: raster
     prometheusExporter:
        image:
          repository: common/nginx/nginx-prometheus-exporter
