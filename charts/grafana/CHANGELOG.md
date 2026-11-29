@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.0.0...grafana-v2.0.1) (2026-11-29)
+
+
+### 🐛 Bug Fixes
+
+* **grafana:** give each sidecar its own health port and use k8s-sidecar 2.14.3 (MAPCO-10863) ([#229](https://github.com/MapColonies/helm-charts-new/issues/229)) ([5a74a13](https://github.com/MapColonies/helm-charts-new/commit/5a74a133c259cf5df5984f1dc530a24a5fbc1e7b))
+
 ## [2.0.0](https://github.com/MapColonies/helm-charts-new/compare/grafana-v1.4.0...grafana-v2.0.0) (2026-11-11)
 
 
