@@ -1,0 +1,20 @@
+{{/*
+Raster pycsw configuration for the common pycsw chart (>= 7.0.0), which no longer
+ships pycsw.cfg / mappings.py. Each pycsw instance (pycsw, pycsw-private) gets its
+own ConfigMap, passed to it through its existingConfigmap value.
+config/pycsw.cfg reads the instance values as .instance (env.loglevel, env.logfile,
+env.maxrecords, env.profiles, filterProductStatus).
+*/}}
+{{- range $instance := list "pycsw" "pycsw-private" }}
+{{- $values := index $.Values $instance }}
+{{- if hasKey $values "enabled" | ternary $values.enabled true }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-%s-config" $.Release.Name $instance }}
+data:
+  pycsw.cfg: {{ tpl ($.Files.Get "config/pycsw.cfg") (merge (dict "instance" $values) $) | quote }}
+  mappings.py: {{ $.Files.Get "config/mappings.py" | quote }}
+{{- end }}
+{{- end }}
