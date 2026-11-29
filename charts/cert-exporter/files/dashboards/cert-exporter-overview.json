@@ -99,8 +99,8 @@
           },
           "editorMode": "code",
           "expr": "count(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_expires_in_seconds{namespace=~\"$namespace\"}) <= 182 * 86400) or (0 * count(cert_exporter_build_info{namespace=~\"$namespace\"}))",
-          "instant": false,
-          "range": true,
+          "instant": true,
+          "range": false,
           "legendFormat": "Certificates",
           "refId": "A"
         }
@@ -164,8 +164,8 @@
           },
           "editorMode": "code",
           "expr": "count(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_expires_in_seconds{namespace=~\"$namespace\"}) > 182 * 86400 <= 365 * 86400) or (0 * count(cert_exporter_build_info{namespace=~\"$namespace\"}))",
-          "instant": false,
-          "range": true,
+          "instant": true,
+          "range": false,
           "legendFormat": "Certificates",
           "refId": "A"
         }
@@ -229,8 +229,8 @@
           },
           "editorMode": "code",
           "expr": "count(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_expires_in_seconds{namespace=~\"$namespace\"}) > 365 * 86400) or (0 * count(cert_exporter_build_info{namespace=~\"$namespace\"}))",
-          "instant": false,
-          "range": true,
+          "instant": true,
+          "range": false,
           "legendFormat": "Certificates",
           "refId": "A"
         }
@@ -395,19 +395,13 @@
         },
         "query": "label_values(cert_exporter_build_info, namespace)",
         "definition": "label_values(cert_exporter_build_info, namespace)",
-        "includeAll": true,
-        "multi": true,
+        "includeAll": false,
+        "multi": false,
         "refresh": 1,
         "sort": 1,
-        "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "options": []
+        "current": {},
+        "options": [],
+        "description": "The exporter to show. One at a time: exporters in different namespaces can report the same secret."
       }
     ]
   },

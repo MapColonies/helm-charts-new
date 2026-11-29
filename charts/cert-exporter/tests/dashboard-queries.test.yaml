@@ -76,3 +76,22 @@ tests:
       - expr: __AFTER__
         eval_time: 5m
         exp_samples: []
+
+  # Exporter reported a certificate, then stopped at 5m (stale) -> no data right away, not the
+  # last count (6m is still inside the 5m lookback, so only the stale marker empties it)
+  - interval: 1m
+    input_series:
+      - series: 'cert_exporter_build_info{namespace="cert-ns", instance="a"}'
+        values: '1x4 stale'
+      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="soon", key_name="tls.crt"}'
+        values: '864000x4 stale'
+    promql_expr_test:
+      - expr: __WITHIN__
+        eval_time: 3m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __WITHIN__
+        eval_time: 6m
+        exp_samples: []
+      - expr: __AFTER__
+        eval_time: 6m
+        exp_samples: []

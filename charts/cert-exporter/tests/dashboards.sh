@@ -44,6 +44,13 @@ for f in "${!uids[@]}"; do
   jq -e '[.. | objects | select(has("datasource")) | .datasource | strings] | length == 0' <<<"$json" >/dev/null \
     || fail "$f: datasources must be objects with a uid, not names"
   namespace_scoped <<<"$json" || fail "$f: every selector must filter on the namespace variable"
+  # stats and tables show the current value: instant queries, so a stopped exporter or a deleted
+  # secret shows no data instead of its last value in the range
+  jq -e '[.panels[] | select(.type == "stat" or .type == "table") | .targets[] | .instant == true and .range == false] | all' <<<"$json" >/dev/null \
+    || fail "$f: stat and table queries must be instant"
+  # one exporter at a time: exporters in different namespaces can report the same secret
+  jq -e '.templating.list[] | select(.name == "namespace") | .multi == false and .includeAll == false' <<<"$json" >/dev/null \
+    || fail "$f: the exporter namespace variable must be single-select"
 done
 
 # 2. a missing dashboards map uses the defaults (no nil pointer)

@@ -82,7 +82,7 @@
       "id": 4,
       "options": {
         "colorMode": "value",
-        "graphMode": "area",
+        "graphMode": "none",
         "justifyMode": "auto",
         "orientation": "auto",
         "percentChangeColorMode": "standard",
@@ -106,13 +106,14 @@
           "editorMode": "code",
           "expr": "min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_expires_in_seconds{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) / 86400",
           "legendFormat": "{{secret_namespace}}/{{secret_name}} ({{key_name}})",
-          "range": true,
-          "refId": "A"
+          "range": false,
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "Days Until Certificate Expiry",
       "type": "stat",
-      "description": "Days until each certificate (secret key) expires. Red under 7 days, orange under 30, yellow under 365."
+      "description": "Days until each certificate (secret key) expires, at the end of the selected range. Red under 7 days, orange under 30, yellow under 365."
     },
     {
       "datasource": {
@@ -269,24 +270,18 @@
           "type": "prometheus",
           "uid": "__DATASOURCE_UID__"
         },
-        "includeAll": true,
+        "includeAll": false,
         "label": "Exporter Namespace",
-        "multi": true,
+        "multi": false,
         "name": "namespace",
         "query": "label_values(cert_exporter_secret_expires_in_seconds, namespace)",
         "type": "query",
         "refresh": 1,
         "sort": 1,
-        "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
+        "current": {},
         "options": [],
-        "definition": "label_values(cert_exporter_secret_expires_in_seconds, namespace)"
+        "definition": "label_values(cert_exporter_secret_expires_in_seconds, namespace)",
+        "description": "The exporter to show. One at a time: exporters in different namespaces can report the same secret."
       },
       {
         "datasource": {
