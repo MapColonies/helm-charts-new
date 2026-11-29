@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/MapColonies/helm-charts-new/compare/loki-v1.3.1...loki-v1.4.0) (2026-11-29)
+
+
+### 🎉 Features
+
+* **loki:** provision grafana dashboards (MAPCO-12780) ([#237](https://github.com/MapColonies/helm-charts-new/issues/237)) ([4ac5b98](https://github.com/MapColonies/helm-charts-new/commit/4ac5b98f224d32f89d9c56784960539ed1c0006c))
+
 ## [1.3.1](https://github.com/MapColonies/helm-charts-new/compare/loki-v1.3.0...loki-v1.3.1) (2026-11-24)
 
 

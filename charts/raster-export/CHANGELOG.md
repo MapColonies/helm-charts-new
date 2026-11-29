@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/MapColonies/helm-charts-new/compare/raster-export-v1.2.2...raster-export-v1.2.3) (2026-11-29)
+
+
+### 🐛 Bug Fixes
+
+* **raster-export:** upgrade services to releases with gatekeeper mclabels fix ([#241](https://github.com/MapColonies/helm-charts-new/issues/241)) ([d3bdb59](https://github.com/MapColonies/helm-charts-new/commit/d3bdb590d30ef2f4a89bd17f58041f78dd4cfb6b))
+
 ## [1.2.2](https://github.com/MapColonies/helm-charts-new/compare/raster-export-v1.2.1...raster-export-v1.2.2) (2026-11-16)
 
 
