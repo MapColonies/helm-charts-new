@@ -1,0 +1,78 @@
+# promtool unit tests; tests/dashboard-queries.sh fills __WITHIN__, __MIDDLE__ and __AFTER__ with the
+# expiry band queries from files/dashboards/cert-exporter-overview.json.
+rule_files: []
+evaluation_interval: 1m
+
+tests:
+  # One certificate per band (10, 200 and 400 days), the first one scraped from two exporter pods
+  # (a rollout) and counted once; another namespace's exporter is ignored -> 1 / 1 / 1
+  - interval: 1m
+    input_series:
+      - series: 'cert_exporter_build_info{namespace="cert-ns", instance="a"}'
+        values: '1x10'
+      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="soon", key_name="tls.crt"}'
+        values: '864000x10'
+      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="b", secret_namespace="s", secret_name="soon", key_name="tls.crt"}'
+        values: '864000x10'
+      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="mid", key_name="tls.crt"}'
+        values: '17280000x10'
+      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="late", key_name="tls.crt"}'
+        values: '34560000x10'
+      - series: 'cert_exporter_secret_expires_in_seconds{namespace="other-ns", instance="c", secret_namespace="s", secret_name="other", key_name="tls.crt"}'
+        values: '864000x10'
+    promql_expr_test:
+      - expr: __WITHIN__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __MIDDLE__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __AFTER__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+
+  # Band edges: exactly 182 days is within 6 months, exactly 365 days is in 6-12 months
+  - interval: 1m
+    input_series:
+      - series: 'cert_exporter_build_info{namespace="cert-ns", instance="a"}'
+        values: '1x10'
+      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="edge182", key_name="tls.crt"}'
+        values: '15724800x10'
+      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="edge365", key_name="tls.crt"}'
+        values: '31536000x10'
+    promql_expr_test:
+      - expr: __WITHIN__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __MIDDLE__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __AFTER__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0}]
+
+  # Exporter running without certificates -> 0 in every band
+  - interval: 1m
+    input_series:
+      - series: 'cert_exporter_build_info{namespace="cert-ns", instance="a"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __WITHIN__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0}]
+      - expr: __AFTER__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0}]
+
+  # No exporter in the selected namespace -> no data, not a healthy-looking 0
+  - interval: 1m
+    input_series:
+      - series: 'cert_exporter_build_info{namespace="other-ns", instance="c"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __WITHIN__
+        eval_time: 5m
+        exp_samples: []
+      - expr: __AFTER__
+        eval_time: 5m
+        exp_samples: []
