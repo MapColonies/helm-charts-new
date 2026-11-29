@@ -210,6 +210,9 @@
       "extra-files": [
         "README.md"
       ]
+    },
+    "charts/cert-exporter": {
+      "release-type": "helm"
     }
   }
 }
