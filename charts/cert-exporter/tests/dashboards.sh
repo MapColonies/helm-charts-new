@@ -18,12 +18,19 @@ copy="$tmp/cert-exporter/files/dashboards/$file"
 dashboard_json() {
   awk -v key="  ${1:-$file}: |-" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on { print substr($0, 5) }'
 }
-# Every panel query has at least one selector, and every selector filters on the exporter namespace
-# (dev Prometheus also scrapes the prod exporter).
+# Every panel query has at least one {...} selector, every selector filters on the exporter namespace
+# (dev Prometheus also scrapes the prod exporter), and no metric is used without a selector (strings,
+# selectors, ranges and by/on label lists are removed; an identifier left that isn't a function call
+# or keyword is a bare metric).
 namespace_scoped() {
   jq -e --arg filter 'namespace=~"$namespace"' '
+    def bare_metrics:
+      gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | gsub("[{][^}]*[}]"; "{}") | gsub("\\[[^\\]]*\\]"; "[]")
+      | gsub("\\b(?:by|without|on|ignoring|group_left|group_right)\\s*\\([^)]*\\)"; " ")
+      | [scan("(?<![\\w:.])[a-zA-Z_:][\\w:]*(?!\\s*[({\\w:])")]
+      | map(select(test("^(?:by|without|on|ignoring|group_left|group_right|and|or|unless|bool|offset|atan2|inf|nan|Inf|NaN)$") | not));
     [.panels[].targets[]?.expr] | length > 0 and all(.[];
-      [scan("[{][^}]*[}]")] | length > 0 and all(.[]; contains($filter)))' >/dev/null
+      ([scan("[{][^}]*[}]")] | length > 0 and all(.[]; contains($filter))) and (bare_metrics | length == 0))' >/dev/null
 }
 
 # 1. defaults: one ConfigMap with the sidecar label and folder, and each dashboard with its uid,
@@ -71,7 +78,17 @@ for f in "${!uids[@]}"; do
 done
 if render --set dashboards.prometheusDatasourceUid= >/dev/null 2>&1; then fail "an empty dashboards.prometheusDatasourceUid must fail"; fi
 
-# 5. removing the namespace filter from one panel query must fail the scope check
+# 5. the overview's exporter-alive fallback without its namespace filter must fail the scope check:
+#    once with an empty selector left behind, once as a bare metric next to the scoped first selector
+overview="$src/files/dashboards/cert-exporter-overview.json"
+for mutation in "cert_exporter_build_info{}" "cert_exporter_build_info"; do
+  jq --arg to "$mutation" '(.panels[] | select(.title == "Expire after 1 year") | .targets[0].expr) |=
+    sub("cert_exporter_build_info[{][^}]*[}]"; $to)' "$overview" > "$tmp/cert-exporter/files/dashboards/cert-exporter-overview.json"
+  grep -Fq "$mutation)" "$tmp/cert-exporter/files/dashboards/cert-exporter-overview.json" || fail "mutation $mutation was not applied"
+  if render | dashboard_json cert-exporter-overview.json | namespace_scoped; then fail "unscoped fallback passed: $mutation"; fi
+done
+cp "$overview" "$tmp/cert-exporter/files/dashboards/cert-exporter-overview.json"
+# and removing it from one detail query
 jq '(.panels[] | select(.type == "table") | .targets[0].expr) |= sub("namespace=~\"[$]namespace\", "; "")' "$source_json" > "$copy"
 if render | dashboard_json | namespace_scoped; then fail "an unscoped table query passed"; fi
 
