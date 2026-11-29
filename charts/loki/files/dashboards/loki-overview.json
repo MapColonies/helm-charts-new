@@ -268,7 +268,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "sum(increase((max by (pod, container) (kube_pod_container_status_restarts_total{namespace=~\"$namespace\", pod=~\"loki-(read|write|backend)-.*\", container=~\"read|write|backend\"}))[$__range:1m]))",
+          "expr": "sum(increase((max by (pod, container) (kube_pod_container_status_restarts_total{namespace=~\"$namespace\", pod=~\"(.+-)?loki-(read|write|backend|gateway|chunks-cache|results-cache)-.*\", container=~\"read|write|backend|nginx|memcached\"}))[$__range:1m]))",
           "legendFormat": "Restarts",
           "range": false,
           "refId": "A",
@@ -277,7 +277,7 @@
       ],
       "title": "Restarts",
       "type": "stat",
-      "description": "Restarts of the Loki read, write and backend containers (pods loki-read-*, loki-write-*, loki-backend-*, named by the upstream chart) in the selected time range (kube_pod_container_status_restarts_total from kube-state-metrics): crashes, panics that weren't recovered, OOM kills, failed probes. Deduplicated per container, since kube-state-metrics can be scraped by more than one job. A replaced pod (new name) starts a new series, so restarts of a pod that no longer exists aren't counted."
+      "description": "Restarts of the Loki containers in the selected time range (kube_pod_container_status_restarts_total from kube-state-metrics): read, write and backend, the gateway (nginx, all pushes and queries go through it) and the chunks and results caches (memcached). Pod names come from the upstream chart (loki-read-*, <release>-loki-gateway-*, ...); sidecars (exporters, rules) aren't counted. Causes: crashes, panics that weren't recovered, OOM kills, failed probes. Deduplicated per container, since kube-state-metrics can be scraped by more than one job. A replaced pod (new name) starts a new series, so restarts of a pod that no longer exists aren't counted."
     },
     {
       "datasource": {
