@@ -12,12 +12,12 @@ dependencies:
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: job-tracker
-    version: 6.0.0
+    version: 6.0.1
     condition: job-tracker.enabled
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: polygon-parts-manager
-    version: 3.5.1
+    version: 3.5.2
     condition: polygon-parts-manager.enabled
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
@@ -32,6 +32,6 @@ dependencies:
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: nginx-s3-gateway
-    version: 3.0.2
+    version: 7.0.3
     condition: nginx-s3-gateway.enabled
     repository: oci://acrarolibotnonprod.azurecr.io/helm/common
