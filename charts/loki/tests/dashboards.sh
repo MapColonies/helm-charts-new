@@ -23,10 +23,18 @@ copy="$tmp/loki/files/dashboards/$file"
 dashboard_json() {
   awk -v key="  $file: |-" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on { print substr($0, 5) }'
 }
+# Every query has at least one {...} selector, every selector filters on the namespace variable, and
+# no metric is used without a selector (strings, selectors, ranges and by/on label lists are removed;
+# an identifier left that isn't a function call or keyword is a bare metric).
 namespace_scoped() {
   jq -e --arg filter 'namespace=~"$namespace"' '
+    def bare_metrics:
+      gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | gsub("[{][^}]*[}]"; "{}") | gsub("\\[[^\\]]*\\]"; "[]")
+      | gsub("\\b(?:by|without|on|ignoring|group_left|group_right)\\s*\\([^)]*\\)"; " ")
+      | [scan("(?<![\\w:.])[a-zA-Z_:][\\w:]*(?!\\s*[({\\w:])")]
+      | map(select(test("^(?:by|without|on|ignoring|group_left|group_right|and|or|unless|bool|offset|atan2|inf|nan|Inf|NaN)$") | not));
     [.. | objects | .expr? // empty] | length > 0 and all(.[];
-      [scan("[{][^}]*[}]")] | length > 0 and all(.[]; contains($filter)))' >/dev/null
+      ([scan("[{][^}]*[}]")] | length > 0 and all(.[]; contains($filter))) and (bare_metrics | length == 0))' >/dev/null
 }
 [ "$(grep -c '^  [a-z0-9-]*\.json: |-$' <<<"$out")" = 1 ] || fail "expected only the Essential Metrics dashboard"
 json=$(dashboard_json <<<"$out")
@@ -49,11 +57,15 @@ grep -q '^  namespace: monitoring$' <<<"$out" || fail "dashboards.namespace must
 grep -q '"uid": "prom-x"' <<<"$out" || fail "dashboards.prometheusDatasourceUid must be pinned"
 if render --set dashboards.prometheusDatasourceUid= >/dev/null 2>&1; then fail "an empty dashboards.prometheusDatasourceUid must fail"; fi
 
-# 5. Removing only the fallback selector's namespace filter must fail the scope check.
-jq '(.panels[].targets[]? | select(.legendFormat == "Failures").expr) |=
-  sub("loki_distributor_ingester_appends_total[{][^}]*[}]"; "loki_distributor_ingester_appends_total{}")' "$source_json" > "$copy"
-out=$(render)
-if dashboard_json <<<"$out" | namespace_scoped; then fail "unscoped Failures fallback passed"; fi
+# 5. The Failures fallback without its namespace filter must fail the scope check: once with an empty
+#    selector left behind, once as a bare metric next to the scoped first selector.
+for mutation in "loki_distributor_ingester_appends_total{}" "loki_distributor_ingester_appends_total"; do
+  jq --arg to "$mutation" '(.panels[].targets[]? | select(.legendFormat == "Failures").expr) |=
+    sub("loki_distributor_ingester_appends_total[{][^}]*[}]"; $to)' "$source_json" > "$copy"
+  grep -Fq "$mutation" "$copy" || fail "mutation $mutation was not applied"
+  if render | dashboard_json | namespace_scoped; then fail "unscoped Failures fallback passed: $mutation"; fi
+done
+cp "$source_json" "$copy"
 
 # 6. Both template guards report the affected file.
 render_must_fail() {
