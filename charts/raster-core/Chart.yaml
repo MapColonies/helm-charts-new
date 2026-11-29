@@ -22,7 +22,7 @@ dependencies:
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: cleaner
-    version: 1.3.0
+    version: 1.4.0
     condition: cleaner.enabled
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 

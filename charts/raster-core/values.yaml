@@ -60,7 +60,7 @@ polygon-parts-manager:
 cleaner:
   image:
     repository: raster/cleaner
-    tag: "v1.3.0"
+    tag: "v1.4.0"
   mclabels:
     gisDomain: raster
   configManagement:
