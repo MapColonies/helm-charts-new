@@ -12,3 +12,21 @@ envFrom skips names that are not valid env var names, which cannot start with a 
 {{- if regexMatch "^[0-9]" $name -}}{{ $name = printf "TEAM_%s" $name }}{{- end -}}
 {{- printf "%s_WEBHOOK" $name -}}
 {{- end }}
+
+{{/*
+Name of the ConfigMap that holds the chart's own alerting provisioning files
+(contact points, notification policy, notification templates).
+*/}}
+{{- define "grafana.alertingProvisioningName" -}}
+{{- printf "%s-alerting-provisioning" .Release.Name -}}
+{{- end }}
+
+{{/*
+Data keys of that ConfigMap. The alerting provisioning guard trusts exactly these files
+(as named by the alerts sidecar with UNIQUE_FILENAMES), so keep this list in sync with
+templates/alerting-provisioning.yaml.
+*/}}
+{{- define "grafana.alertingProvisioningKeys" -}}
+contact-points.yaml notification-policy.yaml
+{{- if .Values.grafana.alertingTeamsWebhooks }} notification-templates.yaml{{ end }}
+{{- end }}
