@@ -63,8 +63,26 @@ tests:
         eval_time: 5m
         exp_samples: [{labels: '{}', value: 1}]
 
+  # Unhealthy pods with zone-aware ingesters (infra-tempo-ingester-zone-a/b/c): zone-b has 1 of 2
+  # replicas not ready
+  - interval: 1m
+    input_series:
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-a"}'
+        values: '2x10'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-a"}'
+        values: '2x10'
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-b"}'
+        values: '2x10'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-b"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __UNREADY_STS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+
   # Pods per version: the version comes from the image tag (tempo:2.10.0 has no "-suffix"), also when
-  # the image is pinned by digest too; Loki's ingester isn't counted
+  # the image is pinned by digest too; the gateway's container is nginx; Loki's ingester and gateway
+  # aren't counted
   - interval: 1m
     input_series:
       - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester", image="registry.local/infra/grafana/tempo:2.10.0"}'
@@ -72,6 +90,10 @@ tests:
       - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-1", container="ingester", image="registry.local:5000/infra/grafana/tempo:2.10.0@sha256:abcd"}'
         values: '1x10'
       - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-ingester-0", container="ingester", image="registry.local/infra/grafana/loki:3.5.0"}'
+        values: '1x10'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-gateway-a", container="nginx", image="registry.local/infra/nginxinc/nginx-unprivileged:1.31-alpine"}'
+        values: '1x10'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-gateway-a", container="nginx", image="registry.local/infra/nginxinc/nginx-unprivileged:1.31-alpine"}'
         values: '1x10'
       - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-querier-a", container="querier", image="registry.local/infra/grafana/tempo:2.9.0"}'
         values: '1x10'
@@ -81,6 +103,7 @@ tests:
         exp_samples:
           - {labels: '{container="ingester", version="2.10.0"}', value: 2}
           - {labels: '{container="querier", version="2.9.0"}', value: 1}
+          - {labels: '{container="nginx", version="1.31-alpine"}', value: 1}
 
   # Container Restarts: restarts of Tempo's containers (memcached included with all components), not of
   # Loki's ingester in the same namespace; containers without restarts are not shown (one restart a
