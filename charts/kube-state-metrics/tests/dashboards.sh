@@ -74,6 +74,10 @@ for f in "${!uids[@]}"; do
   # requests of completed pods don't count: every requests/limits query joins the active pods
   jq -e '[.panels[] | (., .panels[]?) | .targets[]?.expr | select(test("kube_pod_container_resource_(requests|limits)")) | test("phase=~\"Pending\\|Running\"")] | all' <<<"$json" >/dev/null \
     || fail "$f: requests and limits must count active pods only"
+  # node capacity: pods not yet scheduled (node="") don't occupy a node, also with Node = All
+  jq -e '[.panels[] | (., .panels[]?) | .targets[]?.expr | scan("[a-z_]+[{][^}]*node=~\"[$]node\"[^}]*[}]")
+    | select(test("kube_node_") | not)] as $s | ($s | length > 0) and ($s | all(contains("node!=\"\"")))' <<<"$json" >/dev/null \
+    || fail "$f: node-capacity selectors must exclude unscheduled pods (node!=\"\")"
 done
 
 # 2. a missing dashboards map uses the defaults (no nil pointer)

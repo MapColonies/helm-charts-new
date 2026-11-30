@@ -1023,7 +1023,7 @@
                 "uid": "__DATASOURCE_UID__"
               },
               "refId": "A",
-              "expr": "sum(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"pods\", node=~\"$node\"})",
+              "expr": "sum(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\", node!=\"\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"pods\", node=~\"$node\"})",
               "range": false,
               "instant": true,
               "legendFormat": "__auto"
@@ -1031,7 +1031,7 @@
           ],
           "title": "Pods / allocatable",
           "type": "gauge",
-          "description": "Active pods on the selected nodes as a share of their pod capacity. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "description": "Active pods on the selected nodes as a share of their pod capacity. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Pods not yet scheduled on a node are not counted against node capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
           "transformations": []
         },
         {
@@ -1108,7 +1108,7 @@
                 "uid": "__DATASOURCE_UID__"
               },
               "refId": "A",
-              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"})",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\", node!=\"\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"})",
               "range": false,
               "instant": true,
               "legendFormat": "__auto"
@@ -1116,7 +1116,7 @@
           ],
           "title": "CPU requested / allocatable",
           "type": "gauge",
-          "description": "CPU requests of active pods as a share of allocatable CPU. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "description": "CPU requests of active pods as a share of allocatable CPU. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Pods not yet scheduled on a node are not counted against node capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
           "transformations": []
         },
         {
@@ -1193,7 +1193,7 @@
                 "uid": "__DATASOURCE_UID__"
               },
               "refId": "A",
-              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"})",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\", node!=\"\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"})",
               "range": false,
               "instant": true,
               "legendFormat": "__auto"
@@ -1201,7 +1201,7 @@
           ],
           "title": "Memory requested / allocatable",
           "type": "gauge",
-          "description": "Memory requests of active pods as a share of allocatable memory. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "description": "Memory requests of active pods as a share of allocatable memory. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Pods not yet scheduled on a node are not counted against node capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
           "transformations": []
         },
         {
@@ -1454,7 +1454,7 @@
                 "uid": "__DATASOURCE_UID__"
               },
               "refId": "B",
-              "expr": "sum(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "expr": "sum(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\", node!=\"\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
               "range": true,
               "instant": false,
               "legendFormat": "active pods"
@@ -1462,7 +1462,7 @@
           ],
           "title": "Pod capacity",
           "type": "timeseries",
-          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Pods not yet scheduled on a node are not counted against node capacity.",
           "transformations": []
         },
         {
@@ -1575,7 +1575,7 @@
                 "uid": "__DATASOURCE_UID__"
               },
               "refId": "C",
-              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\", node!=\"\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
               "range": true,
               "instant": false,
               "legendFormat": "requested"
@@ -1586,7 +1586,7 @@
                 "uid": "__DATASOURCE_UID__"
               },
               "refId": "D",
-              "expr": "sum(kube_pod_container_resource_limits{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "expr": "sum(kube_pod_container_resource_limits{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\", node!=\"\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
               "range": true,
               "instant": false,
               "legendFormat": "limits"
@@ -1594,7 +1594,7 @@
           ],
           "title": "CPU capacity (cores)",
           "type": "timeseries",
-          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Pods not yet scheduled on a node are not counted against node capacity.",
           "transformations": []
         },
         {
@@ -1707,7 +1707,7 @@
                 "uid": "__DATASOURCE_UID__"
               },
               "refId": "C",
-              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\", node!=\"\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
               "range": true,
               "instant": false,
               "legendFormat": "requested"
@@ -1718,7 +1718,7 @@
                 "uid": "__DATASOURCE_UID__"
               },
               "refId": "D",
-              "expr": "sum(kube_pod_container_resource_limits{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "expr": "sum(kube_pod_container_resource_limits{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\", node!=\"\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
               "range": true,
               "instant": false,
               "legendFormat": "limits"
@@ -1726,7 +1726,7 @@
           ],
           "title": "Memory capacity",
           "type": "timeseries",
-          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Pods not yet scheduled on a node are not counted against node capacity.",
           "transformations": []
         },
         {
@@ -4949,9 +4949,9 @@
           "type": "prometheus",
           "uid": "__DATASOURCE_UID__"
         },
-        "definition": "label_values(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
+        "definition": "label_values({__name__=~\"kube_pod_info|kube_configmap_info|kube_persistentvolumeclaim_info|kube_resourcequota|kube_deployment_created|kube_statefulset_created|kube_cronjob_info|kube_horizontalpodautoscaler_info\", app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
         "query": {
-          "query": "label_values(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
+          "query": "label_values({__name__=~\"kube_pod_info|kube_configmap_info|kube_persistentvolumeclaim_info|kube_resourcequota|kube_deployment_created|kube_statefulset_created|kube_cronjob_info|kube_horizontalpodautoscaler_info\", app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery",
           "qryType": 1
         },
@@ -4961,7 +4961,7 @@
         "includeAll": true,
         "hide": 0,
         "regex": "",
-        "description": "Namespaces of the reported objects.",
+        "description": "Namespaces the exporter reports objects in, also without pods (every namespace has a ConfigMap).",
         "current": {},
         "options": [],
         "skipUrlSync": false,
