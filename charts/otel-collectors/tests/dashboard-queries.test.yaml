@@ -1,0 +1,64 @@
+# promtool unit tests; tests/dashboard-queries.sh fills __USAGE__, __BATCH__ and __COUNT__ with queries
+# from files/dashboards/opentelemetry-collector.json (namespace otel-ns, collector otel).
+rule_files: []
+evaluation_interval: 1m
+
+tests:
+  # Only the selected collector counts: the same metric from Alloy in the same namespace, from the
+  # otel-internal collector and from another namespace is ignored -> queue 25 / 100, 1 instance
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="otel", exporter="loadbalancing"}'
+        values: '25x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otel-ns", app_kubernetes_io_name="otel", exporter="loadbalancing"}'
+        values: '100x10'
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="alloy", exporter="loadbalancing"}'
+        values: '90x10'
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="otel-internal", exporter="loadbalancing"}'
+        values: '80x10'
+      - series: 'otelcol_exporter_queue_size{namespace="other-ns", app_kubernetes_io_name="otel", exporter="loadbalancing"}'
+        values: '70x10'
+      - series: 'otelcol_process_cpu_seconds{namespace="otel-ns", app_kubernetes_io_name="otel", service_instance_id="a"}'
+        values: '0+1x10'
+      - series: 'otelcol_process_cpu_seconds{namespace="otel-ns", app_kubernetes_io_name="alloy", service_instance_id="b"}'
+        values: '0+1x10'
+      - series: 'otelcol_process_cpu_seconds{namespace="other-ns", app_kubernetes_io_name="otel", service_instance_id="c"}'
+        values: '0+1x10'
+    promql_expr_test:
+      - expr: __USAGE__
+        eval_time: 5m
+        exp_samples: [{labels: '{exporter="loadbalancing"}', value: 0.25}]
+      - expr: __COUNT__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+
+  # A queue with capacity 0 and a batch processor with no batches show no data, not +Inf or NaN
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="otel", exporter="debug"}'
+        values: '0x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otel-ns", app_kubernetes_io_name="otel", exporter="debug"}'
+        values: '0x10'
+      - series: 'otelcol_processor_batch_batch_send_size_sum{namespace="otel-ns", app_kubernetes_io_name="otel", processor="batch"}'
+        values: '0x10'
+      - series: 'otelcol_processor_batch_batch_send_size_count{namespace="otel-ns", app_kubernetes_io_name="otel", processor="batch"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __USAGE__
+        eval_time: 5m
+        exp_samples: []
+      - expr: __BATCH__
+        eval_time: 5m
+        exp_samples: []
+
+  # Average batch size: 2 batches of 300 items a minute -> 150 items per batch
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_processor_batch_batch_send_size_sum{namespace="otel-ns", app_kubernetes_io_name="otel", processor="batch"}'
+        values: '0+300x10'
+      - series: 'otelcol_processor_batch_batch_send_size_count{namespace="otel-ns", app_kubernetes_io_name="otel", processor="batch"}'
+        values: '0+2x10'
+    promql_expr_test:
+      - expr: __BATCH__
+        eval_time: 5m
+        exp_samples: [{labels: '{processor="batch"}', value: 150}]

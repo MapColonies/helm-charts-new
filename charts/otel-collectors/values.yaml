@@ -155,3 +155,12 @@ otel-internal:
             # - attributes
             - tail_sampling
             - batch
+
+dashboards:
+  enabled: true
+  # Grafana folder (sidecar folder annotation). "/" nests folders: infra/OpenTelemetry = OpenTelemetry inside infra
+  folder: infra/OpenTelemetry
+  # Namespace for the ConfigMap. Must be one the Grafana sidecar watches. Empty = release namespace.
+  namespace: ""
+  # UID of the Grafana Prometheus datasource that scrapes the collectors
+  prometheusDatasourceUid: prometheus

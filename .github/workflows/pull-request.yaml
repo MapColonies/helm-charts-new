@@ -154,6 +154,30 @@ jobs:
         if: steps.filter.outputs.chart == 'true'
         run: make -C charts/cert-exporter test
 
+
+  test_otel_collectors:
+    name: Test otel-collectors chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check for otel-collectors changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            chart:
+              - 'charts/otel-collectors/**'
+
+      - name: Set up Helm
+        if: steps.filter.outputs.chart == 'true'
+        uses: azure/setup-helm@v4
+
+      - name: Run chart tests
+        if: steps.filter.outputs.chart == 'true'
+        run: make -C charts/otel-collectors test
+
   test_alloy:
     name: Test alloy chart
     runs-on: ubuntu-latest
