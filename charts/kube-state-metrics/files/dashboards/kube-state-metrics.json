@@ -4936,8 +4936,11 @@
         "includeAll": false,
         "hide": 0,
         "regex": "",
-        "description": "Namespace of the kube-state-metrics exporter. Dev Prometheus also scrapes the prod exporter.",
-        "current": {},
+        "description": "Namespace of the kube-state-metrics exporter. Dev and prod Prometheus both scrape both exporters. Opens on infra-services (prod; the dev exporter has no nodes or quotas), or on the first exporter on sites without it.",
+        "current": {
+          "text": "infra-services",
+          "value": "infra-services"
+        },
         "options": [],
         "skipUrlSync": false
       },

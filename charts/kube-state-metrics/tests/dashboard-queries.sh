@@ -27,6 +27,10 @@ declare -A q=(
   [POD_REQ]="Pods / allocatable"
   [NOT_READY]="Running pods not ready"
   [RESTARTS]="Container restarts (30m)"
+  [RESTARTS_STAT]="Restarts (30m)"
+  [NODES_NOT_READY]="Nodes not ready"
+  [JOBS_FAILED]="Jobs with failed pods"
+  [STS_READY]="StatefulSet ready replicas"
 )
 cp tests/dashboard-queries.test.yaml "$work/test.yaml"
 for k in "${!q[@]}"; do

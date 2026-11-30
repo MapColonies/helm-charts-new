@@ -19,6 +19,8 @@ into the `dashboards.folder` folder (default `infra/kube-state-metrics`).
 
 **Kube State Metrics** (UID `garysdevil-kube-state-metrics-v2-test`) shows one exporter at a
 time (**Exporter namespace**): each exporter reports only the namespaces and kinds it collects.
+Dev and prod Prometheus both scrape both exporters. The picker opens on `infra-services`, the prod
+exporter (the dev one has no nodes or quotas); on sites without it, Grafana picks the first exporter.
 Through the Prometheus Service scrape, `namespace` is the exporter's namespace and
 `exported_namespace` the object's; every query filters on both.
 

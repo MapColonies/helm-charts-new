@@ -1,12 +1,13 @@
 # promtool unit tests; tests/dashboard-queries.sh fills __RUNNING__, __QUOTA__, __CPU_REQ__, __POD_REQ__,
-# __NOT_READY__, __RESTARTS__ and __NS_VAR__ (the Namespace variable, as one series per namespace) from
+# __NOT_READY__, __RESTARTS__, __RESTARTS_STAT__, __NODES_NOT_READY__, __JOBS_FAILED__, __STS_READY__ and
+# __NS_VAR__ (the Namespace variable, as one series per namespace) from
 # files/dashboards/kube-state-metrics.json (exporter namespace ksm-ns).
 # Through the Service scrape, namespace is the exporter's namespace and exported_namespace the object's.
 rule_files: []
 evaluation_interval: 1m
 
 tests:
-  # Only the selected exporter counts: another exporter (dev Prometheus scrapes prod too) and the
+  # Only the selected exporter counts: another exporter (both Prometheus servers scrape both) and the
   # second dev scrape job without the app label are ignored -> 1 running pod
   - interval: 1m
     input_series:
@@ -151,3 +152,75 @@ tests:
       - expr: __RESTARTS__
         eval_time: 35m
         exp_samples: [{labels: '{exported_namespace="app", pod="p", container="c"}', value: 1}]
+
+  # The Restarts (30m) stat is a whole number too: increase() extrapolates one restart to 1.03 -> 1
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="p", container="c"}'
+        values: '3x20 4x20'
+      - series: 'kube_pod_container_status_restarts_total{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="q", container="c"}'
+        values: '0x40'
+    promql_expr_test:
+      - expr: __RESTARTS_STAT__
+        eval_time: 35m
+        exp_samples: [{labels: '{}', value: 1}]
+
+  # A node is not ready when its Ready condition is false or unknown (the kubelet stopped reporting)
+  - interval: 1m
+    input_series:
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="ok", condition="Ready", status="true"}'
+        values: '1x10'
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="ok", condition="Ready", status="false"}'
+        values: '0x10'
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="ok", condition="Ready", status="unknown"}'
+        values: '0x10'
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="down", condition="Ready", status="true"}'
+        values: '0x10'
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="down", condition="Ready", status="false"}'
+        values: '1x10'
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="down", condition="Ready", status="unknown"}'
+        values: '0x10'
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="lost", condition="Ready", status="true"}'
+        values: '0x10'
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="lost", condition="Ready", status="false"}'
+        values: '0x10'
+      - series: 'kube_node_status_condition{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="lost", condition="Ready", status="unknown"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __NODES_NOT_READY__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{node="down"}', value: 1}
+          - {labels: '{node="lost"}', value: 1}
+
+  # Jobs with failed pods lists a job with a single failed pod, not a job without failures
+  - interval: 1m
+    input_series:
+      - series: 'kube_job_status_failed{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", job_name="once"}'
+        values: '1x10'
+      - series: 'kube_job_status_failed{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", job_name="many"}'
+        values: '3x10'
+      - series: 'kube_job_status_failed{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", job_name="fine"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __JOBS_FAILED__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{exported_namespace="app", job_name="once"}', value: 1}
+          - {labels: '{exported_namespace="app", job_name="many"}', value: 3}
+
+  # StatefulSet ready ratio is ready / desired (0-1); a StatefulSet scaled to 0 is not shown (0/0 = NaN)
+  - interval: 1m
+    input_series:
+      - series: 'kube_statefulset_replicas{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", statefulset="web"}'
+        values: '2x10'
+      - series: 'kube_statefulset_status_replicas_ready{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", statefulset="web"}'
+        values: '1x10'
+      - series: 'kube_statefulset_replicas{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", statefulset="parked"}'
+        values: '0x10'
+      - series: 'kube_statefulset_status_replicas_ready{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", statefulset="parked"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __STS_READY__
+        eval_time: 5m
+        exp_samples: [{labels: '{exported_namespace="app", statefulset="web"}', value: 0.5}]

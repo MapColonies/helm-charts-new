@@ -18,8 +18,8 @@ copy="$tmp/kube-state-metrics/files/dashboards/$file"
 dashboard_json() {
   awk -v key="  ${1:-$file}: |-" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on { print substr($0, 5) }'
 }
-# Every panel query has at least one {...} selector, every selector filters on the exporter (dev
-# Prometheus also scrapes the prod exporter, and dev has a second scrape job without the app label),
+# Every panel query has at least one {...} selector, every selector filters on the exporter (dev and
+# prod Prometheus both scrape both exporters, and dev has a second scrape job without the app label),
 # and no metric is used without a selector (strings, selectors, ranges and by/on label lists are
 # removed; an identifier left that isn't a function call or keyword is a bare metric).
 scoped() {
@@ -57,6 +57,11 @@ for f in "${!uids[@]}"; do
     || fail "$f: datasource and ad hoc variables are not allowed"
   jq -e '.templating.list[] | select(.name == "exporter") | .multi == false and .includeAll == false' <<<"$json" >/dev/null \
     || fail "$f: the exporter variable must be single-select"
+  # both Prometheus servers scrape both exporters and the picker sorts A-Z, so without a default the
+  # dashboard opens on infra-dev (no nodes or quotas), also in prod; Grafana keeps the default when the
+  # list has it and picks the first exporter otherwise
+  jq -e '.templating.list[] | select(.name == "exporter") | .current == {"text": "infra-services", "value": "infra-services"}' <<<"$json" >/dev/null \
+    || fail "$f: the exporter variable must default to infra-services"
   # air-gapped sites: no links to the internet and no grafana.com dashboard id
   if grep -Eq 'https?://' <<<"$json" || jq -e 'has("gnetId")' <<<"$json" >/dev/null; then fail "$f: no external links or gnetId"; fi
   jq -e '[.. | objects | select(has("spanNulls")) | .spanNulls] | all(. == false)' <<<"$json" >/dev/null \
