@@ -4949,9 +4949,9 @@
           "type": "prometheus",
           "uid": "__DATASOURCE_UID__"
         },
-        "definition": "label_values({__name__=~\"kube_pod_info|kube_configmap_info|kube_persistentvolumeclaim_info|kube_resourcequota|kube_deployment_created|kube_statefulset_created|kube_cronjob_info|kube_horizontalpodautoscaler_info\", app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
+        "definition": "label_values({__name__=~\"kube_pod_info|kube_configmap_info|kube_secret_info|kube_service_info|kube_endpoint_info|kube_ingress_info|kube_persistentvolumeclaim_info|kube_resourcequota|kube_deployment_created|kube_statefulset_created|kube_daemonset_created|kube_job_info|kube_cronjob_info|kube_horizontalpodautoscaler_info|kube_networkpolicy_created\", app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
         "query": {
-          "query": "label_values({__name__=~\"kube_pod_info|kube_configmap_info|kube_persistentvolumeclaim_info|kube_resourcequota|kube_deployment_created|kube_statefulset_created|kube_cronjob_info|kube_horizontalpodautoscaler_info\", app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
+          "query": "label_values({__name__=~\"kube_pod_info|kube_configmap_info|kube_secret_info|kube_service_info|kube_endpoint_info|kube_ingress_info|kube_persistentvolumeclaim_info|kube_resourcequota|kube_deployment_created|kube_statefulset_created|kube_daemonset_created|kube_job_info|kube_cronjob_info|kube_horizontalpodautoscaler_info|kube_networkpolicy_created\", app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery",
           "qryType": 1
         },
@@ -4961,7 +4961,7 @@
         "includeAll": true,
         "hide": 0,
         "regex": "",
-        "description": "Namespaces the exporter reports objects in, also without pods (every namespace has a ConfigMap).",
+        "description": "Namespaces the exporter reports any object in, also without pods.",
         "current": {},
         "options": [],
         "skipUrlSync": false,

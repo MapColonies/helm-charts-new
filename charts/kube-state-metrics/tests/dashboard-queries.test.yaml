@@ -95,8 +95,8 @@ tests:
         eval_time: 5m
         exp_samples: [{labels: '{}', value: 0.2}]
 
-  # The Namespace picker lists namespaces without pods too (only a PVC, only a quota, only a ConfigMap),
-  # and not the namespaces of another exporter
+  # The Namespace picker lists namespaces without pods too (only a PVC, a quota, a ConfigMap, a Service or a
+  # NetworkPolicy, for example with ConfigMaps not collected), and not the namespaces of another exporter
   - interval: 1m
     input_series:
       - series: 'kube_pod_info{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="with-pods", pod="p", node="n1"}'
@@ -107,6 +107,10 @@ tests:
         values: '10x10'
       - series: 'kube_configmap_info{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="configmap-only", configmap="kube-root-ca.crt"}'
         values: '1x10'
+      - series: 'kube_service_info{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="service-only", service="svc"}'
+        values: '1x10'
+      - series: 'kube_networkpolicy_created{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="netpol-only", networkpolicy="deny-all"}'
+        values: '1700000000x10'
       - series: 'kube_pod_info{app_kubernetes_io_name="kube-state-metrics", namespace="other-ksm", exported_namespace="elsewhere", pod="p", node="n1"}'
         values: '1x10'
     promql_expr_test:
@@ -117,6 +121,8 @@ tests:
           - {labels: '{exported_namespace="pvc-only"}', value: 1}
           - {labels: '{exported_namespace="quota-only"}', value: 1}
           - {labels: '{exported_namespace="configmap-only"}', value: 1}
+          - {labels: '{exported_namespace="service-only"}', value: 1}
+          - {labels: '{exported_namespace="netpol-only"}', value: 1}
 
   # Not ready: only Running pods; a completed pod that is not ready is ignored
   - interval: 1m

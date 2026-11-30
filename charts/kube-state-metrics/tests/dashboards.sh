@@ -78,6 +78,12 @@ for f in "${!uids[@]}"; do
   jq -e '[.panels[] | (., .panels[]?) | .targets[]?.expr | scan("[a-z_]+[{][^}]*node=~\"[$]node\"[^}]*[}]")
     | select(test("kube_node_") | not)] as $s | ($s | length > 0) and ($s | all(contains("node!=\"\"")))' <<<"$json" >/dev/null \
     || fail "$f: node-capacity selectors must exclude unscheduled pods (node!=\"\")"
+  # the Namespace picker covers every namespaced kind the panels use (kube_<kind>_...), so a namespace
+  # whose only objects are of one kind can be picked; nodes are cluster-scoped, namespaces are not watched
+  jq -e '([.panels[] | (., .panels[]?) | .targets[]?.expr | scan("\\bkube_([a-z]+)_") | .[0]] | unique - ["node", "namespace"])
+    - ([.templating.list[] | select(.name == "namespace") | .definition | scan("\\bkube_([a-z]+)_") | .[0]] | unique)
+    | length == 0' <<<"$json" >/dev/null \
+    || fail "$f: the namespace variable must cover every namespaced kind used by the panels"
 done
 
 # 2. a missing dashboards map uses the defaults (no nil pointer)
