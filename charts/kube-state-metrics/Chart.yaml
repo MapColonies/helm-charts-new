@@ -1,6 +1,7 @@
 apiVersion: v2
 name: kube-state-metrics
-description: Wraps the upstream kube-state-metrics chart and provisions its Grafana dashboard
+description: Wraps the upstream kube-state-metrics chart and provisions its
+  Grafana dashboard
 annotations:
   domain: infra
 type: application
