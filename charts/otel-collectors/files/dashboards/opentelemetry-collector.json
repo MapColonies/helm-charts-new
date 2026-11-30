@@ -835,7 +835,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(rate(otelcol_processor_dropped_metric_points{processor=~\"$processor\",namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])) by (processor)",
+          "expr": "sum(rate(otelcol_processor_dropped_metric_points{processor=~\"$processor\",namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])) by (processor $grouping)",
           "format": "time_series",
           "hide": false,
           "interval": "$minstep",
@@ -1015,7 +1015,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(rate(otelcol_processor_dropped_log_records{processor=~\"$processor\",namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])) by (processor)",
+          "expr": "sum(rate(otelcol_processor_dropped_log_records{processor=~\"$processor\",namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])) by (processor $grouping)",
           "format": "time_series",
           "hide": false,
           "interval": "$minstep",
@@ -2034,7 +2034,7 @@
         "type": "prometheus",
         "uid": "__DATASOURCE_UID__"
       },
-      "description": "Queue size / queue capacity per exporter.",
+      "description": "Queue size / queue capacity of each exporter queue; with several collector pods, the fullest one. The size has a data_type label that the capacity doesn't, so they are matched on instance and exporter.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2124,7 +2124,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "max by (exporter $grouping) (otelcol_exporter_queue_size{exporter=~\"$exporter\", namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"})\n/\n(min by (exporter $grouping) (otelcol_exporter_queue_capacity{exporter=~\"$exporter\", namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}) > 0)",
+          "expr": "max by (exporter $grouping) (\n  otelcol_exporter_queue_size{exporter=~\"$exporter\", namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}\n  / on (instance, exporter) group_left ()\n  (otelcol_exporter_queue_capacity{exporter=~\"$exporter\", namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"} > 0)\n)",
           "format": "time_series",
           "interval": "$minstep",
           "intervalFactor": 1,
@@ -3315,7 +3315,7 @@
         "type": "prometheus",
         "uid": "__DATASOURCE_UID__"
       },
-      "description": "Receivers -> Processor(s) -> Exporters (Node Graph panel is beta, so this panel may not show data correctly).",
+      "description": "Receivers, processors and exporters of the selected collector, with spans/s through each. The processor node shows what the receivers accepted.",
       "gridPos": {
         "h": 9,
         "w": 8,
@@ -3326,7 +3326,7 @@
       "options": {
         "edges": {},
         "nodes": {
-          "mainStatUnit": "flops"
+          "mainStatUnit": "count:spans/s"
         }
       },
       "pluginVersion": "11.3.1",
@@ -3338,7 +3338,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "# receivers\nlabel_replace(\n  label_join(\n    label_join(\n      sum(rate(\n        otelcol_receiver_accepted_spans{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (receiver)\n      , \"id\", \"-rcv-\", \"transport\", \"receiver\"\n    )\n    , \"title\", \"\", \"transport\", \"receiver\"\n  )\n  , \"icon\", \"arrow-to-right\", \"\", \"\"\n)\n\n# dummy processor\nor\nlabel_replace(\n  label_replace(\n    label_replace(\n      (sum(rate(otelcol_process_uptime{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])))\n      , \"id\", \"processor\", \"\", \"\"\n    )\n    , \"title\", \"Processor(s)\", \"\", \"\"\n  )\n  , \"icon\", \"arrow-random\", \"\", \"\"\n)\n\n# exporters\nor\nlabel_replace(\n  label_join(\n    label_join(\n      sum(rate(\n        otelcol_exporter_sent_spans{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (exporter)\n      , \"id\", \"-exp-\", \"transport\", \"exporter\"\n    )\n    , \"title\", \"\", \"transport\", \"exporter\"\n  )\n  , \"icon\", \"arrow-from-right\", \"\", \"\"\n)",
+          "expr": "# receivers\nlabel_replace(\n  label_join(\n    label_join(\n      sum(rate(\n        otelcol_receiver_accepted_spans{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (receiver)\n      , \"id\", \"-rcv-\", \"transport\", \"receiver\"\n    )\n    , \"title\", \"\", \"transport\", \"receiver\"\n  )\n  , \"icon\", \"arrow-to-right\", \"\", \"\"\n)\n\n# processors: items/s entering them (accepted by the receivers); 0 while idle\nor\nlabel_replace(\n  label_replace(\n    label_replace(\n      (sum(rate(otelcol_receiver_accepted_spans{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval]))\n        or 0 * count(otelcol_process_uptime{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}))\n      , \"id\", \"processor\", \"\", \"\"\n    )\n    , \"title\", \"Processor(s)\", \"\", \"\"\n  )\n  , \"icon\", \"arrow-random\", \"\", \"\"\n)\n\n# exporters\nor\nlabel_replace(\n  label_join(\n    label_join(\n      sum(rate(\n        otelcol_exporter_sent_spans{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (exporter)\n      , \"id\", \"-exp-\", \"transport\", \"exporter\"\n    )\n    , \"title\", \"\", \"transport\", \"exporter\"\n  )\n  , \"icon\", \"arrow-from-right\", \"\", \"\"\n)",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3393,7 +3393,7 @@
         "type": "prometheus",
         "uid": "__DATASOURCE_UID__"
       },
-      "description": "Receivers -> Processor(s) -> Exporters (Node Graph panel is beta, so this panel may not show data correctly).",
+      "description": "Receivers, processors and exporters of the selected collector, with points/s through each. The processor node shows what the receivers accepted.",
       "gridPos": {
         "h": 9,
         "w": 8,
@@ -3404,7 +3404,7 @@
       "options": {
         "edges": {},
         "nodes": {
-          "mainStatUnit": "none"
+          "mainStatUnit": "count:points/s"
         }
       },
       "pluginVersion": "11.3.1",
@@ -3416,7 +3416,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "# receivers\nlabel_replace(\n  label_join(\n    label_join(\n      (sum(\n        rate(otelcol_receiver_accepted_metric_points{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (receiver))\n      , \"id\", \"-rcv-\", \"transport\", \"receiver\"\n    )\n    , \"title\", \"\", \"transport\", \"receiver\"\n  )\n  , \"icon\", \"arrow-to-right\", \"\", \"\"\n)\n\n# dummy processor\nor\nlabel_replace(\n  label_replace(\n    label_replace(\n      (sum(rate(otelcol_process_uptime{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])))\n      , \"id\", \"processor\", \"\", \"\"\n    )\n    , \"title\", \"Processor(s)\", \"\", \"\"\n  )\n  , \"icon\", \"arrow-random\", \"\", \"\"\n)\n\n# exporters\nor\nlabel_replace(\n  label_join(\n    label_join(\n      (sum(\n        rate(otelcol_exporter_sent_metric_points{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (exporter))\n      , \"id\", \"-exp-\", \"transport\", \"exporter\"\n    )\n    , \"title\", \"\", \"transport\", \"exporter\"\n  )\n  , \"icon\", \"arrow-from-right\", \"\", \"\"\n)",
+          "expr": "# receivers\nlabel_replace(\n  label_join(\n    label_join(\n      (sum(\n        rate(otelcol_receiver_accepted_metric_points{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (receiver))\n      , \"id\", \"-rcv-\", \"transport\", \"receiver\"\n    )\n    , \"title\", \"\", \"transport\", \"receiver\"\n  )\n  , \"icon\", \"arrow-to-right\", \"\", \"\"\n)\n\n# processors: items/s entering them (accepted by the receivers); 0 while idle\nor\nlabel_replace(\n  label_replace(\n    label_replace(\n      (sum(rate(otelcol_receiver_accepted_metric_points{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval]))\n        or 0 * count(otelcol_process_uptime{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}))\n      , \"id\", \"processor\", \"\", \"\"\n    )\n    , \"title\", \"Processor(s)\", \"\", \"\"\n  )\n  , \"icon\", \"arrow-random\", \"\", \"\"\n)\n\n# exporters\nor\nlabel_replace(\n  label_join(\n    label_join(\n      (sum(\n        rate(otelcol_exporter_sent_metric_points{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (exporter))\n      , \"id\", \"-exp-\", \"transport\", \"exporter\"\n    )\n    , \"title\", \"\", \"transport\", \"exporter\"\n  )\n  , \"icon\", \"arrow-from-right\", \"\", \"\"\n)",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3471,7 +3471,7 @@
         "type": "prometheus",
         "uid": "__DATASOURCE_UID__"
       },
-      "description": "Receivers -> Processor(s) -> Exporters (Node Graph panel is beta, so this panel may not show data correctly).",
+      "description": "Receivers, processors and exporters of the selected collector, with records/s through each. The processor node shows what the receivers accepted.",
       "gridPos": {
         "h": 9,
         "w": 8,
@@ -3482,7 +3482,7 @@
       "options": {
         "edges": {},
         "nodes": {
-          "mainStatUnit": "flops"
+          "mainStatUnit": "count:records/s"
         }
       },
       "pluginVersion": "11.3.1",
@@ -3494,7 +3494,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "# receivers\nlabel_replace(\n  label_join(\n    label_join(\n      sum(rate(\n        otelcol_receiver_accepted_log_records{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (receiver)\n      , \"id\", \"-rcv-\", \"transport\", \"receiver\"\n    )\n    , \"title\", \"\", \"transport\", \"receiver\"\n  )\n  , \"icon\", \"arrow-to-right\", \"\", \"\"\n)\n\n# dummy processor\nor\nlabel_replace(\n  label_replace(\n    label_replace(\n      (sum(rate(otelcol_process_uptime{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])))\n      , \"id\", \"processor\", \"\", \"\"\n    )\n    , \"title\", \"Processor(s)\", \"\", \"\"\n  )\n  , \"icon\", \"arrow-random\", \"\", \"\"\n)\n\n# exporters\nor\nlabel_replace(\n  label_join(\n    label_join(\n      sum(rate(\n        otelcol_exporter_sent_log_records{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (exporter)\n      , \"id\", \"-exp-\", \"transport\", \"exporter\"\n    )\n    , \"title\", \"\", \"transport\", \"exporter\"\n  )\n  , \"icon\", \"arrow-from-right\", \"\", \"\"\n)",
+          "expr": "# receivers\nlabel_replace(\n  label_join(\n    label_join(\n      sum(rate(\n        otelcol_receiver_accepted_log_records{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (receiver)\n      , \"id\", \"-rcv-\", \"transport\", \"receiver\"\n    )\n    , \"title\", \"\", \"transport\", \"receiver\"\n  )\n  , \"icon\", \"arrow-to-right\", \"\", \"\"\n)\n\n# processors: items/s entering them (accepted by the receivers); 0 while idle\nor\nlabel_replace(\n  label_replace(\n    label_replace(\n      (sum(rate(otelcol_receiver_accepted_log_records{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval]))\n        or 0 * count(otelcol_process_uptime{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}))\n      , \"id\", \"processor\", \"\", \"\"\n    )\n    , \"title\", \"Processor(s)\", \"\", \"\"\n  )\n  , \"icon\", \"arrow-random\", \"\", \"\"\n)\n\n# exporters\nor\nlabel_replace(\n  label_join(\n    label_join(\n      sum(rate(\n        otelcol_exporter_sent_log_records{namespace=~\"$namespace\", app_kubernetes_io_name=~\"$collector\"}[$__rate_interval])\n      ) by (exporter)\n      , \"id\", \"-exp-\", \"transport\", \"exporter\"\n    )\n    , \"title\", \"\", \"transport\", \"exporter\"\n  )\n  , \"icon\", \"arrow-from-right\", \"\", \"\"\n)",
           "format": "table",
           "hide": false,
           "instant": true,

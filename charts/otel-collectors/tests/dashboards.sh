@@ -61,6 +61,12 @@ for f in "${!uids[@]}"; do
   if grep -Eq 'https?://' <<<"$json" || jq -e 'has("gnetId")' <<<"$json" >/dev/null; then fail "$f: no external links or gnetId"; fi
   jq -e '[.. | objects | select(has("spanNulls")) | .spanNulls] | all(. == false)' <<<"$json" >/dev/null \
     || fail "$f: spanNulls must be false"
+  # the grouping picker splits every receiver, processor and exporter series
+  jq -e '[.panels[] | (., .panels[]?) | select(.type == "timeseries") | .targets[]?.expr | select(test("by \\((receiver|processor|exporter)\\)"))] | length == 0' <<<"$json" >/dev/null \
+    || fail "$f: receiver, processor and exporter series must be grouped by \$grouping too"
+  # node graph values are rates of the signal, with its unit
+  jq -e '[.panels[] | select(.type == "nodeGraph") | .options.nodes.mainStatUnit] == ["count:spans/s", "count:points/s", "count:records/s"]' <<<"$json" >/dev/null \
+    || fail "$f: node graph units must be spans/s, points/s and records/s"
 done
 
 # 2. a missing dashboards map uses the defaults (no nil pointer)
