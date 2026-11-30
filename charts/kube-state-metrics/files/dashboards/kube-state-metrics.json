@@ -554,44 +554,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
-            "fillOpacity": 70,
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
             },
-            "insertNulls": false,
-            "lineWidth": 0,
-            "spanNulls": false
+            "inspect": false
           },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "1": {
-                  "text": "Not ready",
-                  "color": "red",
-                  "index": 0
-                }
-              }
-            }
-          ],
+          "displayName": "",
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "blue",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
               }
             ]
+          },
+          "color": {
+            "mode": "thresholds"
           }
         },
         "overrides": []
@@ -604,19 +586,9 @@
       },
       "id": 8,
       "options": {
-        "alignValue": "left",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "mergeValues": true,
-        "rowHeight": 0.9,
-        "showValue": "never",
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": []
       },
       "targets": [
         {
@@ -626,15 +598,34 @@
           },
           "refId": "A",
           "expr": "(max by (exported_namespace, pod) (kube_pod_status_ready{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", condition=~\"false|unknown\"}) == 1) and on (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=\"Running\"} == 1)",
-          "range": true,
-          "instant": false,
-          "legendFormat": "{{exported_namespace}}/{{pod}}"
+          "range": false,
+          "instant": true,
+          "legendFormat": "__auto",
+          "format": "table"
         }
       ],
       "title": "Running pods not ready",
-      "type": "state-timeline",
-      "description": "Running pods whose Ready condition is false or unknown. Completed pods are not shown.",
-      "transformations": []
+      "type": "table",
+      "description": "Running pods whose Ready condition is false or unknown, now. Completed pods are not listed.",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "renameByName": {
+              "exported_namespace": "Namespace",
+              "pod": "Pod"
+            },
+            "indexByName": {
+              "exported_namespace": 0,
+              "pod": 1
+            }
+          }
+        }
+      ]
     },
     {
       "type": "row",
@@ -2459,7 +2450,14 @@
                   "Value #C": "Available",
                   "Value #D": "Unavailable"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "deployment": 1,
+                  "Value #A": 2,
+                  "Value #B": 3,
+                  "Value #C": 4,
+                  "Value #D": 5
+                }
               }
             }
           ]
@@ -2556,7 +2554,12 @@
                   "Value #A": "Desired",
                   "Value #B": "Ready"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "statefulset": 1,
+                  "Value #A": 2,
+                  "Value #B": 3
+                }
               }
             }
           ]
@@ -3029,7 +3032,12 @@
                   "container": "Container",
                   "Value": "Restarts"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "pod": 1,
+                  "container": 2,
+                  "Value": 3
+                }
               }
             }
           ]
@@ -3108,7 +3116,11 @@
                   "pod": "Pod",
                   "Value": "Requests"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "pod": 1,
+                  "Value": 2
+                }
               }
             }
           ],
@@ -3190,7 +3202,11 @@
                   "pod": "Pod",
                   "Value": "Requests"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "pod": 1,
+                  "Value": 2
+                }
               }
             }
           ],
@@ -4485,7 +4501,11 @@
                   "cronjob": "CronJob",
                   "Value": "Since last success"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "cronjob": 1,
+                  "Value": 2
+                }
               }
             }
           ]
@@ -4564,7 +4584,11 @@
                   "job_name": "Job",
                   "Value": "Failed pods"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "job_name": 1,
+                  "Value": 2
+                }
               }
             }
           ]
@@ -4802,7 +4826,11 @@
                   "persistentvolumeclaim": "PVC",
                   "phase": "Phase"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "persistentvolumeclaim": 1,
+                  "phase": 2
+                }
               }
             }
           ],
@@ -4874,7 +4902,11 @@
                   "persistentvolumeclaim": "PVC",
                   "Value": "Requested"
                 },
-                "indexByName": {}
+                "indexByName": {
+                  "exported_namespace": 0,
+                  "persistentvolumeclaim": 1,
+                  "Value": 2
+                }
               }
             }
           ]
