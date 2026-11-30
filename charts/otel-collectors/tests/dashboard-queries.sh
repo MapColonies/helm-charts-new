@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Evaluates the queue usage, average batch size, instance count and Spans flow node queries against tests/dashboard-queries.test.yaml.
+# Evaluates the queue usage, average batch size, instance count and flow node queries against tests/dashboard-queries.test.yaml.
 # Usage: PROMTOOL=/path/to/promtool tests/dashboard-queries.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,11 +18,13 @@ expr() {
 usage=$(expr "Exporter Queue Usage") || fail "no queue usage query"
 batch=$(expr "Average batch size") || fail "no average batch size query"
 count=$(expr "Service Instance Count") || fail "no instance count query"
-nodes=$(expr "Spans Flow" nodes) || fail "no Spans flow nodes query"
+spans=$(expr "Spans Flow" nodes) || fail "no Spans flow nodes query"
+points=$(expr "Metric Points Flow" nodes) || fail "no Metric points flow nodes query"
+logs=$(expr "Log Records Flow" nodes) || fail "no Log records flow nodes query"
 
 quote() { printf "'%s'" "${1//\'/\'\'}"; }
-U=$(quote "$usage") B=$(quote "$batch") C=$(quote "$count") N=$(quote "$nodes") \
-  awk '{ gsub(/__USAGE__/, ENVIRON["U"]); gsub(/__BATCH__/, ENVIRON["B"]); gsub(/__COUNT__/, ENVIRON["C"]); gsub(/__NODES__/, ENVIRON["N"]); print }' \
+U=$(quote "$usage") B=$(quote "$batch") C=$(quote "$count") NS=$(quote "$spans") NP=$(quote "$points") NL=$(quote "$logs") \
+  awk '{ gsub(/__USAGE__/, ENVIRON["U"]); gsub(/__BATCH__/, ENVIRON["B"]); gsub(/__COUNT__/, ENVIRON["C"]); gsub(/__SPANS_NODES__/, ENVIRON["NS"]); gsub(/__POINTS_NODES__/, ENVIRON["NP"]); gsub(/__LOGS_NODES__/, ENVIRON["NL"]); print }' \
   tests/dashboard-queries.test.yaml > "$work/test.yaml"
 "$PROMTOOL" test rules "$work/test.yaml" || fail "dashboard query tests"
 echo "OK"

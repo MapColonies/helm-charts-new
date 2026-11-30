@@ -34,6 +34,12 @@ scoped() {
         contains("namespace=~\"$namespace\"") and contains("app_kubernetes_io_name=~\"$collector\"")))
       and (bare_metrics | length == 0))' >/dev/null
 }
+# The receiver, processor and exporter pickers (definition and query) filter on the namespace and the
+# collector too: Alloy's otelcol_* series in the same namespace would add its components to the lists.
+pickers_scoped() {
+  jq -e '[.templating.list[] | select(.name == "receiver" or .name == "processor" or .name == "exporter") | .definition, (.query | if type == "object" then .query else . end)]
+    | length == 6 and all(.[]; contains("namespace=~\"$namespace\"") and contains("app_kubernetes_io_name=~\"$collector\""))' >/dev/null
+}
 
 # 1. defaults: one ConfigMap with the sidecar label and folder, and the dashboard with its uid,
 #    editable: false and every Prometheus datasource pinned
@@ -52,6 +58,11 @@ for f in "${!uids[@]}"; do
   jq -e '[.. | objects | select(has("datasource")) | .datasource | strings] | length == 0' <<<"$json" >/dev/null \
     || fail "$f: datasources must be objects with a uid, not names"
   scoped <<<"$json" || fail "$f: every selector must filter on the namespace and collector variables"
+  pickers_scoped <<<"$json" || fail "$f: the receiver, processor and exporter pickers must filter on the namespace and collector variables"
+  # collectors come from otelcol_process_uptime (Alloy doesn't export it), not from a metric both export
+  jq -e '[.templating.list[] | select(.name == "collector") | .definition, (.query | if type == "object" then .query else . end)] | unique
+    == ["label_values(otelcol_process_uptime{namespace=~\"$namespace\"}, app_kubernetes_io_name)"]' <<<"$json" >/dev/null \
+    || fail "$f: the collector picker must list the collectors from otelcol_process_uptime"
   # no datasource or ad hoc pickers; one namespace and one collector at a time
   jq -e '[.templating.list[] | select(.type == "datasource" or .type == "adhoc")] | length == 0' <<<"$json" >/dev/null \
     || fail "$f: datasource and ad hoc variables are not allowed"
@@ -93,6 +104,17 @@ for mutation in 'otelcol_exporter_queue_capacity{exporter=~"$exporter", namespac
   grep -Fq "$(jq -Rr @json <<<"$mutation" | sed 's/^"//; s/"$//')" "$copy" || fail "mutation was not applied: $mutation"
   if render | dashboard_json | scoped; then fail "an unscoped selector passed: $mutation"; fi
 done
+# and the pickers: the exporter picker without the collector filter, the collectors from a metric Alloy exports too
+jq '(.templating.list[] | select(.name == "exporter") | .definition, .query.query) |= sub(", app_kubernetes_io_name=~\"[$]collector\""; "")' \
+  "$source_json" > "$copy"
+if render | dashboard_json | pickers_scoped; then fail "an exporter picker without the collector filter passed"; fi
+jq '(.templating.list[] | select(.name == "collector") | .definition, .query.query) |= sub("otelcol_process_uptime"; "otelcol_exporter_sent_spans")' \
+  "$source_json" > "$copy"
+grep -Fq 'label_values(otelcol_exporter_sent_spans{' "$copy" || fail "collector picker mutation was not applied"
+if render | dashboard_json | jq -e '[.templating.list[] | select(.name == "collector") | .definition, (.query | if type == "object" then .query else . end)] | unique
+    == ["label_values(otelcol_process_uptime{namespace=~\"$namespace\"}, app_kubernetes_io_name)"]' >/dev/null; then
+  fail "a collector picker from otelcol_exporter_sent_spans passed"
+fi
 cp "$source_json" "$copy"
 
 # 6. both template guards report the affected file
