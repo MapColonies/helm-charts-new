@@ -213,6 +213,12 @@
     },
     "charts/cert-exporter": {
       "release-type": "helm"
+    },
+    "charts/kube-state-metrics": {
+      "release-type": "helm",
+      "extra-files": [
+        "README.md"
+      ]
     }
   }
 }

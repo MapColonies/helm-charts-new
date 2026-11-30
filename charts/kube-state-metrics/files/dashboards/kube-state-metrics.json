@@ -1,0 +1,4966 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "graphTooltip": 1,
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [
+        "kubernetes-app"
+      ],
+      "title": "Dashboards",
+      "type": "dashboards"
+    }
+  ],
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ]
+  },
+  "timezone": "browser",
+  "weekStart": "",
+  "id": null,
+  "uid": "garysdevil-kube-state-metrics-v2-test",
+  "title": "Kube State Metrics",
+  "editable": false,
+  "description": "Kubernetes object state from kube-state-metrics. Pick the exporter: each exporter reports only the namespaces and kinds it collects.",
+  "tags": [
+    "kubernetes",
+    "kubernetes-app",
+    "kube-state-metrics"
+  ],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "schemaVersion": 40,
+  "version": 1,
+  "panels": [
+    {
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "N/A"
+                }
+              },
+              "type": "special"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "id": 2,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "refId": "A",
+          "expr": "sum(kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase=\"Running\"})",
+          "range": false,
+          "instant": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "title": "Pods running",
+      "type": "stat",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "N/A"
+                }
+              },
+              "type": "special"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "id": 3,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "refId": "A",
+          "expr": "sum(kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase=\"Pending\"})",
+          "range": false,
+          "instant": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "title": "Pods pending",
+      "type": "stat",
+      "description": "Pods waiting to be scheduled or pulling images.",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "N/A"
+                }
+              },
+              "type": "special"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "id": 4,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "refId": "A",
+          "expr": "sum(kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase=\"Failed\"})",
+          "range": false,
+          "instant": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "title": "Pods failed",
+      "type": "stat",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "N/A"
+                }
+              },
+              "type": "special"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "id": 5,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "refId": "A",
+          "expr": "sum(kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase=\"Unknown\"})",
+          "range": false,
+          "instant": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "title": "Pods unknown",
+      "type": "stat",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "N/A"
+                }
+              },
+              "type": "special"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "id": 6,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "refId": "A",
+          "expr": "sum(kube_deployment_status_replicas_unavailable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+          "range": false,
+          "instant": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "title": "Deployment replicas unavailable",
+      "type": "stat",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "N/A"
+                }
+              },
+              "type": "special"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "id": 7,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "refId": "A",
+          "expr": "round(sum(increase(kube_pod_container_status_restarts_total{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}[30m])))",
+          "range": false,
+          "instant": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "title": "Restarts (30m)",
+      "type": "stat",
+      "description": "Container restarts in the last 30 minutes.",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 70,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineWidth": 0,
+            "spanNulls": false
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Not ready",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 8
+      },
+      "id": 8,
+      "options": {
+        "alignValue": "left",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "mergeValues": true,
+        "rowHeight": 0.9,
+        "showValue": "never",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "refId": "A",
+          "expr": "(max by (exported_namespace, pod) (kube_pod_status_ready{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", condition=~\"false|unknown\"}) == 1) and on (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=\"Running\"} == 1)",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{exported_namespace}}/{{pod}}"
+        }
+      ],
+      "title": "Running pods not ready",
+      "type": "state-timeline",
+      "description": "Running pods whose Ready condition is false or unknown. Completed pods are not shown.",
+      "transformations": []
+    },
+    {
+      "type": "row",
+      "title": "Quotas",
+      "collapsed": true,
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.7
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              },
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 14,
+            "w": 6,
+            "h": 5
+          },
+          "id": 10,
+          "options": {
+            "minVizHeight": 75,
+            "minVizWidth": 75,
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showThresholdLabels": false,
+            "showThresholdMarkers": true,
+            "sizing": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "max(sum by (exported_namespace, resourcequota) (kube_resourcequota{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", type=\"used\", resource=\"count/replicasets.apps\"}) / (sum by (exported_namespace, resourcequota) (kube_resourcequota{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", type=\"hard\", resource=\"count/replicasets.apps\"}) > 0))",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "ReplicaSets quota used (max)",
+          "type": "gauge",
+          "description": "Highest usage of a single resource quota among the selected namespaces. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.7
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              },
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 14,
+            "w": 6,
+            "h": 5
+          },
+          "id": 11,
+          "options": {
+            "minVizHeight": 75,
+            "minVizWidth": 75,
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showThresholdLabels": false,
+            "showThresholdMarkers": true,
+            "sizing": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "max(sum by (exported_namespace, resourcequota) (kube_resourcequota{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", type=\"used\", resource=\"count/deployments.apps\"}) / (sum by (exported_namespace, resourcequota) (kube_resourcequota{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", type=\"hard\", resource=\"count/deployments.apps\"}) > 0))",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Deployments quota used (max)",
+          "type": "gauge",
+          "description": "Highest usage of a single resource quota among the selected namespaces. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.7
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              },
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 14,
+            "w": 6,
+            "h": 5
+          },
+          "id": 12,
+          "options": {
+            "minVizHeight": 75,
+            "minVizWidth": 75,
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showThresholdLabels": false,
+            "showThresholdMarkers": true,
+            "sizing": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "max(sum by (exported_namespace, resourcequota) (kube_resourcequota{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", type=\"used\", resource=\"limits.cpu\"}) / (sum by (exported_namespace, resourcequota) (kube_resourcequota{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", type=\"hard\", resource=\"limits.cpu\"}) > 0))",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "CPU limits quota used (max)",
+          "type": "gauge",
+          "description": "Highest usage of a single resource quota among the selected namespaces. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.7
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              },
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 14,
+            "w": 6,
+            "h": 5
+          },
+          "id": 13,
+          "options": {
+            "minVizHeight": 75,
+            "minVizWidth": 75,
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showThresholdLabels": false,
+            "showThresholdMarkers": true,
+            "sizing": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "max(sum by (exported_namespace, resourcequota) (kube_resourcequota{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", type=\"used\", resource=\"limits.memory\"}) / (sum by (exported_namespace, resourcequota) (kube_resourcequota{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", type=\"hard\", resource=\"limits.memory\"}) > 0))",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Memory limits quota used (max)",
+          "type": "gauge",
+          "description": "Highest usage of a single resource quota among the selected namespaces. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "transformations": []
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Cluster",
+      "collapsed": true,
+      "id": 14,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "max": 1,
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.8
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.9
+                  }
+                ]
+              },
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 6,
+            "h": 5
+          },
+          "id": 15,
+          "maxDataPoints": 100,
+          "options": {
+            "minVizHeight": 75,
+            "minVizWidth": 75,
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showThresholdLabels": false,
+            "showThresholdMarkers": true,
+            "sizing": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"pods\", node=~\"$node\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Pods / allocatable",
+          "type": "gauge",
+          "description": "Active pods on the selected nodes as a share of their pod capacity. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "max": 1,
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.8
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.9
+                  }
+                ]
+              },
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 20,
+            "w": 6,
+            "h": 5
+          },
+          "id": 16,
+          "maxDataPoints": 100,
+          "options": {
+            "minVizHeight": 75,
+            "minVizWidth": 75,
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showThresholdLabels": false,
+            "showThresholdMarkers": true,
+            "sizing": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "CPU requested / allocatable",
+          "type": "gauge",
+          "description": "CPU requests of active pods as a share of allocatable CPU. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "max": 1,
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.8
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.9
+                  }
+                ]
+              },
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 20,
+            "w": 6,
+            "h": 5
+          },
+          "id": 17,
+          "maxDataPoints": 100,
+          "options": {
+            "minVizHeight": 75,
+            "minVizWidth": 75,
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showThresholdLabels": false,
+            "showThresholdMarkers": true,
+            "sizing": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)) / sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Memory requested / allocatable",
+          "type": "gauge",
+          "description": "Memory requests of active pods as a share of allocatable memory. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity. Requests come from the namespaces the exporter watches, allocatable from all selected nodes, so the ratio can be lower than the real one. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 20,
+            "w": 3,
+            "h": 5
+          },
+          "id": 18,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "count(kube_node_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Nodes",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 21,
+            "y": 20,
+            "w": 3,
+            "h": 5
+          },
+          "id": 19,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_node_spec_unschedulable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Nodes unschedulable",
+          "type": "stat",
+          "description": "Cordoned nodes.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 25,
+            "w": 8,
+            "h": 7
+          },
+          "id": 20,
+          "options": {
+            "alertThreshold": true,
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"pods\", node=~\"$node\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "allocatable"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "B",
+              "expr": "sum(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "range": true,
+              "instant": false,
+              "legendFormat": "active pods"
+            }
+          ],
+          "title": "Pod capacity",
+          "type": "timeseries",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 25,
+            "w": 8,
+            "h": 7
+          },
+          "id": 21,
+          "options": {
+            "alertThreshold": true,
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_node_status_capacity{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "capacity"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "B",
+              "expr": "sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "allocatable"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "C",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "range": true,
+              "instant": false,
+              "legendFormat": "requested"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "D",
+              "expr": "sum(kube_pod_container_resource_limits{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"cpu\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "range": true,
+              "instant": false,
+              "legendFormat": "limits"
+            }
+          ],
+          "title": "CPU capacity (cores)",
+          "type": "timeseries",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 25,
+            "w": 8,
+            "h": 7
+          },
+          "id": 22,
+          "options": {
+            "alertThreshold": true,
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_node_status_capacity{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "capacity"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "B",
+              "expr": "sum(kube_node_status_allocatable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "allocatable"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "C",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "range": true,
+              "instant": false,
+              "legendFormat": "requested"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "D",
+              "expr": "sum(kube_pod_container_resource_limits{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", resource=\"memory\", node=~\"$node\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "range": true,
+              "instant": false,
+              "legendFormat": "limits"
+            }
+          ],
+          "title": "Memory capacity",
+          "type": "timeseries",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 25,
+                "gradientMode": "opacity",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "showValues": false,
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 32,
+            "w": 24,
+            "h": 8
+          },
+          "id": 23,
+          "options": {
+            "legend": {
+              "calcs": [
+                "min",
+                "max",
+                "mean"
+              ],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true,
+              "sortBy": "Max",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "maxHeight": 600,
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "count(kube_namespace_created{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "namespaces"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "B",
+              "expr": "sum(kube_pod_container_status_running{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "running containers"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "C",
+              "expr": "sum(kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase=\"Running\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "running pods"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "D",
+              "expr": "count(kube_service_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "services"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "E",
+              "expr": "count(kube_endpoint_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "endpoints"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "F",
+              "expr": "count(kube_ingress_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "ingresses"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "G",
+              "expr": "count(kube_deployment_created{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "deployments"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "H",
+              "expr": "count(kube_statefulset_created{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "statefulsets"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "I",
+              "expr": "count(kube_daemonset_created{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "daemonsets"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "J",
+              "expr": "count(kube_persistentvolumeclaim_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "PVCs"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "K",
+              "expr": "count(kube_horizontalpodautoscaler_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "HPAs"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "L",
+              "expr": "count(kube_configmap_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "configmaps"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "M",
+              "expr": "count(kube_secret_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "secrets"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "N",
+              "expr": "count(kube_networkpolicy_created{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "network policies"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "O",
+              "expr": "count(kube_node_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "nodes"
+            }
+          ],
+          "title": "Resource count",
+          "type": "timeseries",
+          "description": "Objects per kind in the selected namespaces. Only namespaces and kinds the selected exporter collects are counted (the dev exporter collects infra-dev only, without nodes or quotas).",
+          "transformations": []
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Nodes",
+      "collapsed": true,
+      "id": 24,
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "spanNulls": false
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 41,
+            "w": 12,
+            "h": 7
+          },
+          "id": 25,
+          "options": {
+            "alertThreshold": true,
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "max by (node) (kube_node_status_condition{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\", condition=\"Ready\", status=~\"false|unknown\"}) == 1",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{node}}"
+            }
+          ],
+          "title": "Nodes not ready",
+          "type": "timeseries",
+          "description": "Nodes whose Ready condition is false or unknown (1 while not ready).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "spanNulls": false
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 41,
+            "w": 12,
+            "h": 7
+          },
+          "id": 26,
+          "options": {
+            "alertThreshold": true,
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "kube_node_status_condition{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\", condition=~\"DiskPressure|MemoryPressure|PIDPressure\", status=\"true\"} == 1",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{node}} {{condition}}"
+            }
+          ],
+          "title": "Node pressure",
+          "type": "timeseries",
+          "description": "Disk, memory and PID pressure conditions (1 while the condition is true).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "spanNulls": false
+              },
+              "unit": "none",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 48,
+            "w": 24,
+            "h": 6
+          },
+          "id": 27,
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "count(kube_node_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", node=~\"$node\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "nodes"
+            }
+          ],
+          "title": "Nodes over time",
+          "type": "timeseries",
+          "transformations": []
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Deployments",
+      "collapsed": true,
+      "id": 28,
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 55,
+            "w": 6,
+            "h": 4
+          },
+          "id": 29,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_deployment_status_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Deployment replicas",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 55,
+            "w": 6,
+            "h": 4
+          },
+          "id": 30,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_deployment_status_replicas_updated{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Deployment replicas updated",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Unavailable"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 55,
+            "w": 12,
+            "h": 10
+          },
+          "id": 31,
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Unavailable",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum by (exported_namespace, deployment) (kube_deployment_spec_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "B",
+              "expr": "sum by (exported_namespace, deployment) (kube_deployment_status_replicas_updated{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "C",
+              "expr": "sum by (exported_namespace, deployment) (kube_deployment_status_replicas_available{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "D",
+              "expr": "sum by (exported_namespace, deployment) (kube_deployment_status_replicas_unavailable{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "Deployments",
+          "type": "table",
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "deployment": "Deployment",
+                  "Value #A": "Desired",
+                  "Value #B": "Updated",
+                  "Value #C": "Available",
+                  "Value #D": "Unavailable"
+                },
+                "indexByName": {}
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "StatefulSets",
+      "collapsed": true,
+      "id": 32,
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 66,
+            "w": 8,
+            "h": 8
+          },
+          "id": 33,
+          "options": {
+            "sortBy": []
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum by (exported_namespace, statefulset) (kube_statefulset_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "B",
+              "expr": "sum by (exported_namespace, statefulset) (kube_statefulset_status_replicas_ready{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "StatefulSets",
+          "type": "table",
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "statefulset": "StatefulSet",
+                  "Value #A": "Desired",
+                  "Value #B": "Ready"
+                },
+                "indexByName": {}
+              }
+            }
+          ]
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "custom": {
+                "spanNulls": false
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 66,
+            "w": 16,
+            "h": 8
+          },
+          "id": 34,
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum by (exported_namespace, statefulset) (kube_statefulset_status_replicas_ready{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}) / (sum by (exported_namespace, statefulset) (kube_statefulset_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}) > 0)",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{exported_namespace}}/{{statefulset}}"
+            }
+          ],
+          "title": "StatefulSet ready replicas",
+          "type": "timeseries",
+          "description": "Ready replicas as a share of the desired replicas. StatefulSets scaled to 0 are not shown.",
+          "transformations": []
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Pods",
+      "collapsed": true,
+      "id": 35,
+      "gridPos": {
+        "x": 0,
+        "y": 74,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 75,
+            "w": 6,
+            "h": 4
+          },
+          "id": 36,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase=\"Succeeded\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Pods succeeded",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 75,
+            "w": 9,
+            "h": 4
+          },
+          "id": 37,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", resource=\"memory\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Memory requested by active pods",
+          "type": "stat",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none",
+              "decimals": 2
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 15,
+            "y": 75,
+            "w": 9,
+            "h": 4
+          },
+          "id": 38,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", resource=\"cpu\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "CPU requested by active pods",
+          "type": "stat",
+          "description": "CPU cores. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineStyle": {
+                  "fill": "solid"
+                },
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "line"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 79,
+            "w": 12,
+            "h": 8
+          },
+          "id": 39,
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "round(sum by (exported_namespace, pod, container) (increase(kube_pod_container_status_restarts_total{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}[15m]))) > 0",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{exported_namespace}}/{{pod}} {{container}}"
+            }
+          ],
+          "title": "Container restarts (15m window)",
+          "type": "timeseries",
+          "description": "Restarts per container in the 15 minutes before each point. Containers without restarts are not shown.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "decimals": 0,
+              "displayName": "",
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 79,
+            "w": 12,
+            "h": 8
+          },
+          "id": 40,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Restarts",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "round(sum by (exported_namespace, pod, container) (increase(kube_pod_container_status_restarts_total{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}[30m]))) > 0",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "Container restarts (30m)",
+          "type": "table",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "pod": "Pod",
+                  "container": "Container",
+                  "Value": "Restarts"
+                },
+                "indexByName": {}
+              }
+            }
+          ]
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 87,
+            "w": 12,
+            "h": 8
+          },
+          "id": 41,
+          "options": {
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Requests",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sort_desc(sum by (exported_namespace, pod) (kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", resource=\"memory\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)))",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "Memory requests by pod",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "pod": "Pod",
+                  "Value": "Requests"
+                },
+                "indexByName": {}
+              }
+            }
+          ],
+          "type": "table",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity."
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none",
+              "decimals": 2
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 87,
+            "w": 12,
+            "h": 8
+          },
+          "id": 42,
+          "options": {
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Requests",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sort_desc(sum by (exported_namespace, pod) (kube_pod_container_resource_requests{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", resource=\"cpu\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1)))",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "CPU requests by pod",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "pod": "Pod",
+                  "Value": "Requests"
+                },
+                "indexByName": {}
+              }
+            }
+          ],
+          "type": "table",
+          "description": "CPU cores. Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity."
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 25,
+                "gradientMode": "opacity",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "showValues": false,
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 95,
+            "w": 12,
+            "h": 8
+          },
+          "id": 43,
+          "options": {
+            "legend": {
+              "calcs": [
+                "min",
+                "max",
+                "mean"
+              ],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true,
+              "sortBy": "Max",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "maxHeight": 600,
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum by (qos_class) (kube_pod_status_qos_class{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"} * on (exported_namespace, pod) group_left () (max by (exported_namespace, pod) (kube_pod_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", phase=~\"Pending|Running\"}) == 1))",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{qos_class}}"
+            }
+          ],
+          "title": "Pods by QoS class",
+          "type": "timeseries",
+          "description": "Counts Pending and Running pods only; completed pods keep their requests in kube-state-metrics but don't reserve capacity.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 25,
+                "gradientMode": "opacity",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "showValues": false,
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 95,
+            "w": 12,
+            "h": 8
+          },
+          "id": 44,
+          "options": {
+            "legend": {
+              "calcs": [
+                "min",
+                "max",
+                "mean"
+              ],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true,
+              "sortBy": "Max",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "maxHeight": 600,
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum by (reason) (kube_pod_status_reason{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{reason}}"
+            }
+          ],
+          "title": "Pod status reasons",
+          "type": "timeseries",
+          "description": "Pods per status reason (Evicted, NodeLost, Shutdown, UnexpectedAdmissionError...).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "decimals": 0,
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 103,
+            "w": 12,
+            "h": 8
+          },
+          "id": 45,
+          "options": {
+            "alertThreshold": true,
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "kube_pod_status_reason{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", reason=\"Evicted\"} == 1",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{exported_namespace}}/{{pod}}"
+            }
+          ],
+          "title": "Evicted pods",
+          "type": "timeseries",
+          "description": "Evicted pods that still exist (1 while the pod object exists).",
+          "transformations": []
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Containers",
+      "collapsed": true,
+      "id": 46,
+      "gridPos": {
+        "x": 0,
+        "y": 111,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 112,
+            "w": 8,
+            "h": 4
+          },
+          "id": 47,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_container_status_running{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Containers running",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 112,
+            "w": 8,
+            "h": 4
+          },
+          "id": 48,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_container_status_waiting{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Containers waiting",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 112,
+            "w": 8,
+            "h": 4
+          },
+          "id": 49,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_pod_container_status_terminated{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Containers terminated",
+          "type": "stat",
+          "description": "Includes containers of completed pods (for example finished jobs).",
+          "transformations": []
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "HPA",
+      "collapsed": true,
+      "id": 50,
+      "gridPos": {
+        "x": 0,
+        "y": 116,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "spanNulls": false
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 117,
+            "w": 24,
+            "h": 8
+          },
+          "id": 51,
+          "options": {
+            "alertThreshold": true,
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "kube_horizontalpodautoscaler_status_current_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}",
+              "range": true,
+              "instant": false,
+              "legendFormat": "current {{exported_namespace}}/{{horizontalpodautoscaler}}"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "B",
+              "expr": "kube_horizontalpodautoscaler_spec_max_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}",
+              "range": true,
+              "instant": false,
+              "legendFormat": "max {{exported_namespace}}/{{horizontalpodautoscaler}}"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "C",
+              "expr": "kube_horizontalpodautoscaler_spec_min_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}",
+              "range": true,
+              "instant": false,
+              "legendFormat": "min {{exported_namespace}}/{{horizontalpodautoscaler}}"
+            }
+          ],
+          "title": "HPA replicas",
+          "type": "timeseries",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "spanNulls": false
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 125,
+            "w": 12,
+            "h": 8
+          },
+          "id": 52,
+          "options": {
+            "alertThreshold": true,
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_horizontalpodautoscaler_status_current_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": true,
+              "instant": false,
+              "legendFormat": "current replicas"
+            }
+          ],
+          "title": "Total HPA replicas",
+          "type": "timeseries",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 125,
+            "w": 12,
+            "h": 8
+          },
+          "id": 53,
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "changes(kube_horizontalpodautoscaler_status_desired_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}[15m]) > 0",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{exported_namespace}}/{{horizontalpodautoscaler}}"
+            }
+          ],
+          "title": "HPA changes (15m window)",
+          "type": "timeseries",
+          "description": "Changes of the desired replica count in the 15 minutes before each point.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "showValues": false,
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 133,
+            "w": 12,
+            "h": 8
+          },
+          "id": 54,
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "kube_horizontalpodautoscaler_status_current_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"} == kube_horizontalpodautoscaler_spec_max_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{exported_namespace}}/{{horizontalpodautoscaler}}"
+            }
+          ],
+          "title": "HPAs at max replicas",
+          "type": "timeseries",
+          "description": "HPAs running at their maximum replica count (the value is the replica count).",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "showValues": false,
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 133,
+            "w": 12,
+            "h": 8
+          },
+          "id": 55,
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "kube_horizontalpodautoscaler_status_current_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"} == kube_horizontalpodautoscaler_spec_min_replicas{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}",
+              "range": true,
+              "instant": false,
+              "legendFormat": "{{exported_namespace}}/{{horizontalpodautoscaler}}"
+            }
+          ],
+          "title": "HPAs at min replicas",
+          "type": "timeseries",
+          "description": "HPAs running at their minimum replica count (the value is the replica count).",
+          "transformations": []
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Jobs",
+      "collapsed": true,
+      "id": 56,
+      "gridPos": {
+        "x": 0,
+        "y": 141,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 142,
+            "w": 8,
+            "h": 4
+          },
+          "id": 57,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_job_status_active{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Active job pods",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 142,
+            "w": 8,
+            "h": 4
+          },
+          "id": 58,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_job_status_succeeded{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Succeeded job pods",
+          "type": "stat",
+          "description": "Succeeded pods of the jobs that still exist.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 142,
+            "w": 8,
+            "h": 4
+          },
+          "id": 59,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_job_status_failed{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "Failed job pods",
+          "type": "stat",
+          "description": "Failed pods of the jobs that still exist.",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "description": "Per CronJob. CronJobs that never succeeded are not listed.",
+          "fieldConfig": {
+            "defaults": {
+              "custom": {},
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 146,
+            "w": 12,
+            "h": 9
+          },
+          "id": 60,
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Since last success",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "time() - max by (exported_namespace, cronjob) (kube_cronjob_status_last_successful_time{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "Time since last CronJob success",
+          "transparent": true,
+          "type": "table",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "cronjob": "CronJob",
+                  "Value": "Since last success"
+                },
+                "indexByName": {}
+              }
+            }
+          ]
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "description": "",
+          "fieldConfig": {
+            "defaults": {
+              "custom": {},
+              "unit": "none",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 146,
+            "w": 12,
+            "h": 9
+          },
+          "id": 61,
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Failed pods",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum by (exported_namespace, job_name) (kube_job_status_failed{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"}) > 0",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "Jobs with failed pods",
+          "transparent": true,
+          "type": "table",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "job_name": "Job",
+                  "Value": "Failed pods"
+                },
+                "indexByName": {}
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "PVC",
+      "collapsed": true,
+      "id": 62,
+      "gridPos": {
+        "x": 0,
+        "y": 155,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 156,
+            "w": 6,
+            "h": 4
+          },
+          "id": 63,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_persistentvolumeclaim_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase=\"Bound\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "PVCs bound",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "N/A"
+                    }
+                  },
+                  "type": "special"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 156,
+            "w": 6,
+            "h": 4
+          },
+          "id": 64,
+          "maxDataPoints": 100,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum(kube_persistentvolumeclaim_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase!=\"Bound\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto"
+            }
+          ],
+          "title": "PVCs not bound",
+          "type": "stat",
+          "transformations": []
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 156,
+            "w": 12,
+            "h": 8
+          },
+          "id": 65,
+          "options": {
+            "showHeader": true,
+            "sortBy": []
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum by (exported_namespace, persistentvolumeclaim, phase) (kube_persistentvolumeclaim_status_phase{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\", phase!=\"Bound\"}) > 0",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "Unbound PVCs",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "persistentvolumeclaim": "PVC",
+                  "phase": "Phase"
+                },
+                "indexByName": {}
+              }
+            }
+          ],
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 164,
+            "w": 12,
+            "h": 8
+          },
+          "id": 66,
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Requested",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "__DATASOURCE_UID__"
+              },
+              "refId": "A",
+              "expr": "sum by (exported_namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\", exported_namespace=~\"$namespace\"})",
+              "range": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "format": "table"
+            }
+          ],
+          "title": "PVC requested size",
+          "type": "table",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "persistentvolumeclaim": "PVC",
+                  "Value": "Requested"
+                },
+                "indexByName": {}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "exporter",
+        "label": "Exporter namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "__DATASOURCE_UID__"
+        },
+        "definition": "label_values(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\"}, namespace)",
+        "query": {
+          "query": "label_values(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\"}, namespace)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery",
+          "qryType": 1
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "regex": "",
+        "description": "Namespace of the kube-state-metrics exporter. Dev Prometheus also scrapes the prod exporter.",
+        "current": {},
+        "options": [],
+        "skipUrlSync": false
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "__DATASOURCE_UID__"
+        },
+        "definition": "label_values(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
+        "query": {
+          "query": "label_values(kube_pod_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, exported_namespace)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery",
+          "qryType": 1
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "regex": "",
+        "description": "Namespaces of the reported objects.",
+        "current": {},
+        "options": [],
+        "skipUrlSync": false,
+        "allValue": ".*"
+      },
+      {
+        "name": "node",
+        "label": "Node",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "__DATASOURCE_UID__"
+        },
+        "definition": "label_values(kube_node_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, node)",
+        "query": {
+          "query": "label_values(kube_node_info{app_kubernetes_io_name=\"kube-state-metrics\", namespace=\"$exporter\"}, node)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery",
+          "qryType": 1
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "regex": "",
+        "description": "Only exporters that collect nodes report them.",
+        "current": {},
+        "options": [],
+        "skipUrlSync": false,
+        "allValue": ".*"
+      }
+    ]
+  }
+}

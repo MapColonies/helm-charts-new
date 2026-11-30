@@ -1,0 +1,97 @@
+# promtool unit tests; tests/dashboard-queries.sh fills __RUNNING__, __QUOTA__, __CPU_REQ__,
+# __NOT_READY__ and __RESTARTS__ from files/dashboards/kube-state-metrics.json (exporter namespace ksm-ns).
+# Through the Service scrape, namespace is the exporter's namespace and exported_namespace the object's.
+rule_files: []
+evaluation_interval: 1m
+
+tests:
+  # Only the selected exporter counts: another exporter (dev Prometheus scrapes prod too) and the
+  # second dev scrape job without the app label are ignored -> 1 running pod
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="a", phase="Running"}'
+        values: '1x10'
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="other-ksm", exported_namespace="app", pod="b", phase="Running"}'
+        values: '1x10'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="app", pod="a", phase="Running"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __RUNNING__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+
+  # Quota usage is the highest single quota, not the sum over namespaces: 9/10 and 1/100 -> 0.9
+  # (sum/sum would be 10/110); a quota with hard 0 shows no ratio
+  - interval: 1m
+    input_series:
+      - series: 'kube_resourcequota{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="a", resourcequota="q", resource="limits.cpu", type="used"}'
+        values: '9x10'
+      - series: 'kube_resourcequota{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="a", resourcequota="q", resource="limits.cpu", type="hard"}'
+        values: '10x10'
+      - series: 'kube_resourcequota{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="b", resourcequota="q", resource="limits.cpu", type="used"}'
+        values: '1x10'
+      - series: 'kube_resourcequota{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="b", resourcequota="q", resource="limits.cpu", type="hard"}'
+        values: '100x10'
+      - series: 'kube_resourcequota{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="c", resourcequota="q", resource="limits.cpu", type="used"}'
+        values: '0x10'
+      - series: 'kube_resourcequota{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="c", resourcequota="q", resource="limits.cpu", type="hard"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __QUOTA__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.9}]
+
+  # CPU requests count Pending and Running pods only: a Succeeded pod's 2 cores are ignored,
+  # 1 (running) + 0.5 (pending) of 10 allocatable -> 0.15
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_resource_requests{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="run", container="c", node="n1", resource="cpu"}'
+        values: '1x10'
+      - series: 'kube_pod_container_resource_requests{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="pend", container="c", node="n1", resource="cpu"}'
+        values: '0.5x10'
+      - series: 'kube_pod_container_resource_requests{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="done", container="c", node="n1", resource="cpu"}'
+        values: '2x10'
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="run", phase="Running"}'
+        values: '1x10'
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="run", phase="Succeeded"}'
+        values: '0x10'
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="pend", phase="Pending"}'
+        values: '1x10'
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="done", phase="Running"}'
+        values: '0x10'
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="done", phase="Succeeded"}'
+        values: '1x10'
+      - series: 'kube_node_status_allocatable{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", node="n1", resource="cpu", unit="core"}'
+        values: '10x10'
+    promql_expr_test:
+      - expr: __CPU_REQ__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.15}]
+
+  # Not ready: only Running pods; a completed pod that is not ready is ignored
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_status_ready{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="stuck", condition="false"}'
+        values: '1x10'
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="stuck", phase="Running"}'
+        values: '1x10'
+      - series: 'kube_pod_status_ready{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="done", condition="false"}'
+        values: '1x10'
+      - series: 'kube_pod_status_phase{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="done", phase="Succeeded"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __NOT_READY__
+        eval_time: 5m
+        exp_samples: [{labels: '{exported_namespace="app", pod="stuck"}', value: 1}]
+
+  # Restarts in 30m are whole numbers: one restart -> 1; a container without restarts is not listed
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="p", container="c"}'
+        values: '3x20 4x20'
+      - series: 'kube_pod_container_status_restarts_total{app_kubernetes_io_name="kube-state-metrics", namespace="ksm-ns", exported_namespace="app", pod="q", container="c"}'
+        values: '0x40'
+    promql_expr_test:
+      - expr: __RESTARTS__
+        eval_time: 35m
+        exp_samples: [{labels: '{exported_namespace="app", pod="p", container="c"}', value: 1}]
