@@ -60,3 +60,13 @@ tempo-distributed:
     config:
       log_received_spans:
         enabled: true
+
+# Grafana dashboards, loaded by the Grafana dashboards sidecar.
+dashboards:
+  enabled: true
+  # Grafana folder (nested under infra)
+  folder: infra/Tempo
+  # Namespace of the dashboards ConfigMap (default: the release namespace)
+  namespace: ""
+  # UID of the Prometheus datasource the dashboards query
+  prometheusDatasourceUid: prometheus
