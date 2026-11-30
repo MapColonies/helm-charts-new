@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/MapColonies/helm-charts-new/compare/otel-collectors-v1.1.0...otel-collectors-v1.2.0) (2026-11-30)
+
+
+### 🎉 Features
+
+* **otel-collectors:** provision grafana dashboards (MAPCO-12782) ([#253](https://github.com/MapColonies/helm-charts-new/issues/253)) ([dbb0989](https://github.com/MapColonies/helm-charts-new/commit/dbb0989c2cace9debf1c686ade0960bde2932bb1))
+
 ## [1.1.0](https://github.com/MapColonies/helm-charts-new/compare/otel-collectors-v1.0.0...otel-collectors-v1.1.0) (2026-11-17)
 
 
