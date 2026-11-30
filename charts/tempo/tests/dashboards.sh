@@ -43,6 +43,11 @@ scoped() {
       and (bare_metrics | length == 0))' >/dev/null
 }
 
+vars_defined() {
+  jq -e '[.templating.list[].name] as $defined
+    | [.. | strings | scan("[$][{]?([a-zA-Z_]\\w*)") | .[0] | select(startswith("__") | not)] | unique - $defined | length == 0' >/dev/null
+}
+
 # 1. defaults: one ConfigMap with the sidecar label and folder, and every dashboard with its uid,
 #    editable: false and every Prometheus datasource pinned
 out=$(render)
@@ -68,6 +73,12 @@ for f in "${!uids[@]}"; do
     || fail "$f: datasource, ad hoc and cluster variables are not allowed"
   jq -e '.templating.list[] | select(.name == "namespace") | .multi == false and .includeAll == false' <<<"$json" >/dev/null \
     || fail "$f: the namespace variable must be single-select"
+  # every variable used is defined (a leftover $cluster after removing the cluster picker matched nothing
+  # and emptied the namespace picker); $__ variables are Grafana's
+  vars_defined <<<"$json" || fail "$f: a \$variable is used but not defined"
+  jq -e '[.templating.list[] | select(.name == "namespace") | .definition, (.query | if type == "object" then .query else . end)] | unique
+    == ["label_values(tempo_build_info{app_kubernetes_io_name=\"tempo\"}, namespace)"]' <<<"$json" >/dev/null \
+    || fail "$f: the namespace picker must list the namespaces from tempo_build_info{app_kubernetes_io_name=\"tempo\"}"
   # our Tempo series have no pod label (the pod is in instance), and cAdvisor container_* metrics aren't scraped
   if jq -r '[.panels[] | (., .panels[]?) | .targets[]?.expr] | .[]' <<<"$json" | grep -v '^ *kube_\|kube_' | grep -Eq 'pod=~|by \(pod\)|container_(cpu|memory|spec)_'; then
     fail "$f: pod label or cAdvisor metrics on Tempo series"
@@ -111,6 +122,13 @@ for pair in 'process_cpu_seconds_total[{][^}]*[}]|process_cpu_seconds_total{name
   cmp -s "$source_json" "$copy" && fail "mutation was not applied: $pair"
   if render | dashboard_json | scoped; then fail "an unscoped selector passed: ${pair#*|}"; fi
 done
+# and a variable that isn't defined in the namespace picker
+jq 'def add: sub("[{]"; "{cluster=~\u0027$cluster\u0027, ");
+    .templating.list |= map(if .name == "namespace" then (.definition |= add)
+      | (if (.query | type) == "object" then .query.query |= add else .query |= add end) else . end)' \
+  "$source_json" > "$copy"
+grep -Fq "cluster=~'\$cluster'" "$copy" || fail "cluster mutation was not applied"
+if render | dashboard_json | vars_defined; then fail "an undefined \$cluster passed"; fi
 cp "$source_json" "$copy"
 
 # 6. both template guards report the affected file

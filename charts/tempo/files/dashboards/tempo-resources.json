@@ -1709,13 +1709,13 @@
         "multi": false,
         "name": "namespace",
         "options": [],
-        "query": "label_values(tempo_build_info{cluster=~'$cluster', app_kubernetes_io_name=\"tempo\"}, namespace)",
+        "query": "label_values(tempo_build_info{app_kubernetes_io_name=\"tempo\"}, namespace)",
         "refresh": 1,
         "regex": "",
         "sort": 2,
         "type": "query",
         "description": "Namespace of the Tempo release. Dev Prometheus also scrapes prod.",
-        "definition": "label_values(tempo_build_info{cluster=~'$cluster', app_kubernetes_io_name=\"tempo\"}, namespace)"
+        "definition": "label_values(tempo_build_info{app_kubernetes_io_name=\"tempo\"}, namespace)"
       }
     ]
   },
