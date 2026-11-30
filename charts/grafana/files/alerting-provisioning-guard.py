@@ -266,6 +266,19 @@ def check_document(doc):
     return uids
 
 
+def reject_anchors(content):
+    """Reject YAML anchors and aliases before the file is loaded.
+
+    A small file of nested aliases (an alias bomb) grows to billions of nodes when loaded: this
+    script would hang the sidecar's watchers (there's no script timeout), and Grafana's yaml.v3
+    rejects it ("excessive aliasing"), which stops the reload for every team. The parser's events
+    are read one by one, without building the document.
+    """
+    for event in yaml.parse(content, Loader=yaml.SafeLoader):
+        if isinstance(event, yaml.AliasEvent) or getattr(event, "anchor", None):
+            raise Invalid(f"line {event.start_mark.line + 1}: YAML anchors and aliases are not allowed")
+
+
 def check_file(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -273,6 +286,7 @@ def check_file(path):
     except UnicodeDecodeError:
         raise Invalid("not UTF-8 text")
     try:
+        reject_anchors(content)
         doc = yaml.load(content, Loader=_UniqueKeyLoader)  # noqa: S506 (SafeLoader subclass)
     except yaml.MarkedYAMLError as e:
         mark = e.problem_mark
@@ -284,6 +298,7 @@ def check_file(path):
 
 
 def remove(path):
+    """Remove the entry; return None, or why it couldn't be removed."""
     try:
         if os.path.isdir(path) and not os.path.islink(path):
             shutil.rmtree(path)
@@ -291,6 +306,9 @@ def remove(path):
             os.remove(path)
     except FileNotFoundError:
         pass  # removed by the sidecar process of another namespace
+    except OSError as e:
+        return e.strerror or e.__class__.__name__
+    return None
 
 
 def main():
@@ -306,7 +324,7 @@ def main():
                      "nothing checked")
         return 1
 
-    kept, removed, owners = 0, 0, {}
+    kept, removed, failed, owners = 0, 0, 0, {}
     for name in sorted(os.listdir(FOLDER)):
         path = os.path.join(FOLDER, name)
         if name in trusted or not name.endswith(GRAFANA_SUFFIXES):
@@ -326,7 +344,11 @@ def main():
             for uid in uids:
                 owners.setdefault(uid, []).append(name)
             continue
-        remove(path)
+        error = remove(path)
+        if error:  # go on with the other files
+            failed += 1
+            log("ERROR", f"provisioning-guard: could not remove {name} ({error}), so Grafana will still read it: {reason}")
+            continue
         removed += 1
         log("WARNING", f"provisioning-guard: removed {name}: {reason}")
 
@@ -334,7 +356,8 @@ def main():
         if len(names) > 1:
             log("WARNING", f"provisioning-guard: rule uid {uid!r} is in {len(names)} files ({', '.join(names)}); "
                            "the last one Grafana reads wins")
-    log("INFO", f"provisioning-guard: checked {kept + removed} team files, kept {kept}, removed {removed}")
+    summary = f"provisioning-guard: checked {kept + removed + failed} team files, kept {kept}, removed {removed}"
+    log("INFO", summary + (f", could not remove {failed}" if failed else ""))
     return 0
 
 

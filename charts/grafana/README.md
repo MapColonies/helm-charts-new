@@ -68,7 +68,8 @@ writes files and before it calls the reload:
   namespace), listed exactly in the `trusted-files` key of `<release>-alerting-provisioning-guard`.
   Anyone who can create ConfigMaps in the release namespace is trusted the same way.
 - **Every other file** may only hold `apiVersion` (1), `groups` and `deleteRules`, must parse as
-  Grafana parses it (no duplicate keys), must pass the checks Grafana does when it maps and stores
+  Grafana parses it (no duplicate keys; no anchors or aliases, which can hide an alias bomb that
+  would stop the reload and hang the sidecar), must pass the checks Grafana does when it maps and stores
   rules (name, folder `<a>/<b>`, interval, UID, title, queries, condition, states, durations,
   `orgId` 1), and may not use `$` outside annotations and query models (`$$` is a literal `$`). A
   file that doesn't is **removed**. Files without a `.yaml`, `.yml` or `.json` suffix are left
@@ -79,8 +80,9 @@ writes files and before it calls the reload:
   names (`grafana.sidecar.enableUniqueFilenames` would rename them too, so the chart refuses it).
 - **Removed files stay removed** until their ConfigMap changes (`ignoreAlreadyProcessed`); then the
   guard checks the new version.
-- **Logs:** one line per removed file with the reason (field paths, never contents), a warning when
-  two files define the same rule UID, and a summary per run:
+- **Logs:** one line per removed file with the reason (field paths, never contents), an `ERROR` line
+  for a file it could not remove (it goes on with the others), a warning when two files define the
+  same rule UID, and a summary per run:
   `kubectl logs <grafana pod> -c grafana-sc-alerts | grep provisioning-guard`.
 - **Turning it off:** `grafana.sidecar.alerts.script: ""`.
 

@@ -161,6 +161,37 @@ raw keep namespace_team.configmap_docs.README.md <<<'policies: Grafana skips fil
 raw drop namespace_team.configmap_bad.list.yaml <<<'- groups: []'
 raw drop namespace_team.configmap_bad.invalid.yaml <<<'groups: [ {name: x'
 raw drop namespace_team.configmap_bad.duplicate.yaml < <(printf 'apiVersion: 1\ngroups: []\ngroups: []\n')
+# YAML anchors and aliases: an alias bomb in a query model (Grafana's yaml.v3 rejects it, and loading
+# it would hang the guard), and a harmless-looking alias in labels
+raw drop namespace_team.configmap_bad.alias-bomb.yaml <<'EOF'
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: bomb
+    folder: infra/Sample
+    interval: 1m
+    rules:
+      - uid: infra-bomb
+        title: Bomb
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            model:
+              refId: A
+              a: &a [x, x, x, x, x, x, x, x, x]
+              b: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a]
+              c: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b]
+              d: &d [*c, *c, *c, *c, *c, *c, *c, *c, *c]
+              e: &e [*d, *d, *d, *d, *d, *d, *d, *d, *d]
+              f: &f [*e, *e, *e, *e, *e, *e, *e, *e, *e]
+              g: &g [*f, *f, *f, *f, *f, *f, *f, *f, *f]
+              h: &h [*g, *g, *g, *g, *g, *g, *g, *g, *g]
+              i: [*h, *h, *h, *h, *h, *h, *h, *h, *h]
+EOF
+raw drop namespace_team.configmap_bad.alias.yaml < <(yq '.groups[0].rules[0].uid = "t-alias" |
+  .groups[0].rules[0].labels anchor = "l" | .groups[0].rules[0].annotations.team alias = "l"' "$work/base.yaml")
+grep -q '\*l' "$dir/namespace_team.configmap_bad.alias.yaml" || fail "the alias sample has no alias"
 raw drop namespace_team.configmap_bad.binary.yaml < <(printf '\xff\xfe\x00')
 mkdir "$dir/namespace_team.configmap_bad.folder.yaml" && touch "$dir/namespace_team.configmap_bad.folder.yaml/x"
 drop+=(namespace_team.configmap_bad.folder.yaml)
@@ -188,5 +219,24 @@ grep -q 'SECRET-MARKER' "$work/log" && fail "the log must not contain file conte
 "$PY" -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$work/log" || fail "every log line must be JSON"
 grep -q "kept $(( ${#keep[@]} - 4 )), removed ${#drop[@]}\"" "$work/log" \
   || fail "summary must count the team files (not the 3 trusted files or README.md): $(tail -1 "$work/log")"
+grep -qF 'removed namespace_team.configmap_bad.alias-bomb.yaml: line 16: YAML anchors and aliases are not allowed' "$work/log" \
+  || fail "the alias bomb must be removed for its anchor"
+
+# A file that can't be removed is logged, and the other files are still checked
+if [ "$(id -u)" != 0 ]; then # root can remove files from a read-only folder
+  ro=$work/read-only
+  mkdir "$ro"
+  printf 'policies: []\n' >"$ro/namespace_team.configmap_a.rules.yaml"
+  printf 'policies: []\n' >"$ro/namespace_team.configmap_b.rules.yaml"
+  chmod 555 "$ro"
+  : >"$work/log"
+  FOLDER=$ro UNIQUE_FILENAMES=true GUARD_TRUSTED_FILES=$work/trusted GUARD_LOG=$work/log "$PY" files/alerting-provisioning-guard.py \
+    || { chmod 755 "$ro"; fail "the guard must exit 0 when a file can't be removed"; }
+  chmod 755 "$ro"
+  [ "$(grep -c '"ERROR".*could not remove namespace_team.configmap_[ab].rules.yaml' "$work/log")" = 2 ] \
+    || fail "both files must be checked and logged as not removed: $(cat "$work/log")"
+  grep -q 'checked 2 team files, kept 0, removed 0, could not remove 2"' "$work/log" \
+    || fail "summary must count the files that couldn't be removed: $(tail -1 "$work/log")"
+fi
 
 echo PASS
