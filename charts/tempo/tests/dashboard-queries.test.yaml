@@ -1,7 +1,9 @@
 # promtool unit tests; tests/dashboard-queries.sh fills __CPU__, __CPU_LIMIT__, __UNAVAILABLE_DEPLOY__,
-# __UNREADY_STS__ and __VERSIONS__ from files/dashboards/*.json (Tempo in namespace tempo-ns).
+# __UNREADY_STS__, __VERSIONS__ and __RESTARTS__ from files/dashboards/*.json (Tempo in namespace tempo-ns).
 # Tempo pods are scraped directly (namespace = the pod's); kube-state-metrics through its Service, so
-# namespace is the exporter's namespace and exported_namespace the object's.
+# namespace is the exporter's namespace and exported_namespace the object's. kube-state-metrics series
+# have no app label: Loki's workloads in the same namespace use the same container names (distributor,
+# ingester...), so every kube-state-metrics case has a Loki workload that must not count.
 rule_files: []
 evaluation_interval: 1m
 
@@ -20,6 +22,8 @@ tests:
         values: '2x10'
       - series: 'kube_pod_container_resource_limits{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester", resource="cpu"}'
         values: '4x10'
+      - series: 'kube_pod_container_resource_limits{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-distributor-a", container="distributor", resource="cpu"}'
+        values: '1x10'
     promql_expr_test:
       - expr: __CPU__
         eval_time: 5m
@@ -37,6 +41,12 @@ tests:
         values: '0x10'
       - series: 'kube_deployment_status_replicas_unavailable{job="kube-state-metrics", namespace="tempo-ns", deployment="infra-tempo-distributor"}'
         values: '5x10'
+      - series: 'kube_deployment_status_replicas_unavailable{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", deployment="infra-loki-distributor"}'
+        values: '2x10'
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-loki-ingester"}'
+        values: '3x10'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-loki-ingester"}'
+        values: '0x10'
       - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester"}'
         values: '3x10'
       - series: 'kube_statefulset_status_replicas_ready{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester"}'
@@ -53,12 +63,15 @@ tests:
         eval_time: 5m
         exp_samples: [{labels: '{}', value: 1}]
 
-  # Pods per version: the version comes from the image tag (tempo:2.10.0 has no "-suffix")
+  # Pods per version: the version comes from the image tag (tempo:2.10.0 has no "-suffix"), also when
+  # the image is pinned by digest too; Loki's ingester isn't counted
   - interval: 1m
     input_series:
       - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester", image="registry.local/infra/grafana/tempo:2.10.0"}'
         values: '1x10'
-      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-1", container="ingester", image="registry.local/infra/grafana/tempo:2.10.0"}'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-1", container="ingester", image="registry.local:5000/infra/grafana/tempo:2.10.0@sha256:abcd"}'
+        values: '1x10'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-ingester-0", container="ingester", image="registry.local/infra/grafana/loki:3.5.0"}'
         values: '1x10'
       - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-querier-a", container="querier", image="registry.local/infra/grafana/tempo:2.9.0"}'
         values: '1x10'
@@ -68,3 +81,19 @@ tests:
         exp_samples:
           - {labels: '{container="ingester", version="2.10.0"}', value: 2}
           - {labels: '{container="querier", version="2.9.0"}', value: 1}
+
+  # Container Restarts: restarts of Tempo's containers (memcached included with all components), not of
+  # Loki's ingester in the same namespace; containers without restarts are not shown (one restart a
+  # minute, so 2 in the 2m window)
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester"}'
+        values: '0 0 0 1+1x7'
+      - series: 'kube_pod_container_status_restarts_total{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-querier-a", container="querier"}'
+        values: '0x10'
+      - series: 'kube_pod_container_status_restarts_total{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-ingester-0", container="ingester"}'
+        values: '0 0 0 1+1x7'
+    promql_expr_test:
+      - expr: __RESTARTS__
+        eval_time: 5m
+        exp_samples: [{labels: '{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester"}', value: 2}]

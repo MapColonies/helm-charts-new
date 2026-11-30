@@ -106,7 +106,7 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 24,
+        "w": 18,
         "x": 0,
         "y": 1
       },
@@ -139,6 +139,71 @@
         }
       ],
       "type": "table"
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Ingestion burst size",
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "description": "Bytes a tenant can send in one burst above the ingestion rate limit (ingestion_burst_size_bytes).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "expr": "max(\n  max by (namespace, limit_name) (tempo_limits_overrides{namespace=~\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"compactor\", user=\"$tenant\", limit_name=\"ingestion_burst_size_bytes\"})\n  or max by (namespace, limit_name) (tempo_limits_defaults{namespace=~\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"compactor\", limit_name=\"ingestion_burst_size_bytes\"})\n) by (ingestion_burst_size_bytes)\n",
+          "format": "time_series",
+          "interval": "1m",
+          "legendFormat": "burst size",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value"
+      }
     },
     {
       "collapsed": false,
@@ -236,28 +301,6 @@
                 }
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "burst limit"
-            },
-            "properties": [
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "dash": [
-                    10,
-                    10
-                  ],
-                  "fill": "dash"
-                }
-              }
-            ]
           }
         ]
       },
@@ -304,21 +347,11 @@
           "interval": "1m",
           "legendFormat": "limit",
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "__DATASOURCE_UID__"
-          },
-          "expr": "max(\n  max by (namespace, limit_name) (tempo_limits_overrides{namespace=~\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"compactor\", user=\"$tenant\", limit_name=\"ingestion_burst_size_bytes\"})\n  or max by (namespace, limit_name) (tempo_limits_defaults{namespace=~\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"compactor\", limit_name=\"ingestion_burst_size_bytes\"})\n) by (ingestion_burst_size_bytes)\n",
-          "format": "time_series",
-          "interval": "1m",
-          "legendFormat": "burst limit",
-          "refId": "C"
         }
       ],
       "title": "Distributor bytes/s",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Bytes received by the distributors for the tenant, with the ingestion rate limit (ingestion_rate_limit_bytes)."
     },
     {
       "datasource": {

@@ -23,7 +23,8 @@ dashboard_json() {
 # ranges and by/on label lists are removed; an identifier left that isn't a function call or keyword is a
 # bare metric). Every selector is scoped: Tempo series by app and namespace (dev Prometheus also scrapes
 # prod), kube-state-metrics series by exporter and the object's namespace (exported_namespace; through
-# the Service scrape, namespace is the exporter's).
+# the Service scrape, namespace is the exporter's) and by a Tempo pod or workload name (they have no app
+# label, and Loki runs containers with the same names in the same namespace).
 scoped() {
   jq -e '
     def bare_metrics:
@@ -32,7 +33,8 @@ scoped() {
       | [scan("(?<![\\w:.$])[a-zA-Z_:][\\w:]*(?!\\s*[({\\w:])")]
       | map(select(test("^(?:by|without|on|ignoring|group_left|group_right|and|or|unless|bool|offset|atan2|inf|nan|Inf|NaN)$") | not));
     def tempo_scoped: contains("app_kubernetes_io_name=\"tempo\"") and test("[{ ,]namespace=~?\"[$]namespace\"");
-    def ksm_scoped: contains("app_kubernetes_io_name=\"kube-state-metrics\"") and contains("exported_namespace=~\"$namespace\"");
+    def ksm_scoped: contains("app_kubernetes_io_name=\"kube-state-metrics\"") and contains("exported_namespace=~\"$namespace\"")
+      and test("[{ ,](?:pod|deployment|statefulset)=~\"[.][*]tempo-");
     ([.panels[] | (., .panels[]?) | .targets[]?.expr]
       + [.templating.list[] | select(.type == "query" and .name != "namespace") | .definition
          | sub("^label_values[(](?<s>.*),\\s*\\w+[)]$"; "\(.s)")]) as $q
@@ -97,9 +99,11 @@ done
 if render --set dashboards.prometheusDatasourceUid= >/dev/null 2>&1; then fail "an empty dashboards.prometheusDatasourceUid must fail"; fi
 
 # 5. the scope check catches a Tempo selector without the app filter, a kube-state-metrics selector on
-#    the exporter's namespace instead of the object's, an empty selector and a bare metric
+#    the exporter's namespace instead of the object's or without the Tempo pod name, an empty selector
+#    and a bare metric
 for pair in 'process_cpu_seconds_total[{][^}]*[}]|process_cpu_seconds_total{namespace=~"$namespace", app_kubernetes_io_component="distributor"}' \
             'exported_namespace=~"[$]namespace"|namespace=~"$namespace"' \
+            ', pod=~"[.][*]tempo-distributor-[.][*]"|' \
             'process_cpu_seconds_total[{][^}]*[}]|process_cpu_seconds_total{}' \
             'process_cpu_seconds_total[{][^}]*[}]|process_cpu_seconds_total'; do
   jq --arg from "${pair%%|*}" --arg to "${pair#*|}" '(.panels[] | (., .panels[]?) | select(.title == "CPU (cores)") | .targets[]?.expr) |= sub($from; $to)' \

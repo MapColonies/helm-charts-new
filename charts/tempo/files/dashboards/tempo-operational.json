@@ -530,7 +530,7 @@
       "pluginVersion": "12.3.1",
       "targets": [
         {
-          "expr": "round(increase(kube_pod_container_status_restarts_total{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", container=~\"$component\"}[$__rate_interval])) > 0",
+          "expr": "round(increase(kube_pod_container_status_restarts_total{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", container=~\"$component\", pod=~\".*tempo-.*\"}[$__rate_interval])) > 0",
           "hide": false,
           "interval": "",
           "legendFormat": "{{pod}} {{container}}",
@@ -841,7 +841,7 @@
       "targets": [
         {
           "exemplar": true,
-          "expr": "sum(rate(tempo_request_duration_seconds_count{namespace=\"$namespace\", route=~\".*api_search.*\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"query-frontend\"}[$__rate_interval])) by (status_code)",
+          "expr": "sum(rate(tempo_request_duration_seconds_count{namespace=\"$namespace\", route=~\".*api_(v2_)?search.*\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"query-frontend\"}[$__rate_interval])) by (status_code)",
           "hide": false,
           "interval": "",
           "legendFormat": "{{status_code}}",
@@ -850,7 +850,8 @@
         }
       ],
       "title": "Search Queries/Sec (Query Frontend)",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Trace search and tag / tag value lookups (api_search, api_v2_search_tags, api_v2_search_tag_<name>_values)."
     },
     {
       "datasource": {
@@ -938,7 +939,7 @@
       "targets": [
         {
           "exemplar": true,
-          "expr": "histogram_quantile(.99, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"query-frontend\", route=~\".*api_search.*\"}[$__rate_interval])) by (le))",
+          "expr": "histogram_quantile(.99, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"query-frontend\", route=~\".*api_(v2_)?search.*\"}[$__rate_interval])) by (le))",
           "interval": "",
           "legendFormat": ".99",
           "refId": "A",
@@ -946,7 +947,7 @@
         },
         {
           "exemplar": true,
-          "expr": "histogram_quantile(.9, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"query-frontend\", route=~\".*api_search.*\"}[$__rate_interval])) by (le))",
+          "expr": "histogram_quantile(.9, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"query-frontend\", route=~\".*api_(v2_)?search.*\"}[$__rate_interval])) by (le))",
           "interval": "",
           "legendFormat": ".9",
           "refId": "B",
@@ -954,7 +955,7 @@
         },
         {
           "exemplar": true,
-          "expr": "histogram_quantile(.5, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"query-frontend\", route=~\".*api_search.*\"}[$__rate_interval])) by (le))",
+          "expr": "histogram_quantile(.5, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"query-frontend\", route=~\".*api_(v2_)?search.*\"}[$__rate_interval])) by (le))",
           "interval": "",
           "legendFormat": ".5",
           "refId": "C",
@@ -962,7 +963,8 @@
         }
       ],
       "title": "Search Query Latency (Query Frontend)",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Trace search and tag / tag value lookups (api_search, api_v2_search_tags, api_v2_search_tag_<name>_values)."
     },
     {
       "datasource": {
@@ -1251,7 +1253,7 @@
       "targets": [
         {
           "exemplar": true,
-          "expr": "sum(rate(tempo_request_duration_seconds_count{route=~\"querier_.*api_search.*\", namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"querier\"}[$__rate_interval])) by (status_code)",
+          "expr": "sum(rate(tempo_request_duration_seconds_count{route=~\"querier_.*api_(v2_)?search.*\", namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"querier\"}[$__rate_interval])) by (status_code)",
           "hide": false,
           "interval": "",
           "legendFormat": "{{status_code}}",
@@ -1260,7 +1262,8 @@
         }
       ],
       "title": "Search Queries/Sec (Querier)",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Trace search and tag / tag value lookups (api_search, api_v2_search_tags, api_v2_search_tag_<name>_values)."
     },
     {
       "datasource": {
@@ -1348,7 +1351,7 @@
       "targets": [
         {
           "exemplar": true,
-          "expr": "histogram_quantile(.99, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"querier\", route=~\"querier_.*api_search.*\"}[$__rate_interval])) by (le))",
+          "expr": "histogram_quantile(.99, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"querier\", route=~\"querier_.*api_(v2_)?search.*\"}[$__rate_interval])) by (le))",
           "interval": "",
           "legendFormat": ".99",
           "refId": "A",
@@ -1356,7 +1359,7 @@
         },
         {
           "exemplar": true,
-          "expr": "histogram_quantile(.9, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"querier\", route=~\"querier_.*api_search.*\"}[$__rate_interval])) by (le))",
+          "expr": "histogram_quantile(.9, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"querier\", route=~\"querier_.*api_(v2_)?search.*\"}[$__rate_interval])) by (le))",
           "interval": "",
           "legendFormat": ".9",
           "refId": "B",
@@ -1364,7 +1367,7 @@
         },
         {
           "exemplar": true,
-          "expr": "histogram_quantile(.5, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"querier\", route=~\"querier_.*api_search.*\"}[$__rate_interval])) by (le))",
+          "expr": "histogram_quantile(.5, sum(rate(tempo_request_duration_seconds_bucket{namespace=\"$namespace\", app_kubernetes_io_name=\"tempo\", app_kubernetes_io_component=\"querier\", route=~\"querier_.*api_(v2_)?search.*\"}[$__rate_interval])) by (le))",
           "interval": "",
           "legendFormat": ".5",
           "refId": "C",
@@ -1372,7 +1375,8 @@
         }
       ],
       "title": "Search Query Latency (Querier)",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Trace search and tag / tag value lookups (api_search, api_v2_search_tags, api_v2_search_tag_<name>_values)."
     },
     {
       "datasource": {

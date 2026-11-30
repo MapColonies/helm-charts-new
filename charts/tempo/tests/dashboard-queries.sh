@@ -20,6 +20,7 @@ declare -A q=(
   [UNAVAILABLE_DEPLOY]="tempo-rollout-progress.json|Unhealthy pods|A"
   [UNREADY_STS]="tempo-rollout-progress.json|Unhealthy pods|B"
   [VERSIONS]="tempo-rollout-progress.json|Pods count per version|A"
+  [RESTARTS]="tempo-operational.json|Container Restarts|A"
 )
 cp tests/dashboard-queries.test.yaml "$work/test.yaml"
 for k in "${!q[@]}"; do

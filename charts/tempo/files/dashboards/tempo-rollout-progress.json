@@ -106,7 +106,7 @@
             "type": "prometheus",
             "uid": "__DATASOURCE_UID__"
           },
-          "expr": "(\n  sum by(tempo_service) (\n    label_replace(\n      kube_statefulset_status_replicas_updated{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"},\n      \"tempo_service\", \"$1\", \"statefulset\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n  /\n  sum by(tempo_service) (\n    label_replace(\n      kube_statefulset_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"},\n      \"tempo_service\", \"$1\", \"statefulset\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n) and (\n  sum by(tempo_service) (\n    label_replace(\n      kube_statefulset_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"},\n      \"tempo_service\", \"$1\", \"statefulset\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n  > 0\n)\n",
+          "expr": "(\n  sum by(tempo_service) (\n    label_replace(\n      kube_statefulset_status_replicas_updated{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"},\n      \"tempo_service\", \"$1\", \"statefulset\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n  /\n  sum by(tempo_service) (\n    label_replace(\n      kube_statefulset_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"},\n      \"tempo_service\", \"$1\", \"statefulset\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n) and (\n  sum by(tempo_service) (\n    label_replace(\n      kube_statefulset_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"},\n      \"tempo_service\", \"$1\", \"statefulset\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n  > 0\n)\n",
           "legendFormat": "{{tempo_service}}",
           "refId": "A"
         },
@@ -115,7 +115,7 @@
             "type": "prometheus",
             "uid": "__DATASOURCE_UID__"
           },
-          "expr": "(\n  sum by(tempo_service) (\n    label_replace(\n      kube_deployment_status_replicas_updated{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", deployment=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"},\n      \"tempo_service\", \"$1\", \"deployment\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n  /\n  sum by(tempo_service) (\n    label_replace(\n      kube_deployment_spec_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", deployment=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"},\n      \"tempo_service\", \"$1\", \"deployment\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n) and (\n  sum by(tempo_service) (\n    label_replace(\n      kube_deployment_spec_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", deployment=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"},\n      \"tempo_service\", \"$1\", \"deployment\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n  > 0\n)\n",
+          "expr": "(\n  sum by(tempo_service) (\n    label_replace(\n      kube_deployment_status_replicas_updated{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", deployment=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"},\n      \"tempo_service\", \"$1\", \"deployment\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n  /\n  sum by(tempo_service) (\n    label_replace(\n      kube_deployment_spec_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", deployment=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"},\n      \"tempo_service\", \"$1\", \"deployment\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n) and (\n  sum by(tempo_service) (\n    label_replace(\n      kube_deployment_spec_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", deployment=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"},\n      \"tempo_service\", \"$1\", \"deployment\", \"(.*?)(?:-zone-[a-z])?\"\n    )\n  )\n  > 0\n)\n",
           "legendFormat": "{{tempo_service}}",
           "refId": "B"
         }
@@ -188,7 +188,7 @@
             "type": "prometheus",
             "uid": "__DATASOURCE_UID__"
           },
-          "expr": "count by(container, version) (\n  label_replace(\n    kube_pod_container_info{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", container=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"},\n    \"version\", \"$1\", \"image\", \".*:([^:@]+)(?:@.*)?\"\n  )\n)\n",
+          "expr": "count by(container, version) (\n  label_replace(\n    kube_pod_container_info{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", container=~\"compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend\", pod=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)-.*\"},\n    \"version\", \"$1\", \"image\", \"[^@]*:([^:@/]+)(?:@.*)?\"\n  )\n)\n",
           "instant": true,
           "legendFormat": "",
           "refId": "A"
@@ -294,7 +294,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "refId": "A",
-          "expr": "sum(kube_deployment_status_replicas_unavailable{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", deployment=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"})",
+          "expr": "sum(kube_deployment_status_replicas_unavailable{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", deployment=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"})",
           "legendFormat": "deployments",
           "range": false,
           "instant": true
@@ -305,7 +305,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "refId": "B",
-          "expr": "sum(kube_statefulset_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"} - kube_statefulset_status_replicas_ready{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*(cortex-gw|distributor|ingester|query-frontend|querier|compactor|metrics-generator).*\"})",
+          "expr": "sum(kube_statefulset_replicas{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"} - kube_statefulset_status_replicas_ready{exported_namespace=~\"$namespace\", app_kubernetes_io_name=\"kube-state-metrics\", statefulset=~\".*tempo-(compactor|distributor|gateway|ingester|metrics-generator|querier|query-frontend)\"})",
           "legendFormat": "statefulsets",
           "range": false,
           "instant": true
