@@ -46,7 +46,57 @@ datasources (`mapcolonies.io/grafana-datasources`).
   8082. The upstream chart sets it only on the init containers. If two sidecars share a port, every
   start logs `OSError: [Errno 98] Address in use` from the one that loses.
 
+## Alerting provisioning guard
+
+The alerts sidecar copies every ConfigMap labelled `mapcolonies.io/grafana-alerts` in its namespaces
+into one folder, and Grafana reads that whole folder on each reload. Without a check, any team that
+can create a ConfigMap there could:
+
+- replace the notification policy tree for everyone (`policies`; the last file read wins), reset it
+  (`resetPolicies`), or change contact points, templates and mute timings;
+- stop the reload for every team with one file that fails to parse or a rule that fails Grafana's
+  checks (for example an interval that isn't a multiple of 10s, or a UID longer than 40 characters);
+- show secrets in a rule title or label: Grafana expands `$VAR`, `${VAR}`, `$__env{...}` and
+  `$__file{...}` in every provisioned string except rule annotations and query models, so
+  `${INFRA_WEBHOOK}` or `$__file{/var/run/secrets/kubernetes.io/serviceaccount/token}` would be
+  shown in the UI and in notifications.
+
+So the alerts sidecar runs `files/alerting-provisioning-guard.py` (k8s-sidecar `SCRIPT`) after it
+writes files and before it calls the reload:
+
+- **Trusted:** only this chart's own files (`<release>-alerting-provisioning` in the release
+  namespace), listed exactly in the `trusted-files` key of `<release>-alerting-provisioning-guard`.
+  Anyone who can create ConfigMaps in the release namespace is trusted the same way.
+- **Every other file** may only hold `apiVersion` (1), `groups` and `deleteRules`, must parse as
+  Grafana parses it (no duplicate keys), must pass the checks Grafana does when it maps and stores
+  rules (name, folder `<a>/<b>`, interval, UID, title, queries, condition, states, durations,
+  `orgId` 1), and may not use `$` outside annotations and query models (`$$` is a literal `$`). A
+  file that doesn't is **removed**. Files without a `.yaml`, `.yml` or `.json` suffix are left
+  alone, since Grafana skips them.
+- **Unique file names:** the alerts sidecar names files `namespace_<ns>.configmap_<name>.<key>`
+  (`UNIQUE_FILENAMES`, set on that sidecar only), so two ConfigMaps with the same key no longer
+  overwrite each other, and the guard can tell the chart's files apart. The dashboards keep their
+  names (`grafana.sidecar.enableUniqueFilenames` would rename them too, so the chart refuses it).
+- **Removed files stay removed** until their ConfigMap changes (`ignoreAlreadyProcessed`); then the
+  guard checks the new version.
+- **Logs:** one line per removed file with the reason (field paths, never contents), a warning when
+  two files define the same rule UID, and a summary per run:
+  `kubectl logs <grafana pod> -c grafana-sc-alerts | grep provisioning-guard`.
+- **Turning it off:** `grafana.sidecar.alerts.script: ""`.
+
+Not covered:
+
+- A team file can still use any folder, labels or `notification_settings.receiver`, so it can route
+  its alerts to another team's contact point, and its `deleteRules` can delete any file-provisioned
+  rule by UID.
+- A rule whose UID already belongs to a rule made in the UI still fails the reload (provenance
+  mismatch); the guard can't see Grafana's database.
+- When the pod starts, Grafana reads the folder once on its own. A file written in the moment
+  between the sidecar writing it and the guard removing it would be read; the reload that follows
+  re-applies the chart's files.
+
 ## Tests
 
 No CI; run by hand from `charts/grafana` (after `helm dependency build`):
-`for t in tests/*.sh; do bash "$t"; done`
+`for t in tests/*.sh; do bash "$t"; done`. `tests/provisioning-guard.sh` also needs Python 3 with
+PyYAML (`PYTHON=/path/to/python` to pick one).
