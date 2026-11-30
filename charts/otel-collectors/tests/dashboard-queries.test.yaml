@@ -1,0 +1,171 @@
+# promtool unit tests; tests/dashboard-queries.sh fills __USAGE__, __BATCH__, __COUNT__ and the flow node
+# queries __SPANS_NODES__, __POINTS_NODES__ and __LOGS_NODES__ from files/dashboards/opentelemetry-collector.json (namespace otel-ns, collector otel).
+rule_files: []
+evaluation_interval: 1m
+
+tests:
+  # Only the selected collector counts: the same metric from Alloy in the same namespace, from the
+  # otel-internal collector and from another namespace is ignored -> queue 25 / 100, 2 instances (2 otel pods)
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="otel", instance="otel-a", exporter="loadbalancing", data_type="traces"}'
+        values: '25x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otel-ns", app_kubernetes_io_name="otel", instance="otel-a", exporter="loadbalancing"}'
+        values: '100x10'
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="alloy", instance="alloy-a", exporter="loadbalancing", data_type="traces"}'
+        values: '90x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otel-ns", app_kubernetes_io_name="alloy", instance="alloy-a", exporter="loadbalancing"}'
+        values: '100x10'
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="otel-internal", instance="internal-a", exporter="loadbalancing", data_type="traces"}'
+        values: '80x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otel-ns", app_kubernetes_io_name="otel-internal", instance="internal-a", exporter="loadbalancing"}'
+        values: '100x10'
+      - series: 'otelcol_exporter_queue_size{namespace="other-ns", app_kubernetes_io_name="otel", instance="otel-b", exporter="loadbalancing", data_type="traces"}'
+        values: '70x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="other-ns", app_kubernetes_io_name="otel", instance="otel-b", exporter="loadbalancing"}'
+        values: '100x10'
+      - series: 'otelcol_process_cpu_seconds{namespace="otel-ns", app_kubernetes_io_name="otel", service_instance_id="a"}'
+        values: '0+1x10'
+      - series: 'otelcol_process_cpu_seconds{namespace="otel-ns", app_kubernetes_io_name="otel", service_instance_id="d"}'
+        values: '0+1x10'
+      - series: 'otelcol_process_cpu_seconds{namespace="otel-ns", app_kubernetes_io_name="alloy", service_instance_id="b"}'
+        values: '0+1x10'
+      - series: 'otelcol_process_cpu_seconds{namespace="other-ns", app_kubernetes_io_name="otel", service_instance_id="c"}'
+        values: '0+1x10'
+    promql_expr_test:
+      - expr: __USAGE__
+        eval_time: 5m
+        exp_samples: [{labels: '{exporter="loadbalancing"}', value: 0.25}]
+      - expr: __COUNT__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 2}]
+
+  # A queue with capacity 0 and a batch processor with no batches show no data, not +Inf or NaN
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="otel", instance="otel-a", exporter="debug", data_type="logs"}'
+        values: '0x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otel-ns", app_kubernetes_io_name="otel", instance="otel-a", exporter="debug"}'
+        values: '0x10'
+      - series: 'otelcol_processor_batch_batch_send_size_sum{namespace="otel-ns", app_kubernetes_io_name="otel", processor="batch"}'
+        values: '0x10'
+      - series: 'otelcol_processor_batch_batch_send_size_count{namespace="otel-ns", app_kubernetes_io_name="otel", processor="batch"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __USAGE__
+        eval_time: 5m
+        exp_samples: []
+      - expr: __BATCH__
+        eval_time: 5m
+        exp_samples: []
+
+  # Average batch size: 2 batches of 300 items a minute -> 150 items per batch
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_processor_batch_batch_send_size_sum{namespace="otel-ns", app_kubernetes_io_name="otel", processor="batch"}'
+        values: '0+300x10'
+      - series: 'otelcol_processor_batch_batch_send_size_count{namespace="otel-ns", app_kubernetes_io_name="otel", processor="batch"}'
+        values: '0+2x10'
+    promql_expr_test:
+      - expr: __BATCH__
+        eval_time: 5m
+        exp_samples: [{labels: '{processor="batch"}', value: 150}]
+
+  # Queue usage per queue, then the fullest: two replicas at 80/100 and 10/20 -> 0.8, not max/min = 4
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="otel", instance="otel-a", exporter="otlp", data_type="traces"}'
+        values: '80x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otel-ns", app_kubernetes_io_name="otel", instance="otel-a", exporter="otlp"}'
+        values: '100x10'
+      - series: 'otelcol_exporter_queue_size{namespace="otel-ns", app_kubernetes_io_name="otel", instance="otel-b", exporter="otlp", data_type="traces"}'
+        values: '10x10'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otel-ns", app_kubernetes_io_name="otel", instance="otel-b", exporter="otlp"}'
+        values: '20x10'
+    promql_expr_test:
+      - expr: __USAGE__
+        eval_time: 5m
+        exp_samples: [{labels: '{exporter="otlp"}', value: 0.8}]
+
+  # Flows: the processor node shows the items/s the receivers accepted (2/s), not the uptime rate,
+  # in the spans, metric points and log records flows
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_process_uptime{namespace="otel-ns", app_kubernetes_io_name="otel"}'
+        values: '0+60x10'
+      - series: 'otelcol_receiver_accepted_spans{namespace="otel-ns", app_kubernetes_io_name="otel", receiver="otlp"}'
+        values: '0+120x10'
+      - series: 'otelcol_exporter_sent_spans{namespace="otel-ns", app_kubernetes_io_name="otel", exporter="loadbalancing"}'
+        values: '0+120x10'
+      - series: 'otelcol_receiver_accepted_metric_points{namespace="otel-ns", app_kubernetes_io_name="otel", receiver="prometheus"}'
+        values: '0+120x10'
+      - series: 'otelcol_exporter_sent_metric_points{namespace="otel-ns", app_kubernetes_io_name="otel", exporter="prometheusremotewrite"}'
+        values: '0+120x10'
+      - series: 'otelcol_receiver_accepted_log_records{namespace="otel-ns", app_kubernetes_io_name="otel", receiver="filelog"}'
+        values: '0+120x10'
+      - series: 'otelcol_exporter_sent_log_records{namespace="otel-ns", app_kubernetes_io_name="otel", exporter="loki"}'
+        values: '0+120x10'
+    promql_expr_test:
+      - expr: __SPANS_NODES__
+        eval_time: 5m
+        exp_samples:
+          - labels: '{id="-rcv-otlp", title="otlp", icon="arrow-to-right", receiver="otlp"}'
+            value: 2
+          - labels: '{id="processor", title="Processor(s)", icon="arrow-random"}'
+            value: 2
+          - labels: '{id="-exp-loadbalancing", title="loadbalancing", icon="arrow-from-right", exporter="loadbalancing"}'
+            value: 2
+      - expr: __POINTS_NODES__
+        eval_time: 5m
+        exp_samples:
+          - labels: '{id="-rcv-prometheus", title="prometheus", icon="arrow-to-right", receiver="prometheus"}'
+            value: 2
+          - labels: '{id="processor", title="Processor(s)", icon="arrow-random"}'
+            value: 2
+          - labels: '{id="-exp-prometheusremotewrite", title="prometheusremotewrite", icon="arrow-from-right", exporter="prometheusremotewrite"}'
+            value: 2
+      - expr: __LOGS_NODES__
+        eval_time: 5m
+        exp_samples:
+          - labels: '{id="-rcv-filelog", title="filelog", icon="arrow-to-right", receiver="filelog"}'
+            value: 2
+          - labels: '{id="processor", title="Processor(s)", icon="arrow-random"}'
+            value: 2
+          - labels: '{id="-exp-loki", title="loki", icon="arrow-from-right", exporter="loki"}'
+            value: 2
+
+  # Idle collector: in every flow the processor node stays, with 0 items/s
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_process_uptime{namespace="otel-ns", app_kubernetes_io_name="otel"}'
+        values: '0+60x10'
+    promql_expr_test:
+      - expr: __SPANS_NODES__
+        eval_time: 5m
+        exp_samples: [{labels: '{id="processor", title="Processor(s)", icon="arrow-random"}', value: 0}]
+      - expr: __POINTS_NODES__
+        eval_time: 5m
+        exp_samples: [{labels: '{id="processor", title="Processor(s)", icon="arrow-random"}', value: 0}]
+      - expr: __LOGS_NODES__
+        eval_time: 5m
+        exp_samples: [{labels: '{id="processor", title="Processor(s)", icon="arrow-random"}', value: 0}]
+
+  # No collector: a namespace with only Alloy (same otelcol_* names, also busy) shows no nodes at all
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_process_uptime{namespace="otel-ns", app_kubernetes_io_name="alloy"}'
+        values: '0+60x10'
+      - series: 'otelcol_receiver_accepted_spans{namespace="otel-ns", app_kubernetes_io_name="alloy", receiver="otlp"}'
+        values: '0+120x10'
+      - series: 'otelcol_exporter_sent_spans{namespace="otel-ns", app_kubernetes_io_name="alloy", exporter="otlp"}'
+        values: '0+120x10'
+    promql_expr_test:
+      - expr: __SPANS_NODES__
+        eval_time: 5m
+        exp_samples: []
+      - expr: __POINTS_NODES__
+        eval_time: 5m
+        exp_samples: []
+      - expr: __LOGS_NODES__
+        eval_time: 5m
+        exp_samples: []
