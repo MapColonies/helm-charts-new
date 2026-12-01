@@ -71,8 +71,9 @@ for f in "${!uids[@]}"; do
   # no datasource or ad hoc pickers, no cluster label (we have one cluster), one Tempo namespace at a time
   jq -e '[.templating.list[] | select(.type == "datasource" or .type == "adhoc" or .name == "cluster")] | length == 0' <<<"$json" >/dev/null \
     || fail "$f: datasource, ad hoc and cluster variables are not allowed"
-  jq -e '.templating.list[] | select(.name == "namespace") | .multi == false and .includeAll == false' <<<"$json" >/dev/null \
-    || fail "$f: the namespace variable must be single-select"
+  # same sort everywhere (Z→A), so every dashboard opens on the same namespace when dev sees two Tempos
+  jq -e '.templating.list[] | select(.name == "namespace") | .multi == false and .includeAll == false and .sort == 2' <<<"$json" >/dev/null \
+    || fail "$f: the namespace variable must be single-select and sorted Z→A (sort: 2)"
   # every variable used is defined (a leftover $cluster after removing the cluster picker matched nothing
   # and emptied the namespace picker); $__ variables are Grafana's
   vars_defined <<<"$json" || fail "$f: a \$variable is used but not defined"

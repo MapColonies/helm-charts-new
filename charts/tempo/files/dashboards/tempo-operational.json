@@ -3400,7 +3400,7 @@
         },
         "refresh": 1,
         "regex": "",
-        "sort": 1,
+        "sort": 2,
         "type": "query",
         "multi": false,
         "description": "Namespace of the Tempo release. Dev Prometheus also scrapes prod."
