@@ -99,6 +99,3 @@ files-server:
 nginx-s3-gateway:
   image:
     repository: common/nginx-s3-gateway
-  mclabels:
-    # null drops the chart default (development) so the label falls back to global.mclabels.environment
-    environment: null
