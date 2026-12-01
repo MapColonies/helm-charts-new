@@ -23,8 +23,14 @@ def team_name(team):
 
 
 def fill(inner):
-    """Fill a missing service name / criticality, so those services still show up."""
-    return (f'label_replace(label_replace({inner}, "{SVC}", "unnamed", "{SVC}", ""), '
+    """Fill a missing service name / criticality, so those services still show up.
+
+    Service name: app.kubernetes.io/name, else the pod's `app` label (joined as "<name>;<app>",
+    taken only when the name part is empty), else "unnamed". Criticality: else "unassigned".
+    The helper label svc_app is dropped by the aggregations around fill()."""
+    named = (f'label_replace(label_join({inner}, "svc_app", ";", "{SVC}", "app"), '
+             f'"{SVC}", "$1", "svc_app", ";(.+)")')
+    return (f'label_replace(label_replace({named}, "{SVC}", "unnamed", "{SVC}", ""), '
             f'"{CRIT}", "unassigned", "{CRIT}", "")')
 
 

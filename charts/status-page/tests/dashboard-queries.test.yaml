@@ -1,5 +1,5 @@
 # promtool unit tests; tests/dashboard-queries.sh fills __STATUS__ and __UPTIME__ (status-infra.json)
-# and __TEAM_STATUS__ (status-overview.json).
+# __SERVICES__ (status-infra.json) and __TEAM_STATUS__ (status-overview.json).
 # Status: 1 Operational, 0.5 Degraded, 0.25 Internal Outage, 0 Customer Outage.
 rule_files: []
 evaluation_interval: 1m
@@ -158,3 +158,21 @@ tests:
           - {labels: '{mapcolonies_io_owner="raster"}', value: 0}
           - {labels: '{mapcolonies_io_owner="dem"}', value: 0.25}
           - {labels: '{mapcolonies_io_owner="vector"}', value: 0.5}
+
+  # Service names: app.kubernetes.io/name, else the pod's app label, else "unnamed"; a pod with both
+  # keeps app.kubernetes.io/name
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="authentication", app_kubernetes_io_name="opa", app="opa-server", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="storage", app="node-exporter", mapcolonies_io_criticality="internal", instance="ne-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="storage", mapcolonies_io_criticality="internal", instance="x-1"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __SERVICES__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{app_kubernetes_io_name="opa"}', value: 1}
+          - {labels: '{app_kubernetes_io_name="node-exporter"}', value: 1}
+          - {labels: '{app_kubernetes_io_name="unnamed"}', value: 0}
