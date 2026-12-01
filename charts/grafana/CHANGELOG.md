@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.0.1...grafana-v2.1.0) (2026-11-30)
+
+
+### 🎉 Features
+
+* **grafana:** guard the alerting provisioning folder against other teams' files (MAPCO-10863) ([#254](https://github.com/MapColonies/helm-charts-new/issues/254)) ([2ea9465](https://github.com/MapColonies/helm-charts-new/commit/2ea94655edeeb9e44ad0fd8e3aabc2e953963a7e))
+
 ## [2.0.1](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.0.0...grafana-v2.0.1) (2026-11-29)
 
 
