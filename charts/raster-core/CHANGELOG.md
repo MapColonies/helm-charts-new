@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/MapColonies/helm-charts-new/compare/raster-core-v1.2.0...raster-core-v1.3.0) (2026-12-01)
+
+
+### 🎉 Features
+
+* **raster-core:** upgrade cleaner to 1.4.0 (MAPCO-11950) ([#246](https://github.com/MapColonies/helm-charts-new/issues/246)) ([b310e88](https://github.com/MapColonies/helm-charts-new/commit/b310e882d83361bc2803913fc0cee23ff529ac2b))
+
+
+### 🐛 Bug Fixes
+
+* **raster-core:** upgrade services to releases with gatekeeper mclabels fix ([#249](https://github.com/MapColonies/helm-charts-new/issues/249)) ([6a7720a](https://github.com/MapColonies/helm-charts-new/commit/6a7720a3e3dc07a299946d83c7e6090a7d95914b))
+
 ## [1.2.0](https://github.com/MapColonies/helm-charts-new/compare/raster-core-v1.1.1...raster-core-v1.2.0) (2026-10-05)
 
 
