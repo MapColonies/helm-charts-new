@@ -1,0 +1,92 @@
+"""Shared pieces of the status page dashboards."""
+
+# The chart replaces the placeholder with dashboards.prometheusDatasourceUid.
+DS = {"type": "prometheus", "uid": "__DATASOURCE_UID__"}
+
+OWN = "mapcolonies_io_owner"
+CRIT = "mapcolonies_io_criticality"
+PART = "mapcolonies_io_part_of"
+COMP = "mapcolonies_io_component"
+SVC = "app_kubernetes_io_name"
+
+OVERVIEW_UID = "status-overview"
+TEAM_TAG = "status-page-team"
+
+
+def team_uid(team):
+    return f"status-{team}"
+
+
+def team_name(team):
+    """3d -> 3D, dem -> DEM, infra -> Infra."""
+    return team.upper() if len(team) <= 3 else team.capitalize()
+
+
+def fill(inner):
+    """Fill a missing service name / criticality, so those services still show up."""
+    return (f'label_replace(label_replace({inner}, "{SVC}", "unnamed", "{SVC}", ""), '
+            f'"{CRIT}", "unassigned", "{CRIT}", "")')
+
+
+STATUS_MAPPINGS = [{"type": "value", "options": {
+    "1": {"text": "Operational", "color": "green", "index": 0},
+    "0.5": {"text": "Degraded", "color": "orange", "index": 1},
+    "0.25": {"text": "Internal Outage", "color": "red", "index": 2},
+    "0": {"text": "Customer Outage", "color": "dark-red", "index": 3}}}]
+STATUS_THRESHOLDS = {"mode": "absolute", "steps": [{"color": "dark-red", "value": None},
+                                                   {"color": "red", "value": 0.25},
+                                                   {"color": "orange", "value": 0.5},
+                                                   {"color": "green", "value": 1}]}
+UPDOWN_MAPPINGS = [{"type": "value", "options": {
+    "1": {"text": "Up", "color": "green", "index": 0},
+    "0": {"text": "Down", "color": "red", "index": 1}}}]
+UPTIME_THRESHOLDS = {"mode": "absolute", "steps": [{"color": "red", "value": None},
+                                                   {"color": "orange", "value": 95},
+                                                   {"color": "green", "value": 99.5}]}
+GREEN = {"mode": "absolute", "steps": [{"color": "green", "value": None}]}
+
+
+def target(expr, legend="", ref="A", instant=True, fmt="time_series"):
+    return {"datasource": DS, "editorMode": "code", "expr": expr, "legendFormat": legend,
+            "refId": ref, "instant": instant, "range": not instant, "format": fmt}
+
+
+def stat(pid, title, pos, targets, unit="", mappings=None, thresholds=None, desc="", links=None,
+         text_mode="value_and_name", decimals=None, orientation="auto"):
+    return {
+        "id": pid, "type": "stat", "title": title, "description": desc, "datasource": DS,
+        "gridPos": pos, "targets": targets,
+        "fieldConfig": {"defaults": {
+            "unit": unit, "decimals": 2 if unit == "percent" and decimals is None else decimals,
+            "mappings": mappings or [], "thresholds": thresholds or GREEN,
+            "color": {"mode": "thresholds"}, "links": links or []}, "overrides": []},
+        "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                    "colorMode": "background", "graphMode": "none", "justifyMode": "center",
+                    "textMode": text_mode, "orientation": orientation, "wideLayout": True,
+                    "showPercentChange": False},
+    }
+
+
+def row(pid, title, y, repeat=None):
+    r = {"id": pid, "type": "row", "title": title, "collapsed": False,
+         "gridPos": {"h": 1, "w": 24, "x": 0, "y": y}, "panels": []}
+    if repeat:
+        r["repeat"] = repeat
+    return r
+
+
+def dashboard(uid, title, description, tags, panels, templating, links):
+    return {
+        "id": None, "uid": uid, "title": title, "description": description, "tags": tags,
+        "timezone": "browser", "editable": False, "refresh": "1m",
+        "time": {"from": "now-24h", "to": "now"}, "schemaVersion": 41, "graphTooltip": 1,
+        "templating": {"list": templating}, "panels": panels, "annotations": {"list": []},
+        "links": links,
+    }
+
+
+# Dashboard links: back to the overview, and a dropdown of every team dashboard (by tag).
+OVERVIEW_LINK = {"title": "MapColonies Status", "type": "link", "url": f"/d/{OVERVIEW_UID}",
+                 "icon": "dashboard", "keepTime": True, "targetBlank": False}
+TEAMS_LINK = {"title": "Teams", "type": "dashboards", "tags": [TEAM_TAG], "asDropdown": True,
+              "keepTime": True, "includeVars": False, "targetBlank": False}
