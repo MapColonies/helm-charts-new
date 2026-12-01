@@ -1,0 +1,9 @@
+# Status page dashboards (files/dashboards/*.json), loaded by the Grafana dashboards sidecar.
+dashboards:
+  enabled: true
+  # Grafana folder of the overview and the team dashboards
+  folder: Status Page
+  # Namespace of the dashboards ConfigMap; must be one the Grafana sidecar watches (default: the release namespace)
+  namespace: ""
+  # UID of the Prometheus datasource that has the mclabels (mapcolonies_io_*) on up and the blackbox probes
+  prometheusDatasourceUid: prometheus

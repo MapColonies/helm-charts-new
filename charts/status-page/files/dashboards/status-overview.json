@@ -1,14 +1,14 @@
 {
-  "uid": "at9fgw",
-  "title": "MapColonies Status (beta)",
-  "description": "Central status page: teams (mclabels), infrastructure, alerts. MAPCO-5786.",
+  "id": null,
+  "uid": "status-overview",
+  "title": "MapColonies Status",
+  "description": "Central status page: one tile per team (mclabels owner), infrastructure, alerts. MAPCO-5786.",
   "tags": [
     "status-page",
-    "mclabels",
-    "beta"
+    "mclabels"
   ],
   "timezone": "browser",
-  "editable": true,
+  "editable": false,
   "refresh": "1m",
   "time": {
     "from": "now-24h",
@@ -17,20 +17,7 @@
   "schemaVersion": 41,
   "graphTooltip": 1,
   "templating": {
-    "list": [
-      {
-        "name": "Site",
-        "label": "Site",
-        "type": "datasource",
-        "query": "prometheus",
-        "current": {
-          "text": "Prometheus",
-          "value": "prometheus"
-        },
-        "refresh": 1,
-        "regex": ""
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
@@ -50,10 +37,10 @@
       "id": 2,
       "type": "stat",
       "title": "Team status",
-      "description": "One tile per mclabels owner \u2014 new teams appear automatically. Click to open the team page.",
+      "description": "One tile per mclabels owner — new teams appear automatically. Click to open the team page.",
       "datasource": {
         "type": "prometheus",
-        "uid": "${Site}"
+        "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
         "h": 6,
@@ -65,7 +52,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "(min by (mapcolonies_io_owner) (label_replace(min by (mapcolonies_io_owner) (max by (mapcolonies_io_owner, app_kubernetes_io_name) (up{mapcolonies_io_owner!=\"\", mapcolonies_io_criticality=\"customer\"})), \"src\", \"up\", \"\", \"\") or label_replace(min by (mapcolonies_io_owner) (label_replace(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\", criticality!=\"internal\"}, \"mapcolonies_io_owner\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\")), \"src\", \"probe\", \"\", \"\")) or group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\"})) * (0.25 + 0.25 * (min by (mapcolonies_io_owner) (label_replace(min by (mapcolonies_io_owner) (max by (mapcolonies_io_owner, app_kubernetes_io_name) (up{mapcolonies_io_owner!=\"\", mapcolonies_io_criticality=\"internal\"})), \"src\", \"up\", \"\", \"\") or label_replace(min by (mapcolonies_io_owner) (label_replace(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\", criticality=\"internal\"}, \"mapcolonies_io_owner\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\")), \"src\", \"probe\", \"\", \"\")) or group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\"})) * (1 + 2 * min by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\"})))",
@@ -135,7 +122,7 @@
             {
               "title": "Open ${__field.labels.mapcolonies_io_owner} status page",
               "targetBlank": false,
-              "url": "/d/a6j7gg/team-status-page-beta?var-owner=${__field.labels.mapcolonies_io_owner}&${__url_time_range}"
+              "url": "/d/status-${__field.labels.mapcolonies_io_owner}?${__url_time_range}"
             }
           ]
         },
@@ -174,7 +161,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Team status** (from `up` + mclabels, click a tile to open the team page)\n\ud83d\udfe2 Operational \u00b7 \ud83d\udfe0 Degraded (replica / unassigned service down) \u00b7 \ud83d\udd34 Internal Outage (`internal` service down) \u00b7 \ud83d\udd34 Customer Outage (`customer` service down **or** a blackbox endpoint probe fails)\n\n**Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing \u2192 Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.\n\n**Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet."
+        "content": "**Team status** (from `up` + mclabels, click a tile to open the team page)\n🟢 Operational · 🟠 Degraded (replica / unassigned service down) · 🔴 Internal Outage (`internal` service down) · 🔴 Customer Outage (`customer` service down **or** a blackbox endpoint probe fails)\n\n**Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.\n\n**Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet."
       }
     },
     {
@@ -184,7 +171,7 @@
       "description": "URLs probed by blackbox-exporter-<team>. Down = at least one URL of the team fails.",
       "datasource": {
         "type": "prometheus",
-        "uid": "${Site}"
+        "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
         "h": 4,
@@ -196,7 +183,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "min by (team) (label_replace(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\", criticality!=\"internal\"}, \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"))",
@@ -244,7 +231,7 @@
             {
               "title": "Open ${__field.labels.team} status page",
               "targetBlank": false,
-              "url": "/d/a6j7gg/team-status-page-beta?var-owner=${__field.labels.team}&${__url_time_range}"
+              "url": "/d/status-${__field.labels.team}?${__url_time_range}"
             }
           ]
         },
@@ -273,7 +260,7 @@
       "title": "Failing probes",
       "datasource": {
         "type": "prometheus",
-        "uid": "${Site}"
+        "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
         "h": 6,
@@ -288,7 +275,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
@@ -301,7 +288,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((probe_http_status_code{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
@@ -314,7 +301,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((probe_duration_seconds{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
@@ -327,7 +314,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "max by (team, criticality, instance, job) (label_replace(label_replace(((1 - avg_over_time(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"}[$__range])) * 100) and on (instance, job) (probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
@@ -340,7 +327,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((max_over_time(timestamp(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"} == 1)[$__range:$__interval]) * 1000) and on (instance, job) (probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
@@ -353,7 +340,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((probe_failed_due_to_regex{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
@@ -403,7 +390,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "\u2705 No failing probes",
+          "noValue": "✅ No failing probes",
           "custom": {
             "align": "left",
             "filterable": true
@@ -628,7 +615,7 @@
       "title": "Uptime by team (%)",
       "datasource": {
         "type": "prometheus",
-        "uid": "${Site}"
+        "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
         "h": 9,
@@ -642,7 +629,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "avg by (mapcolonies_io_owner, mapcolonies_io_criticality) (avg_over_time((max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(up{mapcolonies_io_owner!=\"\"}, \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) or on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((0 * group by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(last_over_time(up{mapcolonies_io_owner!=\"\"}[10m]), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"))) and on () (count(up) > 0)))[$__range:$__interval])) * 100",
@@ -699,14 +686,14 @@
               }
             ]
           },
-          "noValue": "\u2014",
+          "noValue": "—",
           "mappings": [
             {
               "type": "special",
               "options": {
                 "match": "null+nan",
                 "result": {
-                  "text": "\u2014",
+                  "text": "—",
                   "color": "transparent",
                   "index": 0
                 }
@@ -739,7 +726,7 @@
                 "value": [
                   {
                     "title": "Open team page",
-                    "url": "/d/a6j7gg/team-status-page-beta?var-owner=${__value.raw}&${__url_time_range}"
+                    "url": "/d/status-${__value.raw}?${__url_time_range}"
                   }
                 ]
               }
@@ -772,7 +759,7 @@
       "description": "blackbox TCP probes: S3, PostgreSQL, SFTPGo.",
       "datasource": {
         "type": "prometheus",
-        "uid": "${Site}"
+        "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
         "h": 5,
@@ -784,7 +771,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "probe_success{job=\"blackbox-exporter-tcp\"}",
@@ -852,11 +839,11 @@
     {
       "id": 8,
       "type": "stat",
-      "title": "TLS certificates \u2014 days left",
+      "title": "TLS certificates — days left",
       "description": "Earliest certificate expiry per probed host (probe_ssl_earliest_cert_expiry).",
       "datasource": {
         "type": "prometheus",
-        "uid": "${Site}"
+        "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
         "h": 5,
@@ -868,7 +855,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "min by (host) (label_replace((probe_ssl_earliest_cert_expiry - time()) / 86400, \"host\", \"$1\", \"instance\", \"https?://([^/:?]+).*\"))",
@@ -945,7 +932,7 @@
       "description": "Currently firing Prometheus alerts by severity.",
       "datasource": {
         "type": "prometheus",
-        "uid": "${Site}"
+        "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
         "h": 8,
@@ -957,7 +944,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "count by (severity) (ALERTS{alertstate=\"firing\"})",
@@ -1058,7 +1045,7 @@
       "title": "Firing alerts",
       "datasource": {
         "type": "prometheus",
-        "uid": "${Site}"
+        "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
         "h": 8,
@@ -1070,7 +1057,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${Site}"
+            "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
           "expr": "max by (alertname, severity, alert_team, namespace) (ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate=\"firing\"}) * 1000",
@@ -1185,10 +1172,15 @@
   },
   "links": [
     {
-      "title": "Team status page",
-      "type": "link",
-      "url": "/d/a6j7gg/team-status-page-beta",
-      "icon": "dashboard"
+      "title": "Teams",
+      "type": "dashboards",
+      "tags": [
+        "status-page-team"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false
     }
   ]
 }

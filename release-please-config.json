@@ -219,6 +219,12 @@
       "extra-files": [
         "README.md"
       ]
+    },
+    "charts/status-page": {
+      "release-type": "helm",
+      "extra-files": [
+        "README.md"
+      ]
     }
   }
 }

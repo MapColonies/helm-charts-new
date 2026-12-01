@@ -1,12 +1,9 @@
-"""Build the MapColonies overview status page (design doc: teams row, infra row, alerts row)."""
-import json, sys
+"""The MapColonies overview status page (design doc: teams row, infra row, alerts row)."""
+from common import COMP, CRIT, DS, OVERVIEW_UID, OWN, PART, SVC, TEAMS_LINK, dashboard, fill
 from failing_probes import failing_probes_panel
 
-DS = {"type": "prometheus", "uid": "${Site}"}
-OWN, CRIT, PART, COMP, SVC = ("mapcolonies_io_owner", "mapcolonies_io_criticality",
-                              "mapcolonies_io_part_of", "mapcolonies_io_component",
-                              "app_kubernetes_io_name")
-TEAM_DASH = "/d/a6j7gg/team-status-page-beta"
+# Team dashboards have the uid status-<owner>; a tile links there (a team without one gets a 404).
+TEAM_DASH = "/d/status-"
 UPSEL = f'up{{{OWN}!=""}}'
 
 # ---- team status (same 4-state logic as the team template, grouped by owner) ----
@@ -33,11 +30,6 @@ def crit_min(c):
 
 STATUS = (f"{crit_min('customer')} * (0.25 + 0.25 * {crit_min('internal')} * "
           f"(1 + 2 * min by ({OWN}) ({UPSEL})))")
-
-
-def fill(inner):
-    return (f'label_replace(label_replace({inner}, "{SVC}", "unnamed", "{SVC}", ""), '
-            f'"{CRIT}", "unassigned", "{CRIT}", "")')
 
 
 BY = f"{OWN}, {CRIT}, {PART}, {COMP}, {SVC}"
@@ -95,7 +87,7 @@ def row(pid, title, y):
 
 def team_link(label):
     return [{"title": "Open ${__field.labels." + label + "} status page", "targetBlank": False,
-             "url": TEAM_DASH + "?var-owner=${__field.labels." + label + "}&${__url_time_range}"}]
+             "url": TEAM_DASH + "${__field.labels." + label + "}?${__url_time_range}"}]
 
 
 LEGEND = """**Team status** (from `up` + mclabels, click a tile to open the team page)
@@ -135,7 +127,7 @@ panels = [
                                     "properties": [{"id": "custom.cellOptions", "value": {"type": "auto"}},
                                                    {"id": "links", "value": [{
                                                        "title": "Open team page",
-                                                       "url": TEAM_DASH + "?var-owner=${__value.raw}&${__url_time_range}"}]}]}]},
+                                                       "url": TEAM_DASH + "${__value.raw}?${__url_time_range}"}]}]}]},
      "options": {"showHeader": True, "cellHeight": "sm"}},
     row(6, "Infrastructure", 26),
     stat(7, "Core infrastructure (TCP)", {"h": 5, "w": 10, "x": 0, "y": 27}, TCP, "{{instance}}",
@@ -178,19 +170,7 @@ panels[-2]["fieldConfig"]["overrides"] = [
      "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
     for s, c in (("critical", "red"), ("warning", "orange"), ("info", "blue"))]
 
-dash = {
-    "uid": "at9fgw", "title": "MapColonies Status (beta)",
-    "description": "Central status page: teams (mclabels), infrastructure, alerts. MAPCO-5786.",
-    "tags": ["status-page", "mclabels", "beta"], "timezone": "browser", "editable": True,
-    "refresh": "1m", "time": {"from": "now-24h", "to": "now"}, "schemaVersion": 41, "graphTooltip": 1,
-    "templating": {"list": [{"name": "Site", "label": "Site", "type": "datasource", "query": "prometheus",
-                             "current": {"text": "Prometheus", "value": "prometheus"}, "refresh": 1,
-                             "regex": ""}]},
-    "panels": panels, "annotations": {"list": []},
-    "links": [{"title": "Team status page", "type": "link", "url": TEAM_DASH, "icon": "dashboard"}],
-}
-
-if len(sys.argv) > 2:  # dump queries for testing
-    json.dump({p["title"]: p["targets"][0]["expr"] for p in panels if p.get("targets")},
-              open(sys.argv[2], "w"))
-json.dump(dash, open(sys.argv[1], "w"), indent=2)
+DASH = dashboard(
+    OVERVIEW_UID, "MapColonies Status",
+    "Central status page: one tile per team (mclabels owner), infrastructure, alerts. MAPCO-5786.",
+    ["status-page", "mclabels"], panels, [], [TEAMS_LINK])

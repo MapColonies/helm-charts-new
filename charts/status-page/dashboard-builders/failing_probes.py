@@ -3,7 +3,7 @@
 Lists every blackbox probe that is failing *now*, with the details needed to triage it.
 """
 
-DS = {"type": "prometheus", "uid": "${Site}"}
+from common import DS
 
 
 def failing_probes_panel(pid, grid_pos, job_regex):

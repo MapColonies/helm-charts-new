@@ -1,0 +1,7 @@
+apiVersion: v2
+name: status-page
+description: Provisions the MapColonies status page Grafana dashboards (overview and one per team)
+annotations:
+  domain: infra
+type: application
+version: 0.1.0
