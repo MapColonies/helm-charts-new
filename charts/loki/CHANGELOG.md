@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0](https://github.com/MapColonies/helm-charts-new/compare/loki-v1.3.1...loki-v1.4.0) (2026-11-29)
+
+
+### 🎉 Features
+
+* **loki:** provision grafana dashboards (MAPCO-12780) ([#237](https://github.com/MapColonies/helm-charts-new/issues/237)) ([4ac5b98](https://github.com/MapColonies/helm-charts-new/commit/4ac5b98f224d32f89d9c56784960539ed1c0006c))
+
+## [1.3.1](https://github.com/MapColonies/helm-charts-new/compare/loki-v1.3.0...loki-v1.3.1) (2026-11-24)
+
+
+### 🐛 Bug Fixes
+
+* **loki,keycloak,hoppscotch,claude-otel-collector:** CPU limit 4x the request and Pod mclabels ([#208](https://github.com/MapColonies/helm-charts-new/issues/208)) ([6a39a9e](https://github.com/MapColonies/helm-charts-new/commit/6a39a9ee4bc2775161a0f26d1d09a09023b047de))
+
 ## [1.3.0](https://github.com/MapColonies/helm-charts-new/compare/loki-v1.2.0...loki-v1.3.0) (2026-10-08)
 
 

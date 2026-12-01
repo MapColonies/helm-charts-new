@@ -4,7 +4,7 @@ description: A Helm chart for Raster core services
 annotations:
   domain: raster
 type: application
-version: 1.2.0
+version: 1.3.0
 dependencies:
   - name: raster-catalog-manager
     version: 7.4.0
@@ -12,17 +12,17 @@ dependencies:
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: job-tracker
-    version: 6.0.0
+    version: 6.0.1
     condition: job-tracker.enabled
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: polygon-parts-manager
-    version: 3.5.1
+    version: 3.5.2
     condition: polygon-parts-manager.enabled
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: cleaner
-    version: 1.3.0
+    version: 1.4.0
     condition: cleaner.enabled
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
@@ -32,6 +32,6 @@ dependencies:
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: nginx-s3-gateway
-    version: 3.0.2
+    version: 7.0.3
     condition: nginx-s3-gateway.enabled
     repository: oci://acrarolibotnonprod.azurecr.io/helm/common

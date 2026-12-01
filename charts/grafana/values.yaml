@@ -25,8 +25,12 @@ grafana:
     name: monitoring
 
   sidecar:
+    # k8s-sidecar 2.8.1+ fixes the multi-namespace initial sync, which logged
+    # "Error when updating from '<file>' into 'None'" at every start (kiwigrid/k8s-sidecar#573).
+    # Mirror a new tag (linux/amd64) to our registry before bumping it here.
     image:
       repository: infra/kiwigrid/k8s-sidecar
+      tag: 2.14.3
     resources:
       limits:
         cpu: 50m
@@ -41,14 +45,54 @@ grafana:
       folderAnnotation: "mapcolonies.io/grafana-dashboards-folder"
       provider:
         foldersFromFilesStructure: true
+      env:
+        HEALTH_PORT: "8080"
     alerts:
       enabled: true
       label: "mapcolonies.io/grafana-alerts"
       searchNamespace: null
+      # Each sidecar needs its own health port. The upstream chart sets HEALTH_PORT only on the
+      # init containers, so all three sidecars would use 8080: only the first one starts its health
+      # server and the others log "OSError: [Errno 98] Address in use" (kiwigrid/k8s-sidecar#661).
+      # Ports: dashboards 8080, alerts 8081, datasources 8082.
+      # Don't enable initDashboards, initAlerts or initDatasources without removing these: upstream
+      # also renders sidecar.<name>.env into the init containers, which would get HEALTH_PORT twice.
+      env:
+        HEALTH_PORT: "8081"
+        # Name each file namespace_<ns>.configmap_<name>.<key>, so ConfigMaps with the same key
+        # don't overwrite each other's file and the guard can tell the chart's own files apart.
+        # Set here, not with grafana.sidecar.enableUniqueFilenames, which would rename the
+        # dashboard files too (Grafana tracks provisioned dashboards by path).
+        UNIQUE_FILENAMES: "true"
+      # Alerting provisioning guard (README, "Alerting provisioning guard"): the sidecar runs this
+      # script after it writes files and before it reloads Grafana's alerting. It removes team files
+      # that hold anything but apiVersion/groups/deleteRules, would fail Grafana's parsing or rule
+      # checks (which stops the reload for every team), or use Grafana's $VAR / $__file{} expansion.
+      # The script and the chart's file list come from the <release>-alerting-provisioning-guard
+      # ConfigMap, mounted through extraContainerVolumes below. To turn the guard off: script: "".
+      script: /opt/alerting-provisioning-guard/guard.py
+      # Don't process an unchanged ConfigMap again when the watch reconnects (every minute), so a
+      # removed file stays removed until its ConfigMap changes. The guard requires it.
+      ignoreAlreadyProcessed: true
+      extraMounts:
+        - name: alerting-provisioning-guard
+          mountPath: /opt/alerting-provisioning-guard
+          readOnly: true
     datasources:
       enabled: true
       label: "mapcolonies.io/grafana-datasources"
       searchNamespace: null
+      env:
+        HEALTH_PORT: "8082"
+
+  # Pod volumes, templated by the upstream chart (unlike extraVolumes), so the name follows the release.
+  extraContainerVolumes:
+    # The alerting provisioning guard script and the chart's file list, for the alerts sidecar.
+    # Mode 0555: the sidecar runs the script directly (shebang), as the pod's arbitrary OpenShift UID.
+    - name: alerting-provisioning-guard
+      configMap:
+        name: '{{ .Release.Name }}-alerting-provisioning-guard'
+        defaultMode: 0555
 
   # Alerting Teams Webhooks
   # List of teams that get a contact point `<team>-alerts` (receiver type: alertingReceiverType).

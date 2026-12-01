@@ -14,7 +14,7 @@ raster-catalog-manager:
 job-tracker:
   image:
     repository: raster/job-tracker
-    tag: "v6.0.0"
+    tag: "v6.0.1"
   configManagement:
     offlineMode: true # TODO: remove after set this as the default value within service
 
@@ -42,7 +42,7 @@ job-tracker:
 polygon-parts-manager:
   image:
     repository: raster/polygon-parts-manager
-    tag: v3.5.1
+    tag: v3.5.2
   imagePullPolicy: IfNotPresent # TODO: set the default value in the service as `IfNotPresent`
   configManagement:
     offlineMode: true # TODO: remove after set this as the default value within service
@@ -60,7 +60,7 @@ polygon-parts-manager:
 cleaner:
   image:
     repository: raster/cleaner
-    tag: "v1.3.0"
+    tag: "v1.4.0"
   mclabels:
     gisDomain: raster
   configManagement:
@@ -99,4 +99,3 @@ files-server:
 nginx-s3-gateway:
   image:
     repository: common/nginx-s3-gateway
-    tag: v3.0.2

@@ -34,3 +34,13 @@ cert-exporter:
   dashboards:
     certManagerDashboard:
       create: false
+
+# Grafana dashboards, loaded by the Grafana dashboards sidecar.
+dashboards:
+  enabled: true
+  # Grafana folder (sidecar folder annotation). "/" nests folders: infra/cert-exporter = cert-exporter inside infra
+  folder: infra/cert-exporter
+  # Namespace for the ConfigMap. Must be one the Grafana sidecar watches. Empty = release namespace.
+  namespace: ""
+  # UID of the Grafana Prometheus datasource that scrapes cert-exporter
+  prometheusDatasourceUid: prometheus

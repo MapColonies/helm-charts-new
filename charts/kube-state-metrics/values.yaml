@@ -1,0 +1,18 @@
+# Values for the upstream kube-state-metrics chart go under kube-state-metrics:.
+# Site-specific values (image registry, watched namespaces, collectors, RBAC, resources) come from site-values.
+kube-state-metrics:
+  # MapColonies standard labels on every object; site-values adds mapcolonies.io/environment
+  customLabels:
+    mapcolonies.io/component: infrastructure
+    mapcolonies.io/owner: infra
+    mapcolonies.io/part-of: monitoring
+
+# Grafana dashboards, loaded by the Grafana dashboards sidecar.
+dashboards:
+  enabled: true
+  # Grafana folder (nested under infra)
+  folder: infra/kube-state-metrics
+  # Namespace of the dashboards ConfigMap (default: the release namespace)
+  namespace: ""
+  # UID of the Prometheus datasource the dashboard queries
+  prometheusDatasourceUid: prometheus

@@ -1,0 +1,5 @@
+# Patterns to ignore when building packages.
+# Tests and tooling
+Makefile
+tests/
+.bin/

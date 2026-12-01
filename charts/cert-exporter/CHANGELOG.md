@@ -1,0 +1,11 @@
+# Changelog
+
+## [1.1.0](https://github.com/MapColonies/helm-charts-new/compare/cert-exporter-v1.0.1...cert-exporter-v1.1.0) (2026-11-29)
+
+
+### 🎉 Features
+
+* add cert-exporter as chart ([#26](https://github.com/MapColonies/helm-charts-new/issues/26)) ([a9a9119](https://github.com/MapColonies/helm-charts-new/commit/a9a91191a04ed875863302205969b174a5c56294))
+* add criticality filed to values based releases ([#112](https://github.com/MapColonies/helm-charts-new/issues/112)) ([d100d1e](https://github.com/MapColonies/helm-charts-new/commit/d100d1e1cd98bf70ccf171c074f1a273b0de1412))
+* **cert-exporter:** provision grafana dashboards (MAPCO-12784) ([#242](https://github.com/MapColonies/helm-charts-new/issues/242)) ([9c7432e](https://github.com/MapColonies/helm-charts-new/commit/9c7432e0659d6331d0e30ab482d4cee7a2ce3d7a))
+* enable alloy log collection on cert exporter MAPCO-10187 ([#61](https://github.com/MapColonies/helm-charts-new/issues/61)) ([c416092](https://github.com/MapColonies/helm-charts-new/commit/c416092b28b93387fbe0e14ed545f1c0e96a5de0))

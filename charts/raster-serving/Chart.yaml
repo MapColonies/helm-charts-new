@@ -4,7 +4,7 @@ description: A Helm chart for Raster serving services
 annotations:
   domain: raster
 type: application
-version: 1.1.1
+version: 2.0.0
 dependencies:
   - name: mapproxy
     version: 2.1.3
@@ -12,14 +12,14 @@ dependencies:
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: pycsw
-    version: 6.7.2
+    version: 7.0.5
     condition: pycsw.enabled
-    repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
+    repository: oci://acrarolibotnonprod.azurecr.io/helm/common
 
   - name: pycsw
-    version: 6.7.2
+    version: 7.0.5
     condition: pycsw-private.enabled
-    repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
+    repository: oci://acrarolibotnonprod.azurecr.io/helm/common
     alias: pycsw-private
 
   - name: pp-geoserver
