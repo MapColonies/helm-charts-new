@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/MapColonies/helm-charts-new/compare/raster-serving-v1.1.1...raster-serving-v2.0.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **raster-serving:** pycsw charts are pulled from helm/common instead of helm/raster, pycsw CORS is disabled (Access-Control-Allow-Headers now comes from nginx as "*"), and the public pycsw server URL is derived from the nginx route instead of http://localhost:8000.
+
+### 🎉 Features
+
+* **raster-serving:** upgrade pycsw and pycsw-private to common chart 7.0.5 ([#244](https://github.com/MapColonies/helm-charts-new/issues/244)) ([4bfccbf](https://github.com/MapColonies/helm-charts-new/commit/4bfccbf7be428a655ca95fc92e558369660d05fc))
+
 ## [1.1.1](https://github.com/MapColonies/helm-charts-new/compare/raster-serving-v1.1.0...raster-serving-v1.1.1) (2026-09-24)
 
 
