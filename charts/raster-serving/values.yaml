@@ -206,6 +206,12 @@ redis:
     podLabels:
       app: redis
       role: master
+      # mapcolonies labels for the gatekeeper workload-mclabels-enforced constraint (Bitnami chart has no mclabels support)
+      mapcolonies.io/owner: raster
+      mapcolonies.io/part-of: serving
+      mapcolonies.io/component: cache-server
+      mapcolonies.io/gis-domain: raster
+      mapcolonies.io/environment: '{{ .Values.global.mclabels.environment }}'
     podSecurityContext:
       enabled: false
     serviceAccount:
