@@ -150,7 +150,7 @@
             "uid": "${Site}"
           },
           "editorMode": "code",
-          "expr": "(vector(scalar(min(max by (app_kubernetes_io_name) (up{mapcolonies_io_owner=\"$owner\", namespace=~\"$Namespace\", mapcolonies_io_criticality=\"customer\"}) or probe_success{job=~\"blackbox-exporter-$owner(-.*)?\"}) or vector(1)) * (0.25 + 0.25 * scalar(min(max by (app_kubernetes_io_name) (up{mapcolonies_io_owner=\"$owner\", namespace=~\"$Namespace\", mapcolonies_io_criticality=\"internal\"})) or vector(1)) * (1 + 2 * scalar(min(up{mapcolonies_io_owner=\"$owner\", namespace=~\"$Namespace\"}) or vector(1))))) and on () (count(up{mapcolonies_io_owner=\"$owner\", namespace=~\"$Namespace\"}) > 0))",
+          "expr": "(vector(scalar(min(max by (app_kubernetes_io_name) (up{mapcolonies_io_owner=\"$owner\", namespace=~\"$Namespace\", mapcolonies_io_criticality=\"customer\"}) or probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", criticality!=\"internal\"}) or vector(1)) * (0.25 + 0.25 * scalar(min(max by (app_kubernetes_io_name) (up{mapcolonies_io_owner=\"$owner\", namespace=~\"$Namespace\", mapcolonies_io_criticality=\"internal\"}) or probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", criticality=\"internal\"}) or vector(1)) * (1 + 2 * scalar(min(up{mapcolonies_io_owner=\"$owner\", namespace=~\"$Namespace\"}) or vector(1))))) and on () (count(up{mapcolonies_io_owner=\"$owner\", namespace=~\"$Namespace\"}) > 0))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -326,8 +326,8 @@
     {
       "id": 8,
       "type": "stat",
-      "title": "Customer endpoints (blackbox probes)",
-      "description": "URLs probed by blackbox-exporter-$owner. Any Down = Customer Outage.",
+      "title": "Endpoints (blackbox probes)",
+      "description": "URLs probed by blackbox-exporter-$owner. Down on a customer probe = Customer Outage, on an internal probe = Internal Outage. Probes without a criticality label count as customer.",
       "datasource": {
         "type": "prometheus",
         "uid": "${Site}"
@@ -345,8 +345,8 @@
             "uid": "${Site}"
           },
           "editorMode": "code",
-          "expr": "label_replace(probe_success{job=~\"blackbox-exporter-$owner(-.*)?\"}, \"url\", \"$1\", \"instance\", \"https?://([^?]+).*\")",
-          "legendFormat": "{{url}}",
+          "expr": "label_replace(label_replace(probe_success{job=~\"blackbox-exporter-$owner(-.*)?\"}, \"url\", \"$1\", \"instance\", \"https?://([^?]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\")",
+          "legendFormat": "{{url}} ({{criticality}})",
           "refId": "A",
           "instant": true,
           "range": false
@@ -433,7 +433,7 @@
             "uid": "${Site}"
           },
           "editorMode": "code",
-          "expr": "max by (team, instance, job) (label_replace((probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"))",
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
           "refId": "A",
           "instant": true,
           "range": false,
@@ -446,7 +446,7 @@
             "uid": "${Site}"
           },
           "editorMode": "code",
-          "expr": "max by (team, instance, job) (label_replace((probe_http_status_code{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"))",
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((probe_http_status_code{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
           "refId": "B",
           "instant": true,
           "range": false,
@@ -459,7 +459,7 @@
             "uid": "${Site}"
           },
           "editorMode": "code",
-          "expr": "max by (team, instance, job) (label_replace((probe_duration_seconds{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"))",
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((probe_duration_seconds{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
           "refId": "C",
           "instant": true,
           "range": false,
@@ -472,7 +472,7 @@
             "uid": "${Site}"
           },
           "editorMode": "code",
-          "expr": "max by (team, instance, job) (label_replace(((1 - avg_over_time(probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"}[$__range])) * 100) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"))",
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace(((1 - avg_over_time(probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"}[$__range])) * 100) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
           "refId": "D",
           "instant": true,
           "range": false,
@@ -485,7 +485,7 @@
             "uid": "${Site}"
           },
           "editorMode": "code",
-          "expr": "max by (team, instance, job) (label_replace((max_over_time(timestamp(probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 1)[$__range:$__interval]) * 1000) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"))",
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((max_over_time(timestamp(probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 1)[$__range:$__interval]) * 1000) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
           "refId": "E",
           "instant": true,
           "range": false,
@@ -498,7 +498,7 @@
             "uid": "${Site}"
           },
           "editorMode": "code",
-          "expr": "max by (team, instance, job) (label_replace((probe_failed_due_to_regex{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"))",
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((probe_failed_due_to_regex{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"}) and on (instance, job) (probe_success{job=~\"blackbox-exporter-$owner(-.*)?\", job!=\"blackbox-exporter-tcp\"} == 0), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
           "refId": "F",
           "instant": true,
           "range": false,
@@ -520,16 +520,18 @@
             },
             "indexByName": {
               "team": 0,
-              "instance": 1,
-              "Value #B": 2,
-              "Value #E": 3,
-              "Value #D": 4,
-              "Value #C": 5,
-              "Value #F": 6,
-              "job": 7
+              "criticality": 1,
+              "instance": 2,
+              "Value #B": 3,
+              "Value #E": 4,
+              "Value #D": 5,
+              "Value #C": 6,
+              "Value #F": 7,
+              "job": 8
             },
             "renameByName": {
               "team": "Team",
+              "criticality": "Criticality",
               "instance": "URL",
               "job": "Probe job",
               "Value #B": "HTTP status",
@@ -722,6 +724,18 @@
               {
                 "id": "custom.width",
                 "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Criticality"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
               }
             ]
           },

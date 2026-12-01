@@ -11,8 +11,10 @@ def failing_probes_panel(pid, grid_pos, job_regex):
     fail = f"(probe_success{{{j}}} == 0)"
 
     def norm(expr):
-        return (f'max by (team, instance, job) (label_replace({expr}, "team", "$1", "job", '
-                f'"blackbox-exporter-([a-z0-9]+).*"))')
+        # probes without a criticality label count as customer
+        return (f'max by (team, criticality, instance, job) (label_replace(label_replace({expr}, '
+                f'"team", "$1", "job", "blackbox-exporter-([a-z0-9]+).*"), '
+                f'"criticality", "customer", "criticality", ""))')
 
     def only_failing(expr):
         return norm(f"({expr}) and on (instance, job) {fail}")
@@ -44,9 +46,10 @@ def failing_probes_panel(pid, grid_pos, job_regex):
             {"id": "merge", "options": {}},
             {"id": "organize", "options": {
                 "excludeByName": {"Time": True, "Value #A": True},
-                "indexByName": {"team": 0, "instance": 1, "Value #B": 2, "Value #E": 3, "Value #D": 4,
-                                "Value #C": 5, "Value #F": 6, "job": 7},
-                "renameByName": {"team": "Team", "instance": "URL", "job": "Probe job",
+                "indexByName": {"team": 0, "criticality": 1, "instance": 2, "Value #B": 3, "Value #E": 4,
+                                "Value #D": 5, "Value #C": 6, "Value #F": 7, "job": 8},
+                "renameByName": {"team": "Team", "criticality": "Criticality", "instance": "URL",
+                                 "job": "Probe job",
                                  "Value #B": "HTTP status", "Value #C": "Probe duration",
                                  "Value #D": "Failed % (time range)", "Value #E": "Last success",
                                  "Value #F": "Body check failed"}}},
@@ -70,6 +73,7 @@ def failing_probes_panel(pid, grid_pos, job_regex):
                     "0": {"text": "no", "index": 0}, "1": {"text": "yes", "color": "red", "index": 1}}}]}]),
                 override("URL", [{"id": "custom.width", "value": 330}]),
                 override("Team", [{"id": "custom.width", "value": 80}]),
+                override("Criticality", [{"id": "custom.width", "value": 95}]),
                 override("HTTP status", [{"id": "custom.width", "value": 200}]),
             ]},
         "options": {"showHeader": True, "cellHeight": "sm",

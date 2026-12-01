@@ -13,15 +13,21 @@ UPSEL = f'up{{{OWN}!=""}}'
 ALL = f"group by ({OWN}) ({UPSEL})"
 
 
-PROBE_BY_OWNER = (f'min by ({OWN}) (label_replace(probe_success{{job=~"blackbox-exporter-.*", job!="blackbox-exporter-tcp"}}, '
-                  f'"{OWN}", "$1", "job", "blackbox-exporter-([a-z0-9]+).*"))')
+# A probe target may carry a `criticality` label (scrape config); probes without it count as customer.
+PROBE_FILTER = {"customer": 'criticality!="internal"', "internal": 'criticality="internal"'}
+
+
+def probe_by_owner(c):
+    return (f'min by ({OWN}) (label_replace(probe_success{{job=~"blackbox-exporter-.*", '
+            f'job!="blackbox-exporter-tcp", {PROBE_FILTER[c]}}}, '
+            f'"{OWN}", "$1", "job", "blackbox-exporter-([a-z0-9]+).*"))')
 
 
 def crit_min(c):
+    # status of a criticality = its services (up) AND the team's probes of that criticality
     up_part = f'min by ({OWN}) (max by ({OWN}, {SVC}) (up{{{OWN}!="", {CRIT}="{c}"}}))'
-    if c == "customer":  # customer = customer-labelled services AND blackbox endpoint probes
-        up_part = (f'min by ({OWN}) (label_replace({up_part}, "src", "up", "", "") or '
-                   f'label_replace({PROBE_BY_OWNER}, "src", "probe", "", ""))')
+    up_part = (f'min by ({OWN}) (label_replace({up_part}, "src", "up", "", "") or '
+               f'label_replace({probe_by_owner(c)}, "src", "probe", "", ""))')
     return f'({up_part} or {ALL})'
 
 
@@ -39,7 +45,7 @@ SVC_UP = (f"(max by ({BY}) ({fill(UPSEL)}) or on ({BY}) "
           f"((0 * group by ({BY}) ({fill('last_over_time(' + UPSEL + '[10m])')})) and on () (count(up) > 0)))")
 UPTIME = f"avg by ({OWN}, {CRIT}) (avg_over_time({SVC_UP}[$__range:$__interval])) * 100"
 
-PROBES = ('min by (team) (label_replace(probe_success{job=~"blackbox-exporter-.*", job!="blackbox-exporter-tcp"}, '
+PROBES = ('min by (team) (label_replace(probe_success{job=~"blackbox-exporter-.*", job!="blackbox-exporter-tcp", criticality!="internal"}, '
           '"team", "$1", "job", "blackbox-exporter-([a-z0-9]+).*"))')
 TCP = 'probe_success{job="blackbox-exporter-tcp"}'
 CERTS = ('min by (host) (label_replace((probe_ssl_earliest_cert_expiry - time()) / 86400, '
@@ -95,7 +101,7 @@ def team_link(label):
 LEGEND = """**Team status** (from `up` + mclabels, click a tile to open the team page)
 🟢 Operational · 🟠 Degraded (replica / unassigned service down) · 🔴 Internal Outage (`internal` service down) · 🔴 Customer Outage (`customer` service down **or** a blackbox endpoint probe fails)
 
-**Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down).
+**Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.
 
 **Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet."""
 

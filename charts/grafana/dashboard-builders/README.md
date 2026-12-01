@@ -19,4 +19,6 @@ Keep the UIDs: the overview links to the team page by UID.
 Everything is driven by mclabels on the `up` metric (`mapcolonies_io_owner`, `_part_of`,
 `_component`, `_criticality`). A service appears automatically once its chart sets
 `prometheus.enabled: true`; without `mclabels.criticality` it is shown as `unassigned`.
-Customer status also fails when a `blackbox-exporter-<team>` probe fails.
+Team status also fails when a `blackbox-exporter-<team>` probe fails: a probe target labelled
+`criticality: "internal"` in the Prometheus scrape config counts as an internal outage, any other
+probe (no label or `customer`) as a customer outage.

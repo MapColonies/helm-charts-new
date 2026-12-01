@@ -38,14 +38,17 @@ def uptime(by, extra=""):
     return f"avg by ({by}) (avg_over_time({svc_up(extra)}[$__range:$__interval])) * 100"
 
 
-# Public endpoint probes of the team (blackbox-exporter-<owner>[-with-headers]).
-PROBE = 'probe_success{job=~"blackbox-exporter-$owner(-.*)?"}'
+# Endpoint probes of the team (blackbox-exporter-<owner>[-with-headers]). A probe target may
+# carry a `criticality` label (scrape config); probes without it count as customer.
+PROBE_JOB = 'job=~"blackbox-exporter-$owner(-.*)?"'
+PROBE = 'probe_success{' + PROBE_JOB + '}'
+PROBE_BY_CRIT = {"customer": 'probe_success{' + PROBE_JOB + ', criticality!="internal"}',
+                 "internal": 'probe_success{' + PROBE_JOB + ', criticality="internal"}'}
 
 
 def crit_min(crit):
-    # customer = customer-labelled services AND the team's blackbox endpoint probes
-    extra = f" or {PROBE}" if crit == "customer" else ""
-    return (f'(min(max by ({SVC}) (up{{{S}, {CRIT}="{crit}"}}){extra}) or vector(1))')
+    # status of a criticality = its services (up) AND the team's probes of that criticality
+    return (f'(min(max by ({SVC}) (up{{{S}, {CRIT}="{crit}"}}) or {PROBE_BY_CRIT[crit]}) or vector(1))')
 
 
 STATUS = (
@@ -117,11 +120,12 @@ panels = [
          desc="Customer-facing and internal uptime % over the dashboard time range."),
     {"id": 4, "type": "text", "title": "Status Legend", "gridPos": {"h": 7, "w": 7, "x": 17, "y": 1},
      "options": {"mode": "markdown", "content": LEGEND}},
-    stat(8, "Customer endpoints (blackbox probes)", {"h": 5, "w": 24, "x": 0, "y": 8},
-         [target('label_replace(' + PROBE + ', "url", "$1", "instance", "https?://([^?]+).*")', "{{url}}")],
+    stat(8, "Endpoints (blackbox probes)", {"h": 5, "w": 24, "x": 0, "y": 8},
+         [target('label_replace(label_replace(' + PROBE + ', "url", "$1", "instance", "https?://([^?]+).*"), '
+                 '"criticality", "customer", "criticality", "")', "{{url}} ({{criticality}})")],
          mappings=[{"type": "value", "options": {"1": {"text": "Up", "color": "green", "index": 0},
                                                  "0": {"text": "Down", "color": "red", "index": 1}}}],
-         desc="URLs probed by blackbox-exporter-$owner. Any Down = Customer Outage."),
+         desc="URLs probed by blackbox-exporter-$owner. Down on a customer probe = Customer Outage, on an internal probe = Internal Outage. Probes without a criticality label count as customer."),
     failing_probes_panel(9, {"h": 6, "w": 24, "x": 0, "y": 13}, "blackbox-exporter-$owner(-.*)?"),
     {"id": 5, "type": "row", "title": "$part_of", "repeat": "part_of", "collapsed": False,
      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 19}, "panels": []},
