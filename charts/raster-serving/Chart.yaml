@@ -12,14 +12,14 @@ dependencies:
     repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
 
   - name: pycsw
-    version: 6.7.2
+    version: 7.0.5
     condition: pycsw.enabled
-    repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
+    repository: oci://acrarolibotnonprod.azurecr.io/helm/common
 
   - name: pycsw
-    version: 6.7.2
+    version: 7.0.5
     condition: pycsw-private.enabled
-    repository: oci://acrarolibotnonprod.azurecr.io/helm/raster
+    repository: oci://acrarolibotnonprod.azurecr.io/helm/common
     alias: pycsw-private
 
   - name: pp-geoserver
