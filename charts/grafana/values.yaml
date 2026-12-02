@@ -18,6 +18,27 @@ grafana:
   deploymentStrategy:
     type: Recreate
 
+  # High availability (README, "High availability"). Set the number of pods here; with more than
+  # one, grafana.ini below makes their Alertmanagers a cluster (gossip on port 9094 through the
+  # headless Service), so one alert gives one notification. Needs a shared database (Postgres),
+  # not the default SQLite. 1 turns clustering off. Upgrades still stop all pods (Recreate).
+  replicas: 2
+  headlessService: true
+  # One pod at a time on node drains. With 1 replica this still lets the drain evict it.
+  podDisruptionBudget:
+    maxUnavailable: 1
+  # Best effort: put the pods on different nodes (evaluated as a template upstream).
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: '{{ include "grafana.name" . }}'
+                app.kubernetes.io/instance: '{{ .Release.Name }}'
+
   rbac:
     create: false
   serviceAccount:
@@ -143,6 +164,16 @@ grafana:
       allow_loading_unsigned_plugins: mapcolonies-maplibre-panel
     unified_alerting:
       enabled: true
+      # Alertmanager cluster (see replicas above). The upstream chart runs these strings through
+      # tpl and sets POD_IP; Grafana expands ${POD_IP}. Empty ha_peers (1 replica) = no cluster.
+      ha_peers: '{{ if gt (int .Values.replicas) 1 }}{{ include "grafana.fullname" . }}-headless.{{ include "grafana.namespace" . }}.svc:9094{{ end }}'
+      ha_listen_address: "${POD_IP}:9094"
+      ha_advertise_address: "${POD_IP}:9094"
+      # Stop retrying a gone peer after 2m (default 6h): a restarted pod comes back with a new IP.
+      ha_reconnect_timeout: 2m
+      # Tags every gossip message with the release, so two Grafanas on one cluster (dev and prod,
+      # both on 9094) never join each other's cluster, e.g. through a reused pod IP.
+      ha_label: '{{ include "grafana.namespace" . }}-{{ include "grafana.fullname" . }}'
     metrics:
       enabled: "true"
     paths:
