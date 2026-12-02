@@ -67,6 +67,8 @@ Grafana runs `grafana.replicas` pods (default 2). Set it per environment; 1 turn
   (0 sends first).
 - **Port 9094** is only used between Grafana's own pods; the headless Service has no cluster IP.
   A NetworkPolicy in Grafana's namespace must allow it.
+- **One cluster per release:** `ha_label` (`<namespace>-<fullname>`) tags every gossip message, so
+  two Grafanas on the same Kubernetes cluster never join each other, even if a pod IP is reused.
 
 ## Alerting provisioning guard
 

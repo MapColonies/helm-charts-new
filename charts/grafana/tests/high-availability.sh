@@ -19,6 +19,7 @@ grep -qx 'ha_peers = infra-grafana-headless.infra-ns.svc:9094' <<<"$a" || fail "
 grep -qx 'ha_listen_address = ${POD_IP}:9094' <<<"$a" || fail "ha_listen_address must be \${POD_IP}:9094"
 grep -qx 'ha_advertise_address = ${POD_IP}:9094' <<<"$a" || fail "ha_advertise_address must be \${POD_IP}:9094"
 grep -qx 'ha_reconnect_timeout = 2m' <<<"$a" || fail "ha_reconnect_timeout must be 2m"
+grep -qx 'ha_label = infra-ns-infra-grafana' <<<"$a" || fail "ha_label must be <namespace>-<fullname>: $a"
 [ "$(yq 'select(.kind == "Service" and .metadata.name == "infra-grafana-headless") | .spec.ports[0].port' <<<"$out")" = 9094 ] ||
   fail "headless Service with port 9094 missing"
 [ "$(yq 'select(.kind == "PodDisruptionBudget") | .spec.maxUnavailable' <<<"$out")" = 1 ] || fail "PDB must allow 1 unavailable"

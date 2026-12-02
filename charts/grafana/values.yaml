@@ -171,6 +171,9 @@ grafana:
       ha_advertise_address: "${POD_IP}:9094"
       # Stop retrying a gone peer after 2m (default 6h): a restarted pod comes back with a new IP.
       ha_reconnect_timeout: 2m
+      # Tags every gossip message with the release, so two Grafanas on one cluster (dev and prod,
+      # both on 9094) never join each other's cluster, e.g. through a reused pod IP.
+      ha_label: '{{ include "grafana.namespace" . }}-{{ include "grafana.fullname" . }}'
     metrics:
       enabled: "true"
     paths:
