@@ -1,5 +1,5 @@
 """The MapColonies overview status page (design doc: teams row, infra row, alerts row)."""
-from common import COMP, CRIT, DS, OVERVIEW_UID, OWN, PART, SVC, TEAMS_LINK, dashboard, fill
+from common import COMP, CRIT, DS, OVERVIEW_UID, OWN, PART, SVC, TEAMS_LINK, dashboard, valid
 from failing_probes import failing_probes_panel
 
 # Team dashboards have the uid status-<owner>; a tile links there (a team without one gets a 404).
@@ -8,6 +8,7 @@ UPSEL = f'up{{{OWN}!=""}}'
 
 # ---- team status (same 4-state logic as the team template, grouped by owner) ----
 ALL = f"group by ({OWN}) ({UPSEL})"
+BY = f"{OWN}, {CRIT}, {PART}, {COMP}, {SVC}"
 
 
 # A probe target may carry a `criticality` label (scrape config); probes without it count as customer.
@@ -22,19 +23,20 @@ def probe_by_owner(c):
 
 def crit_min(c):
     # status of a criticality = its services (up) AND the team's probes of that criticality
-    up_part = f'min by ({OWN}) (max by ({OWN}, {SVC}) (up{{{OWN}!="", {CRIT}="{c}"}}))'
+    ups = f'up{{{OWN}!="", {CRIT}="{c}"}}'
+    up_part = f'min by ({OWN}) (max by ({BY}) ({valid(ups, ups, BY)}))'
     up_part = (f'min by ({OWN}) (label_replace({up_part}, "src", "up", "", "") or '
                f'label_replace({probe_by_owner(c)}, "src", "probe", "", ""))')
     return f'({up_part} or {ALL})'
 
 
 STATUS = (f"{crit_min('customer')} * (0.25 + 0.25 * {crit_min('internal')} * "
-          f"(1 + 2 * min by ({OWN}) ({UPSEL})))")
+          f"(1 + 2 * (min by ({OWN}) ({valid(UPSEL, UPSEL, BY)}) or {ALL})))")
 
 
-BY = f"{OWN}, {CRIT}, {PART}, {COMP}, {SVC}"
-SVC_UP = (f"(max by ({BY}) ({fill(UPSEL)}) or on ({BY}) "
-          f"((0 * group by ({BY}) ({fill('last_over_time(' + UPSEL + '[10m])')})) and on () (count(up) > 0)))")
+SVC_UP = (f"(max by ({BY}) ({valid(UPSEL, UPSEL, BY)}) or on ({BY}) "
+          f"((0 * group by ({BY}) ({valid('last_over_time(' + UPSEL + '[10m])', UPSEL, BY)}))"
+          f" and on () (count(up) > 0)))")
 UPTIME = f"avg by ({OWN}, {CRIT}) (avg_over_time({SVC_UP}[$__range:$__interval])) * 100"
 
 PROBES = ('min by (team) (label_replace(probe_success{job=~"blackbox-exporter-.*", job!="blackbox-exporter-tcp", criticality!="internal"}, '
@@ -95,7 +97,9 @@ LEGEND = """**Team status** (from `up` + mclabels, click a tile to open the team
 
 **Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.
 
-**Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet."""
+**Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet.
+
+A service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down."""
 
 panels = [
     row(1, "Teams", 0),

@@ -1,7 +1,7 @@
 """One status dashboard per team (mclabels owner)."""
-from common import (CRIT, COMP, DS, OVERVIEW_LINK, PART, STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC,
-                    TEAM_TAG, TEAMS_LINK, UPDOWN_MAPPINGS, UPTIME_THRESHOLDS, dashboard, fill, row,
-                    stat, target, team_name, team_uid)
+from common import (CRIT, COMP, DS, EVER_UP_WINDOW, OVERVIEW_LINK, PART, STATUS_MAPPINGS,
+                    STATUS_THRESHOLDS, SVC, TEAM_TAG, TEAMS_LINK, UPDOWN_MAPPINGS, UPTIME_THRESHOLDS,
+                    dashboard, row, stat, target, team_name, team_uid, valid)
 from failing_probes import failing_probes_panel
 
 LEGEND = """#### Status
@@ -17,7 +17,9 @@ LEGEND = """#### Status
 #### Uptime %
 Per service (any replica up = up), averaged over the selected time range, split by `criticality`.
 **unassigned** = services whose chart does not set `mclabels.criticality` yet.
-Only services with `prometheus.enabled: true` appear. Probes without a `criticality` label count as customer."""
+Only services with `prometheus.enabled: true` appear, and only if one of their replicas was scraped
+successfully in the last """ + EVER_UP_WINDOW + """ (a scrape target that never worked is not counted as down).
+Probes without a `criticality` label count as customer."""
 
 
 def team_dashboard(team):
@@ -31,13 +33,15 @@ def team_dashboard(team):
     def sel(extra=""):
         return "up{" + scope + (", " + extra if extra else "") + "}"
 
+    by = f"{CRIT}, {PART}, {COMP}, {SVC}"
+
     def svc_up(extra=""):
         """Per-service up (1 if any replica is up). A service that disappeared within the last 10m
         (pod deleted / not ready / crashloop) counts as 0 instead of vanishing. The fallback only
-        applies while Prometheus has data (count(up) > 0), so a monitoring outage is a gap."""
-        by = f"{CRIT}, {PART}, {COMP}, {SVC}"
-        return (f"(max by ({by}) ({fill(sel(extra))}) or on ({by}) "
-                f"((0 * group by ({by}) ({fill('last_over_time(' + sel(extra) + '[10m])')}))"
+        applies while Prometheus has data (count(up) > 0), so a monitoring outage is a gap.
+        Services never up in the last EVER_UP_WINDOW are left out (see common.ever_up)."""
+        return (f"(max by ({by}) ({valid(sel(extra), sel(extra), by)}) or on ({by}) "
+                f"((0 * group by ({by}) ({valid('last_over_time(' + sel(extra) + '[10m])', sel(extra), by)}))"
                 f" and on () (count(up) > 0)))")
 
     def uptime(by, extra=""):
@@ -46,10 +50,11 @@ def team_dashboard(team):
 
     def crit_min(crit):
         # a criticality is down when one of its services (up) or one of its probes is down
-        return f'(min(max by ({SVC}) (up{{{scope}, {CRIT}="{crit}"}}) or {probe_by_crit[crit]}) or vector(1))'
+        ups = f'up{{{scope}, {CRIT}="{crit}"}}'
+        return f'(min(max by ({by}) ({valid(ups, ups, by)}) or {probe_by_crit[crit]}) or vector(1))'
 
     status = (f"(vector(scalar{crit_min('customer')} * (0.25 + 0.25 * scalar{crit_min('internal')}"
-              f" * (1 + 2 * scalar(min({sel()}) or vector(1)))))"
+              f" * (1 + 2 * scalar(min({valid(sel(), sel(), by)}) or vector(1)))))"
               f" and on () (count({sel()}) > 0))")
 
     endpoints = stat(
@@ -88,7 +93,8 @@ def team_dashboard(team):
             "id": 7, "type": "status-history", "title": "Services", "datasource": DS,
             "gridPos": {"h": 8, "w": 16, "x": 8, "y": 20}, "interval": "1m", "maxDataPoints": 120,
             "targets": [target(f"avg by ({SVC}) ("
-                               + fill("avg_over_time(" + sel(f'{PART}=~"$part_of"') + "[$__interval])")
+                               + valid("avg_over_time(" + sel(f'{PART}=~"$part_of"') + "[$__interval])",
+                                       sel(f'{PART}=~"$part_of"'), by)
                                + ")", "{{" + SVC + "}}", instant=False)],
             "fieldConfig": {"defaults": {
                 "unit": "percentunit", "min": 0, "max": 1, "color": {"mode": "thresholds"},

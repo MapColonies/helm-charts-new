@@ -36,6 +36,13 @@ the cluster down) is not counted as downtime.
 A service appears on its team's dashboard as soon as its chart sets the mclabels and
 `prometheus.enabled: true`; without `mclabels.criticality` it is shown as `unassigned`.
 
+**Never-working scrape targets are ignored**: a service counts (in status, uptime and the service
+history) only if one of its replicas was scraped successfully at least once in the 7 days before the
+end of the time range (`EVER_UP_WINDOW` in `dashboard-builders/common.py`). A pod annotated for
+scraping without a metrics endpoint therefore doesn't show as a down service, while a service that
+crashes keeps counting because it was up before. A service that has been down for more than 7 days,
+or a new one that never came up, is not shown until it is scraped successfully.
+
 ## Changing the dashboards
 
 The JSON is generated; edit the builders, then write the JSON again:

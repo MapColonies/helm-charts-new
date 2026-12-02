@@ -34,6 +34,22 @@ def fill(inner):
             f'"{CRIT}", "unassigned", "{CRIT}", "")')
 
 
+# A service counts only if one of its replicas was up at least once in the 7 days before the end of
+# the time range. Targets that were never scraped successfully (a scrape annotation on a pod without
+# a metrics endpoint) would otherwise show as a down service. @ end() evaluates it once per query.
+EVER_UP_WINDOW = "7d"
+
+
+def ever_up(selector, by):
+    """Services (grouped by `by`) with at least one successful scrape of `selector` in the window."""
+    return (f"(max by ({by}) ({fill(f'max_over_time({selector}[{EVER_UP_WINDOW}] @ end())')}) > 0)")
+
+
+def valid(inner, selector, by):
+    """fill(inner), restricted to the services of `selector` that were up at least once in the window."""
+    return f"({fill(inner)} and on ({by}) {ever_up(selector, by)})"
+
+
 STATUS_MAPPINGS = [{"type": "value", "options": {
     "1": {"text": "Operational", "color": "green", "index": 0},
     "0.5": {"text": "Degraded", "color": "orange", "index": 1},
