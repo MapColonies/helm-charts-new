@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.1.0...grafana-v2.2.0) (2026-12-02)
+
+
+### 🎉 Features
+
+* **grafana:** run 2 replicas with a clustered Alertmanager (MAPCO-10863) ([#264](https://github.com/MapColonies/helm-charts-new/issues/264)) ([db0436a](https://github.com/MapColonies/helm-charts-new/commit/db0436ad77c8b5c0cca317930e691512f5f44a7c))
+
 ## [2.1.0](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.0.1...grafana-v2.1.0) (2026-11-30)
 
 
