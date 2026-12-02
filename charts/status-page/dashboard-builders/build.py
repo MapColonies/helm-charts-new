@@ -2,31 +2,29 @@
 
     python3 build.py
 
-One dashboard per team in TEAMS (status-<team>.json, uid status-<team>) and the overview
-(status-overview.json). Edit the builders, not the JSON; tests/dashboards.sh fails when the
-JSON is not what the builders write.
+Two dashboards: the overview (status-overview.json) and the team dashboard (status-team.json),
+where the team is a variable. Teams and namespaces come from the labels on `up`, so a new team or
+site needs no change here. Edit the builders, not the JSON; tests/dashboards.sh fails when the JSON
+is not what the builders write.
 """
 import json
 import os
+import shutil
 import sys
 
-from common import team_uid
+from common import OVERVIEW_UID, TEAM_UID
 from overview import DASH as OVERVIEW
 from team import team_dashboard
 
-# mclabels owners (labels-and-annotations owner enum). A new team: add it here and rebuild.
-TEAMS = ["3d", "automation", "common", "dem", "infra", "raster", "vector"]
-
 
 def dashboards():
-    out = {"status-overview.json": OVERVIEW}
-    for team in TEAMS:
-        out[f"{team_uid(team)}.json"] = team_dashboard(team)
-    return out
+    return {f"{OVERVIEW_UID}.json": OVERVIEW, f"{TEAM_UID}.json": team_dashboard()}
 
 
 def write(directory):
-    os.makedirs(directory, exist_ok=True)
+    # start clean, so a dashboard that was removed from the builders doesn't stay behind
+    shutil.rmtree(directory, ignore_errors=True)
+    os.makedirs(directory)
     for name, dash in dashboards().items():
         with open(os.path.join(directory, name), "w") as f:
             json.dump(dash, f, indent=2, ensure_ascii=False)

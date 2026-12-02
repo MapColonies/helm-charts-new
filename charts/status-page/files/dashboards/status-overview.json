@@ -17,7 +17,30 @@
   "schemaVersion": 41,
   "graphTooltip": 1,
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "Namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "__DATASOURCE_UID__"
+        },
+        "query": {
+          "query": "label_values(up{mapcolonies_io_owner!=\"\"}, namespace)",
+          "refId": "Namespace-q",
+          "qryType": 1
+        },
+        "definition": "label_values(up{mapcolonies_io_owner!=\"\"}, namespace)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": "__NAMESPACE_CURRENT__",
+        "options": []
+      }
+    ]
   },
   "panels": [
     {
@@ -55,7 +78,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "(min by (mapcolonies_io_owner) (label_replace(min by (mapcolonies_io_owner) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((label_replace(label_replace(label_replace(label_join(up{mapcolonies_io_owner!=\"\", mapcolonies_io_criticality=\"customer\"}, \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\", mapcolonies_io_criticality=\"customer\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0)))), \"src\", \"up\", \"\", \"\") or label_replace(min by (mapcolonies_io_owner) (label_replace(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\", criticality!=\"internal\"}, \"mapcolonies_io_owner\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\")), \"src\", \"probe\", \"\", \"\")) or group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\"})) * (0.25 + 0.25 * (min by (mapcolonies_io_owner) (label_replace(min by (mapcolonies_io_owner) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((label_replace(label_replace(label_replace(label_join(up{mapcolonies_io_owner!=\"\", mapcolonies_io_criticality=\"internal\"}, \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\", mapcolonies_io_criticality=\"internal\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0)))), \"src\", \"up\", \"\", \"\") or label_replace(min by (mapcolonies_io_owner) (label_replace(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\", criticality=\"internal\"}, \"mapcolonies_io_owner\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\")), \"src\", \"probe\", \"\", \"\")) or group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\"})) * (1 + 2 * (min by (mapcolonies_io_owner) ((label_replace(label_replace(label_replace(label_join(up{mapcolonies_io_owner!=\"\"}, \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0))) or group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\"}))))",
+          "expr": "(min by (mapcolonies_io_owner) (label_replace(min by (mapcolonies_io_owner) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((label_replace(label_replace(label_replace(label_join(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\", mapcolonies_io_criticality=\"customer\"}, \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\", mapcolonies_io_criticality=\"customer\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0)))), \"src\", \"up\", \"\", \"\") or label_replace(min by (mapcolonies_io_owner) (label_replace(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\", criticality!=\"internal\"}, \"mapcolonies_io_owner\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\")), \"src\", \"probe\", \"\", \"\")) or group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"})) * (0.25 + 0.25 * (min by (mapcolonies_io_owner) (label_replace(min by (mapcolonies_io_owner) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((label_replace(label_replace(label_replace(label_join(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\", mapcolonies_io_criticality=\"internal\"}, \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\", mapcolonies_io_criticality=\"internal\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0)))), \"src\", \"up\", \"\", \"\") or label_replace(min by (mapcolonies_io_owner) (label_replace(probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\", criticality=\"internal\"}, \"mapcolonies_io_owner\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\")), \"src\", \"probe\", \"\", \"\")) or group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"})) * (1 + 2 * (min by (mapcolonies_io_owner) ((label_replace(label_replace(label_replace(label_join(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"}, \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0))) or group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"}))))",
           "legendFormat": "{{mapcolonies_io_owner}}",
           "refId": "A",
           "instant": true,
@@ -122,7 +145,7 @@
             {
               "title": "Open ${__field.labels.mapcolonies_io_owner} status page",
               "targetBlank": false,
-              "url": "/d/status-${__field.labels.mapcolonies_io_owner}?${__url_time_range}"
+              "url": "/d/status-team?var-team=${__field.labels.mapcolonies_io_owner}&${Namespace:queryparam}&${__url_time_range}"
             }
           ]
         },
@@ -231,7 +254,7 @@
             {
               "title": "Open ${__field.labels.team} status page",
               "targetBlank": false,
-              "url": "/d/status-${__field.labels.team}?${__url_time_range}"
+              "url": "/d/status-team?var-team=${__field.labels.team}&${Namespace:queryparam}&${__url_time_range}"
             }
           ]
         },
@@ -632,7 +655,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "avg by (mapcolonies_io_owner, mapcolonies_io_criticality) (avg_over_time((max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((label_replace(label_replace(label_replace(label_join(up{mapcolonies_io_owner!=\"\"}, \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0))) or on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((0 * group by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((label_replace(label_replace(label_replace(label_join(last_over_time(up{mapcolonies_io_owner!=\"\"}[10m]), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0)))) and on () (count(up) > 0)))[$__range:$__interval])) * 100",
+          "expr": "avg by (mapcolonies_io_owner, mapcolonies_io_criticality) (avg_over_time((max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((label_replace(label_replace(label_replace(label_join(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"}, \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0))) or on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((0 * group by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) ((label_replace(label_replace(label_replace(label_join(last_over_time(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"}[10m]), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\") and on (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (max by (mapcolonies_io_owner, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name) (label_replace(label_replace(label_replace(label_join(max_over_time(up{mapcolonies_io_owner!=\"\", namespace=~\"$Namespace\"}[7d] @ end()), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\")) > 0)))) and on () (count(up) > 0)))[$__range:$__interval])) * 100",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -726,7 +749,7 @@
                 "value": [
                   {
                     "title": "Open team page",
-                    "url": "/d/status-${__value.raw}?${__url_time_range}"
+                    "url": "/d/status-team?var-team=${__value.raw}&${Namespace:queryparam}&${__url_time_range}"
                   }
                 ]
               }
@@ -1172,14 +1195,12 @@
   },
   "links": [
     {
-      "title": "Teams",
-      "type": "dashboards",
-      "tags": [
-        "status-page-team"
-      ],
-      "asDropdown": true,
+      "title": "Team status",
+      "type": "link",
+      "url": "/d/status-team",
+      "icon": "dashboard",
       "keepTime": true,
-      "includeVars": false,
+      "includeVars": true,
       "targetBlank": false
     }
   ]

@@ -1,10 +1,11 @@
 """The MapColonies overview status page (design doc: teams row, infra row, alerts row)."""
-from common import COMP, CRIT, DS, OVERVIEW_UID, OWN, PART, SVC, TEAMS_LINK, dashboard, valid
+from common import (COMP, CRIT, DS, OVERVIEW_UID, OWN, PART, SVC, TEAM_LINK, dashboard, namespace_var,
+                    team_url, valid)
 from failing_probes import failing_probes_panel
 
-# Team dashboards have the uid status-<owner>; a tile links there (a team without one gets a 404).
-TEAM_DASH = "/d/status-"
-UPSEL = f'up{{{OWN}!=""}}'
+# Every team is a mclabels owner; a tile opens the team dashboard with that team selected.
+NS = 'namespace=~"$Namespace"'
+UPSEL = f'up{{{OWN}!="", {NS}}}'
 
 # ---- team status (same 4-state logic as the team template, grouped by owner) ----
 ALL = f"group by ({OWN}) ({UPSEL})"
@@ -23,7 +24,7 @@ def probe_by_owner(c):
 
 def crit_min(c):
     # status of a criticality = its services (up) AND the team's probes of that criticality
-    ups = f'up{{{OWN}!="", {CRIT}="{c}"}}'
+    ups = f'up{{{OWN}!="", {NS}, {CRIT}="{c}"}}'
     up_part = f'min by ({OWN}) (max by ({BY}) ({valid(ups, ups, BY)}))'
     up_part = (f'min by ({OWN}) (label_replace({up_part}, "src", "up", "", "") or '
                f'label_replace({probe_by_owner(c)}, "src", "probe", "", ""))')
@@ -89,7 +90,7 @@ def row(pid, title, y):
 
 def team_link(label):
     return [{"title": "Open ${__field.labels." + label + "} status page", "targetBlank": False,
-             "url": TEAM_DASH + "${__field.labels." + label + "}?${__url_time_range}"}]
+             "url": team_url("${__field.labels." + label + "}")}]
 
 
 LEGEND = """**Team status** (from `up` + mclabels, click a tile to open the team page)
@@ -131,7 +132,7 @@ panels = [
                                     "properties": [{"id": "custom.cellOptions", "value": {"type": "auto"}},
                                                    {"id": "links", "value": [{
                                                        "title": "Open team page",
-                                                       "url": TEAM_DASH + "${__value.raw}?${__url_time_range}"}]}]}]},
+                                                       "url": team_url("${__value.raw}")}]}]}]},
      "options": {"showHeader": True, "cellHeight": "sm"}},
     row(6, "Infrastructure", 26),
     stat(7, "Core infrastructure (TCP)", {"h": 5, "w": 10, "x": 0, "y": 27}, TCP, "{{instance}}",
@@ -177,4 +178,5 @@ panels[-2]["fieldConfig"]["overrides"] = [
 DASH = dashboard(
     OVERVIEW_UID, "MapColonies Status",
     "Central status page: one tile per team (mclabels owner), infrastructure, alerts. MAPCO-5786.",
-    ["status-page", "mclabels"], panels, [], [TEAMS_LINK])
+    ["status-page", "mclabels"], panels,
+    [namespace_var(f'label_values(up{{{OWN}!=""}}, namespace)')], [TEAM_LINK])

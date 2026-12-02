@@ -1,8 +1,13 @@
 # status-page
 
-Provisions the MapColonies status page in Grafana: an overview and one dashboard per team, all
-driven by mclabels (`mapcolonies_io_owner`, `_part_of`, `_component`, `_criticality` on `up`) and
-the `blackbox-exporter-<team>` probes. MAPCO-5786.
+Provisions the MapColonies status page in Grafana: an overview and a team dashboard, all driven by
+mclabels (`mapcolonies_io_owner`, `_part_of`, `_component`, `_criticality` on `up`) and the
+`blackbox-exporter-<team>` probes. MAPCO-5786.
+
+Nothing in the chart names a team, service or namespace. Teams are the `mapcolonies_io_owner` values
+on `up`, namespaces are read from `up` too, and the datasource is a value, so a new team, service or
+site (air-gapped included) needs no chart change. The dashboards use only core Grafana panels and
+relative links.
 
 ## Dashboards
 
@@ -16,13 +21,17 @@ into the `dashboards.folder` folder (default `Status Page`).
 | `dashboards.folder` | `Status Page` | Grafana folder |
 | `dashboards.namespace` | release namespace | Namespace of the ConfigMap (one the sidecar watches) |
 | `dashboards.prometheusDatasourceUid` | `prometheus` | Prometheus datasource UID, required |
+| `dashboards.defaultNamespaces` | `[]` | Namespaces the status and uptime cover by default (the Namespace variable's default). Empty = all, for a site that runs only production. On a cluster that also runs dev, list the production namespaces |
 
 | Dashboard | UID | Shows |
 | --- | --- | --- |
 | MapColonies Status | `status-overview` | One status tile per team (click opens the team dashboard), customer endpoints, failing probes, uptime by team and criticality, core infrastructure (TCP probes, TLS certificates), firing alerts |
-| `<Team>` Status | `status-<team>` | The team's status, customer/internal uptime, endpoint probes, failing probes, and a row per `partOf` with uptime per component and a status history per service |
+| Team Status | `status-team` | The selected team's status, customer/internal uptime, endpoint probes, failing probes, and a row per `partOf` with uptime per component and a status history per service |
 
-Teams: 3d, automation, common, dem, infra, raster, vector (`TEAMS` in `dashboard-builders/build.py`).
+Both dashboards have a **Namespace** variable (default: `dashboards.defaultNamespaces`). The team
+dashboard has a **Team** variable listing every `mapcolonies_io_owner`; a team's page is
+`/d/status-team?var-team=<owner>`. A new owner gets a tile and a team page as soon as its services
+carry the label.
 
 **Status** (4 states): Operational (1), Degraded (0.5: a replica or a service without criticality
 is down), Internal Outage (0.25: an `internal` service or probe is down), Customer Outage (0: a
@@ -51,8 +60,7 @@ The JSON is generated; edit the builders, then write the JSON again:
 python3 charts/status-page/dashboard-builders/build.py
 ```
 
-A new team: add it to `TEAMS` in `build.py`. The overview shows a tile for every owner on its own,
-but the tile links to `status-<team>`, which exists only for teams in `TEAMS`.
+There is no team list to maintain: teams, namespaces and services all come from the labels.
 
 ## Tests
 

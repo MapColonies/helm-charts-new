@@ -1,5 +1,5 @@
-# promtool unit tests; tests/dashboard-queries.sh fills __STATUS__ and __UPTIME__ (status-infra.json)
-# __SERVICES__ (status-infra.json) and __TEAM_STATUS__ (status-overview.json).
+# promtool unit tests; tests/dashboard-queries.sh fills __STATUS__, __UPTIME__ and __SERVICES__
+# (status-team.json with team=infra) and __TEAM_STATUS__ (status-overview.json).
 # Status: 1 Operational, 0.5 Degraded, 0.25 Internal Outage, 0 Customer Outage.
 # A service counts only if it was up at least once in the last 7 days, so a down service starts
 # with one up sample ('1 0x10'); a series that is never up is a scrape target that never worked.
@@ -238,3 +238,25 @@ tests:
         exp_samples:
           - {labels: '{mapcolonies_io_owner="vector"}', value: 1}
           - {labels: '{mapcolonies_io_owner="raster"}', value: 1}
+
+  # Namespace filter (dashboards.defaultNamespaces): a customer service down in a dev namespace is a
+  # Customer Outage with all namespaces, and doesn't count when only the prod namespace is selected
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-dev", app_kubernetes_io_name="config-server", mapcolonies_io_criticality="customer", instance="config-dev-1"}'
+        values: '1 0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0}]
+      - expr: __STATUS_PROD__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __TEAM_STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 0}]
+      - expr: __TEAM_STATUS_PROD__
+        eval_time: 5m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 1}]

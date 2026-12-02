@@ -10,16 +10,17 @@ COMP = "mapcolonies_io_component"
 SVC = "app_kubernetes_io_name"
 
 OVERVIEW_UID = "status-overview"
-TEAM_TAG = "status-page-team"
+TEAM_UID = "status-team"
 
 
-def team_uid(team):
-    return f"status-{team}"
-
-
-def team_name(team):
-    """3d -> 3D, dem -> DEM, infra -> Infra."""
-    return team.upper() if len(team) <= 3 else team.capitalize()
+def namespace_var(query):
+    """Namespace filter. Its default comes from the chart value dashboards.defaultNamespaces (the
+    chart replaces the placeholder): empty = All (a site with only production), or a list of
+    namespaces (a cluster that runs dev and prod side by side)."""
+    return {"name": "Namespace", "label": "Namespace", "type": "query", "datasource": DS,
+            "query": {"query": query, "refId": "Namespace-q", "qryType": 1}, "definition": query,
+            "refresh": 2, "sort": 1, "multi": True, "includeAll": True, "allValue": ".*",
+            "current": "__NAMESPACE_CURRENT__", "options": []}
 
 
 def fill(inner):
@@ -107,8 +108,13 @@ def dashboard(uid, title, description, tags, panels, templating, links):
     }
 
 
-# Dashboard links: back to the overview, and a dropdown of every team dashboard (by tag).
+# Dashboard links between the overview and the team dashboard; time and Namespace carry over.
 OVERVIEW_LINK = {"title": "MapColonies Status", "type": "link", "url": f"/d/{OVERVIEW_UID}",
-                 "icon": "dashboard", "keepTime": True, "targetBlank": False}
-TEAMS_LINK = {"title": "Teams", "type": "dashboards", "tags": [TEAM_TAG], "asDropdown": True,
-              "keepTime": True, "includeVars": False, "targetBlank": False}
+                 "icon": "dashboard", "keepTime": True, "includeVars": True, "targetBlank": False}
+TEAM_LINK = {"title": "Team status", "type": "link", "url": f"/d/{TEAM_UID}",
+             "icon": "dashboard", "keepTime": True, "includeVars": True, "targetBlank": False}
+
+
+def team_url(team_expr):
+    """URL of the team dashboard for a team (a Grafana link expression), keeping time and namespaces."""
+    return f"/d/{TEAM_UID}?var-team={team_expr}&${{Namespace:queryparam}}&${{__url_time_range}}"

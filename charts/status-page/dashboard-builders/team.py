@@ -1,7 +1,9 @@
-"""One status dashboard per team (mclabels owner)."""
-from common import (CRIT, COMP, DS, EVER_UP_WINDOW, OVERVIEW_LINK, PART, STATUS_MAPPINGS,
-                    STATUS_THRESHOLDS, SVC, TEAM_TAG, TEAMS_LINK, UPDOWN_MAPPINGS, UPTIME_THRESHOLDS,
-                    dashboard, row, stat, target, team_name, team_uid, valid)
+"""The team status dashboard: one dashboard for every team, picked with the `team` variable.
+
+The teams are the mclabels owners found on `up`, so a new team appears without a chart change."""
+from common import (CRIT, COMP, DS, EVER_UP_WINDOW, OVERVIEW_LINK, OWN, PART, STATUS_MAPPINGS,
+                    STATUS_THRESHOLDS, SVC, TEAM_UID, UPDOWN_MAPPINGS, UPTIME_THRESHOLDS,
+                    dashboard, namespace_var, row, stat, target, valid)
 from failing_probes import failing_probes_panel
 
 LEGEND = """#### Status
@@ -22,10 +24,13 @@ successfully in the last """ + EVER_UP_WINDOW + """ (a scrape target that never 
 Probes without a `criticality` label count as customer."""
 
 
-def team_dashboard(team):
-    name = team_name(team)
-    scope = f'mapcolonies_io_owner="{team}", namespace=~"$Namespace"'
-    probe_job = f'job=~"blackbox-exporter-{team}(-.*)?"'
+TEAM = "${team}"
+PROBE_JOBS = f"blackbox-exporter-{TEAM}(-.*)?"
+
+
+def team_dashboard():
+    scope = f'{OWN}="{TEAM}", namespace=~"$Namespace"'
+    probe_job = f'job=~"{PROBE_JOBS}"'
     probe = f"probe_success{{{probe_job}}}"
     probe_by_crit = {"customer": f'probe_success{{{probe_job}, criticality!="internal"}}',
                      "internal": f'probe_success{{{probe_job}, criticality="internal"}}'}
@@ -62,7 +67,7 @@ def team_dashboard(team):
         [target(f'label_replace(label_replace({probe}, "url", "$1", "instance", "https?://([^?]+).*"), '
                 '"criticality", "customer", "criticality", "")', "{{url}} ({{criticality}})")],
         mappings=UPDOWN_MAPPINGS,
-        desc=f"URLs probed by blackbox-exporter-{team}. Down on a customer probe = Customer Outage, "
+        desc=f"URLs probed by blackbox-exporter-{TEAM}. Down on a customer probe = Customer Outage, "
              "on an internal probe = Internal Outage. Probes without a criticality label count as customer.")
     endpoints["options"]["text"] = {"titleSize": 11, "valueSize": 26}
 
@@ -86,7 +91,7 @@ def team_dashboard(team):
         {"id": 4, "type": "text", "title": "Status Legend", "gridPos": {"h": 7, "w": 7, "x": 17, "y": 1},
          "options": {"mode": "markdown", "content": LEGEND}},
         endpoints,
-        failing_probes_panel(9, {"h": 6, "w": 24, "x": 0, "y": 13}, f"blackbox-exporter-{team}(-.*)?"),
+        failing_probes_panel(9, {"h": 6, "w": 24, "x": 0, "y": 13}, PROBE_JOBS),
         row(5, "$part_of", 19, repeat="part_of"),
         by_component,
         {
@@ -114,12 +119,18 @@ def team_dashboard(team):
                 "refresh": 2, "sort": 1, "multi": True, "includeAll": True, "allValue": ".*",
                 "current": {"text": ["All"], "value": ["$__all"]}, "options": []}
 
+    team_query = f'label_values(up{{{OWN}!=""}}, {OWN})'
+    team_var = {"name": "team", "label": "Team", "type": "query", "datasource": DS,
+                "query": {"query": team_query, "refId": "team-q", "qryType": 1},
+                "definition": team_query, "refresh": 2, "sort": 1, "multi": False,
+                "includeAll": False, "current": {}, "options": []}
     templating = [
-        qvar("Namespace", f'label_values(up{{mapcolonies_io_owner="{team}"}}, namespace)', "Namespace"),
+        team_var,
+        namespace_var(f'label_values(up{{{OWN}="{TEAM}"}}, namespace)'),
         qvar("part_of", f"label_values({sel()}, {PART})", "Part of"),
     ]
     return dashboard(
-        team_uid(team), f"{name} Status",
-        f"Status of the {name} team's services and endpoints, from mclabels (owner={team}) and "
-        f"blackbox-exporter-{team} probes. MAPCO-5786.",
-        ["status-page", "mclabels", TEAM_TAG], panels, templating, [OVERVIEW_LINK, TEAMS_LINK])
+        TEAM_UID, "Team Status",
+        "Status of one team's services and endpoints (pick the team at the top), from mclabels "
+        "(owner) and the blackbox-exporter-<team> probes. MAPCO-5786.",
+        ["status-page", "mclabels"], panels, templating, [OVERVIEW_LINK])

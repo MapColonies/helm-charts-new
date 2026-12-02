@@ -2,6 +2,15 @@
 {{- $dashboards := .Values.dashboards | default dict }}
 {{- if ternary $dashboards.enabled true (hasKey $dashboards "enabled") }}
 {{- $dsUid := required "dashboards.prometheusDatasourceUid is required" (ternary $dashboards.prometheusDatasourceUid "prometheus" (hasKey $dashboards "prometheusDatasourceUid")) }}
+{{- /* Default of the Namespace variable: All, or the listed namespaces. */}}
+{{- $namespaces := $dashboards.defaultNamespaces | default list }}
+{{- if not (kindIs "slice" $namespaces) }}
+{{- fail "dashboards.defaultNamespaces must be a list" }}
+{{- end }}
+{{- $nsCurrent := dict "text" (list "All") "value" (list "$__all") }}
+{{- if $namespaces }}
+{{- $nsCurrent = dict "text" $namespaces "value" $namespaces }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -13,7 +22,7 @@ metadata:
     mapcolonies.io/grafana-dashboards-folder: {{ $dashboards.folder | default "Status Page" | quote }}
 data:
 {{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
-{{- $json := $.Files.Get $path | replace "__DATASOURCE_UID__" $dsUid }}
+{{- $json := $.Files.Get $path | replace "__DATASOURCE_UID__" $dsUid | replace "\"__NAMESPACE_CURRENT__\"" (toJson $nsCurrent) }}
 {{- if hasKey (fromJson $json) "Error" }}
 {{- fail (printf "%s: invalid JSON" $path) }}
 {{- end }}

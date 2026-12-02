@@ -13,15 +13,16 @@ dashboards_cm() { grep -c '^  name: infra-status-page-dashboards$' <<<"$1" || tr
 dashboard_json() {
   awk -v key="  $1: |-" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on { print substr($0, 5) }'
 }
+# up selectors, with ${var} references inside them kept whole
+up_selectors() { grep -oE 'up\{([^{}]|\$\{[A-Za-z_:]+\})*\}' || true; }
 exprs() { jq -r '[.panels[] | (., .panels[]?) | .targets[]?.expr] + [.templating.list[].definition] | .[]'; }
 
 # 0. the JSON is what the builders write (edit dashboard-builders/, then run build.py)
 python3 -B "$src/dashboard-builders/build.py" "$tmp/built"
 diff -r "$tmp/built" "$src/files/dashboards" >/dev/null \
   || fail "files/dashboards/ is not what dashboard-builders/build.py writes; run python3 dashboard-builders/build.py"
-teams=$(cd "$src/dashboard-builders" && python3 -B -c 'from build import TEAMS; print(" ".join(TEAMS))')
-[ "$(ls "$src"/files/dashboards/*.json | wc -l)" = "$(( $(wc -w <<<"$teams") + 1 ))" ] \
-  || fail "expected the overview and one dashboard per team"
+[ "$(cd "$src/files/dashboards" && ls *.json | tr '\n' ' ')" = "status-overview.json status-team.json " ] \
+  || fail "expected exactly the overview and the team dashboard"
 
 # 1. defaults: one ConfigMap with the sidecar label and folder
 out=$(render)
@@ -57,30 +58,48 @@ for f in "$src"/files/dashboards/*.json; do
     | all(. == ["0", "0.25", "0.5", "1"])' <<<"$json" >/dev/null || fail "$file: status mappings must cover 0, 0.25, 0.5 and 1"
 done
 
-# 3. a team dashboard shows only its team: every up selector filters on its owner (a bare up only
-#    in the count(up) gap check), every probe selector on its blackbox jobs; it links to the overview
-#    and is tagged for the Teams dropdown
-for team in $teams; do
-  file="status-$team.json"; json=$(dashboard_json "$file" <<<"$out")
-  e=$(exprs <<<"$json")
-  ups=$(grep -o 'up{[^}]*}' <<<"$e" || true)
-  [ -n "$ups" ] || fail "$file: no up selector"
-  [ -z "$(grep -v "mapcolonies_io_owner=\"$team\"" <<<"$ups" || true)" ] || fail "$file: an up selector without owner=$team"
-  bare=$(sed 's/count(up)//g' <<<"$e" | grep -oE '(^|[^a-z_])up([^a-z_{]|$)' || true)
-  [ -z "$bare" ] || fail "$file: up without a selector outside count(up)"
-  probes=$(grep -oE 'probe_[a-z_]+\{[^}]*\}|probe_[a-z_]+[^a-z_{]' <<<"$e" || true)
-  [ -z "$(grep -vF "job=~\"blackbox-exporter-$team(-.*)?\"" <<<"$probes" || true)" ] || fail "$file: a probe selector without the $team jobs"
-  [ -z "$(grep -oE 'mapcolonies_io_owner="[^"]*"' <<<"$e" | grep -vF "mapcolonies_io_owner=\"$team\"" || true)" ] || fail "$file: another team's owner"
-  jq -e '[.links[] | select(.url? == "/d/status-overview")] | length == 1' <<<"$json" >/dev/null || fail "$file: no link to the overview"
-  jq -e '.tags | index("status-page-team")' <<<"$json" >/dev/null || fail "$file: missing the status-page-team tag"
-done
+# 3. the team dashboard shows only the selected team: every up selector filters on owner="${team}"
+#    (a bare up only in the count(up) gap check), every probe selector on its blackbox jobs. The team
+#    list comes from the labels (no hardcoded team), and it links to the overview.
+file=status-team.json; json=$(dashboard_json "$file" <<<"$out")
+e=$(exprs <<<"$json")
+ups=$(up_selectors <<<"$e" | grep -vF 'up{mapcolonies_io_owner!=""}' || true)
+[ -n "$ups" ] || fail "$file: no up selector"
+[ -z "$(grep -vF 'mapcolonies_io_owner="${team}"' <<<"$ups" || true)" ] || fail "$file: an up selector without owner=\${team}"
+bare=$(sed 's/count(up)//g' <<<"$e" | grep -oE '(^|[^a-z_])up([^a-z_{]|$)' || true)
+[ -z "$bare" ] || fail "$file: up without a selector outside count(up)"
+probes=$(grep -oE 'probe_[a-z_]+\{([^{}]|\$\{[A-Za-z_:]+\})*\}|probe_[a-z_]+[^a-z_{]' <<<"$e" || true)
+[ -z "$(grep -vF 'job=~"blackbox-exporter-${team}(-.*)?"' <<<"$probes" || true)" ] || fail "$file: a probe selector without the team's jobs"
+[ -z "$(grep -oE 'mapcolonies_io_owner="[^"]*"' <<<"$e" | grep -vF 'mapcolonies_io_owner="${team}"' || true)" ] || fail "$file: a hardcoded team"
+jq -e '.templating.list[] | select(.name == "team") | .type == "query" and .multi == false
+  and .definition == "label_values(up{mapcolonies_io_owner!=\"\"}, mapcolonies_io_owner)"' <<<"$json" >/dev/null \
+  || fail "$file: the team variable must list the mclabels owners"
+jq -e '[.links[] | select(.url? == "/d/status-overview")] | length == 1' <<<"$json" >/dev/null || fail "$file: no link to the overview"
 
-# 4. the overview links each team tile and row to status-<team>; every team has that dashboard
+# 4. the overview: every up selector filters on the Namespace variable; team tiles, endpoints and the
+#    uptime table open the team dashboard with the team, namespaces and time range
 json=$(dashboard_json status-overview.json <<<"$out")
-jq -e '[.. | objects | .url? | strings | select(startswith("/d/status-$"))] | length >= 3' <<<"$json" >/dev/null \
-  || fail "overview: team tiles, endpoints and the uptime table must link to /d/status-<team>"
-jq -e '[.. | objects | .url? | strings | select(startswith("/d/") and (startswith("/d/status-$") | not))] | length == 0' <<<"$json" >/dev/null \
+e=$(exprs <<<"$json")
+[ -z "$(up_selectors <<<"$e" | grep -vF 'namespace=~"$Namespace"' | grep -vF 'up{mapcolonies_io_owner!=""}' || true)" ] \
+  || fail "overview: an up selector without the Namespace filter"
+jq -e '[.. | objects | .url? | strings | select(startswith("/d/status-team?var-team=$")
+  and contains("${Namespace:queryparam}") and contains("${__url_time_range}"))] | length >= 3' <<<"$json" >/dev/null \
+  || fail "overview: team tiles, endpoints and the uptime table must link to the team dashboard"
+jq -e '[.. | objects | .url? | strings | select(startswith("/d/") and (startswith("/d/status-team") | not))] | length == 0' <<<"$json" >/dev/null \
   || fail "overview: unexpected dashboard link"
+
+# 4b. the Namespace variable defaults to All; dashboards.defaultNamespaces sets the default on both
+#     dashboards; a value that isn't a list fails
+ns_current() { dashboard_json "$1" <<<"$2" | jq -c '.templating.list[] | select(.name == "Namespace") | .current'; }
+for f in status-overview.json status-team.json; do
+  [ "$(ns_current $f "$out")" = '{"text":["All"],"value":["$__all"]}' ] || fail "$f: Namespace must default to All"
+done
+out_ns=$(render --set 'dashboards.defaultNamespaces={prod,infra-services}')
+for f in status-overview.json status-team.json; do
+  [ "$(ns_current $f "$out_ns")" = '{"text":["prod","infra-services"],"value":["prod","infra-services"]}' ] \
+    || fail "$f: dashboards.defaultNamespaces must set the Namespace default"
+done
+if render --set dashboards.defaultNamespaces=prod >/dev/null 2>&1; then fail "a dashboards.defaultNamespaces string must fail"; fi
 
 # 5. a missing dashboards map uses the defaults (no nil pointer)
 out=$(render --set dashboards=null) || fail "dashboards=null must render"
@@ -94,28 +113,28 @@ out=$(render --set dashboards.enabled=false)
 out=$(render --set dashboards.folder=Monitoring/Status --set dashboards.namespace=monitoring --set dashboards.prometheusDatasourceUid=prom-x)
 [ "$(folder "$out")" = "Monitoring/Status" ] || fail "dashboards.folder must set the folder"
 grep -q '^  namespace: monitoring$' <<<"$out" || fail "dashboards.namespace must set the namespace"
-[ "$(dashboard_json status-infra.json <<<"$out" | jq -c '[.. | objects | select(.type? == "prometheus") | .uid] | unique')" = '["prom-x"]' ] \
+[ "$(dashboard_json status-team.json <<<"$out" | jq -c '[.. | objects | select(.type? == "prometheus") | .uid] | unique')" = '["prom-x"]' ] \
   || fail "dashboards.prometheusDatasourceUid must be pinned everywhere"
 if render --set dashboards.prometheusDatasourceUid= >/dev/null 2>&1; then fail "an empty dashboards.prometheusDatasourceUid must fail"; fi
 
-# 8. the scope check catches another team's selector
-copy="$tmp/status-page/files/dashboards/status-infra.json"
-jq '(.panels[] | select(.title == "Status") | .targets[0].expr) |= sub("mapcolonies_io_owner=\"infra\""; "mapcolonies_io_owner=\"raster\"")' \
-  "$src/files/dashboards/status-infra.json" > "$copy"
+# 8. the scope check catches a hardcoded team
+copy="$tmp/status-page/files/dashboards/status-team.json"
+jq '(.panels[] | select(.title == "Status") | .targets[0].expr) |= sub("mapcolonies_io_owner=\"\\$\\{team\\}\""; "mapcolonies_io_owner=\"raster\"")' \
+  "$src/files/dashboards/status-team.json" > "$copy"
 rendered=$(render)
-e=$(dashboard_json status-infra.json <<<"$rendered" | exprs)
-[ -n "$(grep -o 'up{[^}]*}' <<<"$e" | grep -v 'mapcolonies_io_owner="infra"' || true)" ] || fail "the scope check missed another team's selector"
-cp "$src/files/dashboards/status-infra.json" "$copy"
+e=$(dashboard_json status-team.json <<<"$rendered" | exprs)
+[ -n "$(grep -oE 'mapcolonies_io_owner="[^"]*"' <<<"$e" | grep -vF 'mapcolonies_io_owner="${team}"' || true)" ] || fail "the scope check missed a hardcoded team"
+cp "$src/files/dashboards/status-team.json" "$copy"
 
 # 9. both template guards report the affected file
 render_must_fail() {
   if render >/dev/null 2>"$tmp/err"; then fail "render succeeded with $1"; fi
-  grep -Fq "status-infra.json: $1" "$tmp/err" || fail "missing render error: $1"
+  grep -Fq "status-team.json: $1" "$tmp/err" || fail "missing render error: $1"
 }
 printf '{"title":' > "$copy"
 render_must_fail "invalid JSON"
-jq '.title = "__FOO__"' "$src/files/dashboards/status-infra.json" > "$copy"
+jq '.title = "__FOO__"' "$src/files/dashboards/status-team.json" > "$copy"
 render_must_fail "placeholder __FOO__ left after rendering"
-cp "$src/files/dashboards/status-infra.json" "$copy"
+cp "$src/files/dashboards/status-team.json" "$copy"
 
 echo "OK"
