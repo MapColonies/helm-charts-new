@@ -1,0 +1,262 @@
+# promtool unit tests; tests/dashboard-queries.sh fills __STATUS__, __UPTIME__ and __SERVICES__
+# (status-team.json with team=infra) and __TEAM_STATUS__ (status-overview.json).
+# Status: 1 Operational, 0.5 Degraded, 0.25 Internal Outage, 0 Customer Outage.
+# A service counts only if it was up at least once in the last 7 days, so a down service starts
+# with one up sample ('1 0x10'); a series that is never up is a scrape target that never worked.
+rule_files: []
+evaluation_interval: 1m
+
+tests:
+  # All services and replicas up, probes pass; another team's outage doesn't count -> Operational
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="grafana", mapcolonies_io_criticality="internal", instance="grafana-1"}'
+        values: '1x10'
+      - series: 'probe_success{job="blackbox-exporter-infra", instance="https://grafana.example", criticality="internal"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="raster", namespace="prod", app_kubernetes_io_name="mapproxy", mapcolonies_io_criticality="customer", instance="mapproxy-1"}'
+        values: '1 0x10'
+      - series: 'probe_success{job="blackbox-exporter-raster", instance="https://raster.example"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+
+  # One of two replicas down: the service is still up -> Degraded
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-2"}'
+        values: '1 0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.5}]
+
+  # A service without criticality is down -> Degraded, not an outage
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="tempo", instance="tempo-1"}'
+        values: '1 0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.5}]
+
+  # An internal service down -> Internal Outage
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="grafana", mapcolonies_io_criticality="internal", instance="grafana-1"}'
+        values: '1 0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.25}]
+
+  # A failing probe labelled internal -> Internal Outage, even with every service up
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'probe_success{job="blackbox-exporter-infra", instance="https://jenkins.example/login", criticality="internal"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.25}]
+
+  # A customer service down -> Customer Outage
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1 0x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="grafana", mapcolonies_io_criticality="internal", instance="grafana-1"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0}]
+
+  # A failing probe without a criticality label counts as customer -> Customer Outage
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'probe_success{job="blackbox-exporter-infra-with-headers", instance="https://auth.example/opa/int/health"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0}]
+
+  # No series of the team -> no status (not Operational)
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="raster", namespace="prod", app_kubernetes_io_name="mapproxy", mapcolonies_io_criticality="customer", instance="mapproxy-1"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: []
+
+  # Uptime per criticality over 1h: a service is up while any replica is up (customer 100%);
+  # an internal service down for the second half -> 50%
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x60'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-2"}'
+        values: '0x60'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="grafana", mapcolonies_io_criticality="internal", instance="grafana-1"}'
+        values: '1x30 0x30'
+    promql_expr_test:
+      - expr: __UPTIME__
+        eval_time: 60m
+        exp_samples:
+          - {labels: '{mapcolonies_io_criticality="customer"}', value: 100}
+          - {labels: '{mapcolonies_io_criticality="internal"}', value: 50}
+
+  # A monitoring outage (no up series at all for the second half) is a gap, not downtime -> 100%
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x30 _x30'
+    promql_expr_test:
+      - expr: __UPTIME__
+        eval_time: 60m
+        exp_samples:
+          - {labels: '{mapcolonies_io_criticality="customer"}', value: 100}
+
+  # Overview: one tile per owner with the same 4-state logic; probe jobs map to their team
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="raster", namespace="prod", app_kubernetes_io_name="mapproxy", mapcolonies_io_criticality="customer", instance="mapproxy-1"}'
+        values: '1 0x10'
+      - series: 'up{mapcolonies_io_owner="dem", namespace="prod", app_kubernetes_io_name="dem-api", mapcolonies_io_criticality="customer", instance="dem-1"}'
+        values: '1x10'
+      - series: 'probe_success{job="blackbox-exporter-dem-with-headers", instance="https://dem.example/internal", criticality="internal"}'
+        values: '0x10'
+      - series: 'up{mapcolonies_io_owner="vector", namespace="prod", app_kubernetes_io_name="osm", instance="osm-1"}'
+        values: '1 0x10'
+      - series: 'up{mapcolonies_io_owner="vector", namespace="prod", app_kubernetes_io_name="api", mapcolonies_io_criticality="customer", instance="api-1"}'
+        values: '1x10'
+      - series: 'probe_success{job="blackbox-exporter-tcp", instance="s3.example:9000"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __TEAM_STATUS__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{mapcolonies_io_owner="infra"}', value: 1}
+          - {labels: '{mapcolonies_io_owner="raster"}', value: 0}
+          - {labels: '{mapcolonies_io_owner="dem"}', value: 0.25}
+          - {labels: '{mapcolonies_io_owner="vector"}', value: 0.5}
+
+  # Service names: app.kubernetes.io/name, else the pod's app label, else "unnamed"; a pod with both
+  # keeps app.kubernetes.io/name
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="authentication", app_kubernetes_io_name="opa", app="opa-server", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="storage", app="node-exporter", mapcolonies_io_criticality="internal", instance="ne-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="storage", mapcolonies_io_criticality="internal", instance="x-1"}'
+        values: '1 0x10'
+    promql_expr_test:
+      - expr: __SERVICES__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{app_kubernetes_io_name="opa"}', value: 1}
+          - {labels: '{app_kubernetes_io_name="node-exporter"}', value: 1}
+          - {labels: '{app_kubernetes_io_name="unnamed"}', value: 0}
+
+  # Scrape targets that never worked (never up in the window) are ignored: not down, not degraded
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="viewer", mapcolonies_io_criticality="customer", instance="viewer-1"}'
+        values: '0x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="nginx", instance="nginx-1"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __SERVICES__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{app_kubernetes_io_name="opa"}', value: 1}
+
+  # A never-working replica of a service that works elsewhere still counts (same service) -> Degraded
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-test"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.5}]
+
+  # Uptime leaves out a service that was never up
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x60'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="viewer", mapcolonies_io_criticality="internal", instance="viewer-1"}'
+        values: '0x60'
+    promql_expr_test:
+      - expr: __UPTIME__
+        eval_time: 60m
+        exp_samples:
+          - {labels: '{mapcolonies_io_criticality="customer"}', value: 100}
+
+  # Overview: a never-working target doesn't change its team's tile; a team with only such targets
+  # is still listed, as Operational
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="vector", namespace="vector-dev", app_kubernetes_io_name="api", mapcolonies_io_criticality="customer", instance="api-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="vector", namespace="vector-dev", app_kubernetes_io_name="shigola", mapcolonies_io_criticality="customer", instance="shigola-1"}'
+        values: '0x10'
+      - series: 'up{mapcolonies_io_owner="raster", namespace="raster-dev", app_kubernetes_io_name="pp-geoserver", instance="pp-geoserver-1"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __TEAM_STATUS__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{mapcolonies_io_owner="vector"}', value: 1}
+          - {labels: '{mapcolonies_io_owner="raster"}', value: 1}
+
+  # Namespace filter (dashboards.defaultNamespaces): a customer service down in a dev namespace is a
+  # Customer Outage with all namespaces, and doesn't count when only the prod namespace is selected
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-dev", app_kubernetes_io_name="config-server", mapcolonies_io_criticality="customer", instance="config-dev-1"}'
+        values: '1 0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0}]
+      - expr: __STATUS_PROD__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __TEAM_STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 0}]
+      - expr: __TEAM_STATUS_PROD__
+        eval_time: 5m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 1}]
