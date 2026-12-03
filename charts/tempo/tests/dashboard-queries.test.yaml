@@ -1,0 +1,176 @@
+# promtool unit tests; tests/dashboard-queries.sh fills __CPU__, __CPU_LIMIT__, __UNAVAILABLE_DEPLOY__,
+# __UNREADY_STS__, __VERSIONS__, __RESTARTS__, __ROLLOUT_STS__, __SEARCH_QPS_FRONTEND__ and
+# __SEARCH_QPS_QUERIER__ from files/dashboards/*.json (Tempo in namespace tempo-ns).
+# Tempo pods are scraped directly (namespace = the pod's); kube-state-metrics through its Service, so
+# namespace is the exporter's namespace and exported_namespace the object's. kube-state-metrics series
+# have no app label: Loki's workloads in the same namespace use the same container names (distributor,
+# ingester...), so every kube-state-metrics case has a Loki workload that must not count.
+rule_files: []
+evaluation_interval: 1m
+
+tests:
+  # CPU: cores per distributor pod from process_cpu_seconds_total (no cAdvisor), not Loki's distributor
+  # in the same namespace or prod's in another; the limit is the distributor container's
+  - interval: 1m
+    input_series:
+      - series: 'process_cpu_seconds_total{namespace="tempo-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="distributor", instance="infra-tempo-distributor-a"}'
+        values: '0+30x10'
+      - series: 'process_cpu_seconds_total{namespace="tempo-ns", app_kubernetes_io_name="loki", app_kubernetes_io_component="distributor", instance="loki-distributor-a"}'
+        values: '0+60x10'
+      - series: 'process_cpu_seconds_total{namespace="prod-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="distributor", instance="infra-tempo-distributor-b"}'
+        values: '0+60x10'
+      - series: 'kube_pod_container_resource_limits{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-distributor-a", container="distributor", resource="cpu"}'
+        values: '2x10'
+      - series: 'kube_pod_container_resource_limits{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester", resource="cpu"}'
+        values: '4x10'
+      - series: 'kube_pod_container_resource_limits{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-distributor-a", container="distributor", resource="cpu"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __CPU__
+        eval_time: 5m
+        exp_samples: [{labels: '{instance="infra-tempo-distributor-a"}', value: 0.5}]
+      - expr: __CPU_LIMIT__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 2}]
+
+  # Unhealthy pods: 0 when everything is ready (not "no data"); a StatefulSet with 3 replicas and 2 ready
+  # counts 1. The second dev scrape job (no app label, namespace = object's) and another exporter's
+  # namespace don't count twice.
+  - interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_unavailable{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", deployment="infra-tempo-distributor"}'
+        values: '0x10'
+      - series: 'kube_deployment_status_replicas_unavailable{job="kube-state-metrics", namespace="tempo-ns", deployment="infra-tempo-distributor"}'
+        values: '5x10'
+      - series: 'kube_deployment_status_replicas_unavailable{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", deployment="infra-loki-distributor"}'
+        values: '2x10'
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-loki-ingester"}'
+        values: '3x10'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-loki-ingester"}'
+        values: '0x10'
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester"}'
+        values: '3x10'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester"}'
+        values: '2x10'
+      - series: 'kube_statefulset_replicas{namespace="other", exported_namespace="other", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester"}'
+        values: '3x10'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="other", exported_namespace="other", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __UNAVAILABLE_DEPLOY__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0}]
+      - expr: __UNREADY_STS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+
+  # Unhealthy pods with zone-aware ingesters (infra-tempo-ingester-zone-a/b/c): zone-b has 1 of 2
+  # replicas not ready
+  - interval: 1m
+    input_series:
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-a"}'
+        values: '2x10'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-a"}'
+        values: '2x10'
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-b"}'
+        values: '2x10'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-b"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __UNREADY_STS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+
+  # Pods per version: the version comes from the image tag (tempo:2.10.0 has no "-suffix"), also when
+  # the image is pinned by digest too; the gateway's container is nginx; Loki's ingester and gateway
+  # aren't counted
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester", image="registry.local/infra/grafana/tempo:2.10.0"}'
+        values: '1x10'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-1", container="ingester", image="registry.local:5000/infra/grafana/tempo:2.10.0@sha256:abcd"}'
+        values: '1x10'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-ingester-0", container="ingester", image="registry.local/infra/grafana/loki:3.5.0"}'
+        values: '1x10'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-gateway-a", container="nginx", image="registry.local/infra/nginxinc/nginx-unprivileged:1.31-alpine"}'
+        values: '1x10'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-gateway-a", container="nginx", image="registry.local/infra/nginxinc/nginx-unprivileged:1.31-alpine"}'
+        values: '1x10'
+      - series: 'kube_pod_container_info{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-querier-a", container="querier", image="registry.local/infra/grafana/tempo:2.9.0"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __VERSIONS__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{container="ingester", version="2.10.0"}', value: 2}
+          - {labels: '{container="querier", version="2.9.0"}', value: 1}
+          - {labels: '{container="nginx", version="1.31-alpine"}', value: 1}
+
+  # Container Restarts: restarts of Tempo's containers (memcached included with all components), not of
+  # Loki's ingester in the same namespace; containers without restarts are not shown. One restart in the
+  # 2m window is extrapolated by increase() to 1.33 (4 samples 30s apart span 1.5m): shown as 1
+  - interval: 30s
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester"}'
+        values: '5x7 6x2'
+      - series: 'kube_pod_container_status_restarts_total{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-querier-a", container="querier"}'
+        values: '0x10'
+      - series: 'kube_pod_container_status_restarts_total{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-loki-ingester-0", container="ingester"}'
+        values: '5x7 6x2'
+    promql_expr_test:
+      - expr: __RESTARTS__
+        eval_time: 5m
+        exp_samples: [{labels: '{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", pod="infra-tempo-ingester-0", container="ingester"}', value: 1}]
+
+  # Rollout progress: zone-aware ingesters (infra-tempo-ingester-zone-a/b) are one row, 3 of 4 replicas
+  # updated; a StatefulSet scaled to 0 and Loki's ingester in the same namespace aren't shown
+  - interval: 1m
+    input_series:
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-a"}'
+        values: '2x10'
+      - series: 'kube_statefulset_status_replicas_updated{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-a"}'
+        values: '2x10'
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-b"}'
+        values: '2x10'
+      - series: 'kube_statefulset_status_replicas_updated{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-ingester-zone-b"}'
+        values: '1x10'
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-metrics-generator"}'
+        values: '0x10'
+      - series: 'kube_statefulset_status_replicas_updated{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-tempo-metrics-generator"}'
+        values: '0x10'
+      - series: 'kube_statefulset_replicas{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-loki-ingester"}'
+        values: '3x10'
+      - series: 'kube_statefulset_status_replicas_updated{namespace="tempo-ns", exported_namespace="tempo-ns", app_kubernetes_io_name="kube-state-metrics", statefulset="infra-loki-ingester"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __ROLLOUT_STS__
+        eval_time: 5m
+        exp_samples: [{labels: '{tempo_service="infra-tempo-ingester"}', value: 0.75}]
+
+  # Search queries/sec: trace search (api_search) and the v2 tag lookups (api_v2_search_tags,
+  # api_v2_search_tag_tagname_values) count, trace by id (api_traces) doesn't; 1 req/s each
+  - interval: 1m
+    input_series:
+      - series: 'tempo_request_duration_seconds_count{namespace="tempo-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="query-frontend", route="api_search", status_code="200"}'
+        values: '0+60x10'
+      - series: 'tempo_request_duration_seconds_count{namespace="tempo-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="query-frontend", route="api_v2_search_tags", status_code="200"}'
+        values: '0+60x10'
+      - series: 'tempo_request_duration_seconds_count{namespace="tempo-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="query-frontend", route="api_v2_search_tag_tagname_values", status_code="500"}'
+        values: '0+60x10'
+      - series: 'tempo_request_duration_seconds_count{namespace="tempo-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="query-frontend", route="api_traces", status_code="200"}'
+        values: '0+60x10'
+      - series: 'tempo_request_duration_seconds_count{namespace="tempo-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="querier", route="querier_api_search", status_code="200"}'
+        values: '0+60x10'
+      - series: 'tempo_request_duration_seconds_count{namespace="tempo-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="querier", route="querier_api_v2_search_tags", status_code="200"}'
+        values: '0+60x10'
+      - series: 'tempo_request_duration_seconds_count{namespace="tempo-ns", app_kubernetes_io_name="tempo", app_kubernetes_io_component="querier", route="querier_api_traces", status_code="200"}'
+        values: '0+60x10'
+    promql_expr_test:
+      - expr: __SEARCH_QPS_FRONTEND__
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{status_code="200"}', value: 2}
+          - {labels: '{status_code="500"}', value: 1}
+      - expr: __SEARCH_QPS_QUERIER__
+        eval_time: 5m
+        exp_samples: [{labels: '{status_code="200"}', value: 2}]

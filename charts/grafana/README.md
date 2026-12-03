@@ -46,6 +46,30 @@ datasources (`mapcolonies.io/grafana-datasources`).
   8082. The upstream chart sets it only on the init containers. If two sidecars share a port, every
   start logs `OSError: [Errno 98] Address in use` from the one that loses.
 
+## High availability
+
+Grafana runs `grafana.replicas` pods (default 2). Set it per environment; 1 turns clustering off.
+
+- **How it works:** all pods share the database and evaluate every rule. With more than one
+  replica, their built-in Alertmanagers form a cluster (memberlist gossip on port 9094, TCP and
+  UDP), found through the headless Service `<fullname>-headless` (`unified_alerting.ha_peers`). They
+  share silences and the notification log, so one pod sends each notification and the others skip
+  it. If gossip breaks, each pod sends its own copy: duplicates, never a lost notification.
+- **Needs a shared database** (Postgres). With the default SQLite each pod has its own data.
+- **Upgrades still stop every pod** for about a minute: the strategy stays `Recreate`, so two
+  Grafana versions never migrate the database at once. HA covers a pod crash or a node drain.
+- **Scheduling:** a preferred pod anti-affinity puts the pods on different nodes when it can. The
+  PDB (`maxUnavailable: 1`) lets a drain evict one pod at a time; with 1 replica it doesn't block
+  the drain.
+- **Check the cluster:** each pod's `/metrics` (scraped through the `prometheus.io` annotations)
+  has `grafana_alertmanager_cluster_members` (should equal the replicas),
+  `grafana_alertmanager_cluster_health_score` (0 is healthy) and `grafana_alertmanager_peer_position`
+  (0 sends first).
+- **Port 9094** is only used between Grafana's own pods; the headless Service has no cluster IP.
+  A NetworkPolicy in Grafana's namespace must allow it.
+- **One cluster per release:** `ha_label` (`<namespace>-<fullname>`) tags every gossip message, so
+  two Grafanas on the same Kubernetes cluster never join each other, even if a pod IP is reused.
+
 ## Alerting provisioning guard
 
 The alerts sidecar copies every ConfigMap labelled `mapcolonies.io/grafana-alerts` in its namespaces
