@@ -8,6 +8,9 @@ groups:
       # One alert per certificate whose effective expiry is under the threshold. The effective expiry
       # moves a certificate that expires on a Friday or Saturday (Israel time, UTC+3) to the Thursday
       # before, so the alert lands on a working day. The dashboard uses the same expression.
+      # It reads not_after_timestamp, not expires_in_seconds: the exporter updates expires_in_seconds
+      # only when it polls, so time() + expires_in_seconds drifts up to the polling period past the
+      # real expiry and could move the weekday near midnight.
       - uid: "__RULE_UID__"
         title: CertificateExpiresSoon
         condition: C
@@ -25,9 +28,10 @@ groups:
               editorMode: code
               expr: >-
                 (
-                min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_expires_in_seconds{namespace="__NAMESPACE__"})
-                - 86400 * (day_of_week(time() + min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_expires_in_seconds{namespace="__NAMESPACE__"}) + 10800) == bool 5)
-                - 172800 * (day_of_week(time() + min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_expires_in_seconds{namespace="__NAMESPACE__"}) + 10800) == bool 6)
+                min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"})
+                - 86400 * (day_of_week(min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"}) + 10800) == bool 5)
+                - 172800 * (day_of_week(min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"}) + 10800) == bool 6)
+                - time()
                 ) / 86400
               instant: true
               intervalMs: 1000
@@ -44,7 +48,7 @@ groups:
                 type: prometheus
                 uid: "__DATASOURCE_UID__"
               editorMode: code
-              expr: min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_expires_in_seconds{namespace="__NAMESPACE__"}) / 86400
+              expr: (min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"}) - time()) / 86400
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
