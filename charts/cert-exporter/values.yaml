@@ -44,3 +44,22 @@ dashboards:
   namespace: ""
   # UID of the Grafana Prometheus datasource that scrapes cert-exporter
   prometheusDatasourceUid: prometheus
+
+# Grafana alert rules in files/alerts (templates/alerts.yaml), loaded by the Grafana alerts sidecar.
+# CertificateExpiresSoon fires per certificate whose effective expiry is under thresholdDays. A
+# certificate that expires on a Friday or Saturday (Israel time) counts as expiring on the Thursday
+# before, so the alert lands on a working day. The expiration dashboard uses the same logic.
+alerts:
+  enabled: true
+  # Team that owns the rules: their alert_team label (which Slack channel they reach) and the
+  # top-level Grafana folder.
+  team: infra
+  # Folder under the team folder: the rules land in <team>/<component>, e.g. infra/cert-exporter.
+  component: cert-exporter
+  # Alert when the effective expiry is under this many days. Keep it at 30 to match the
+  # dashboard's "Certificates Expiring Within 30 Days" table.
+  thresholdDays: 30
+  forDuration: 15m
+  severity: warning
+  # UID of the Grafana Prometheus datasource that scrapes cert-exporter
+  prometheusDatasourceUid: prometheus

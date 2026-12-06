@@ -1,0 +1,82 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: "cert-exporter-__NAMESPACE__"
+    folder: "__FOLDER__"
+    interval: 1m
+    rules:
+      # One alert per certificate whose effective expiry is under the threshold. The effective expiry
+      # moves a certificate that expires on a Friday or Saturday (Israel time, UTC+3) to the Thursday
+      # before, so the alert lands on a working day. The dashboard uses the same expression.
+      - uid: "__RULE_UID__"
+        title: CertificateExpiresSoon
+        condition: C
+        data:
+          # A: effective days left (Friday -1 day, Saturday -2 days)
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              datasource:
+                type: prometheus
+                uid: "__DATASOURCE_UID__"
+              editorMode: code
+              expr: >-
+                (
+                min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_expires_in_seconds{namespace="__NAMESPACE__"})
+                - 86400 * (day_of_week(time() + min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_expires_in_seconds{namespace="__NAMESPACE__"}) + 10800) == bool 5)
+                - 172800 * (day_of_week(time() + min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_expires_in_seconds{namespace="__NAMESPACE__"}) + 10800) == bool 6)
+                ) / 86400
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          # B: actual days left, for the alert text only
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              datasource:
+                type: prometheus
+                uid: "__DATASOURCE_UID__"
+              editorMode: code
+              expr: min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_expires_in_seconds{namespace="__NAMESPACE__"}) / 86400
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [__THRESHOLD_DAYS__]
+                    type: lt
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: "__FOR__"
+        labels:
+          severity: "__SEVERITY__"
+          alert_team: "__ALERT_TEAM__"
+        annotations:
+          summary: "Certificate {{ $labels.secret_namespace }}/{{ $labels.secret_name }} ({{ $labels.key_name }}) expires soon"
+          description: >-
+            Certificate {{ $labels.cn }} in secret {{ $labels.secret_namespace }}/{{ $labels.secret_name }}
+            ({{ $labels.key_name }}, issuer {{ $labels.issuer }}) expires in {{ printf "%.1f" $values.B.Value }} days.
+            {{ if lt $values.A.Value $values.B.Value }}It expires on a Friday or Saturday, so it counts as expiring on the
+            Thursday before: {{ printf "%.1f" $values.A.Value }} days. {{ end }}Alerts under __THRESHOLD_DAYS__ days.

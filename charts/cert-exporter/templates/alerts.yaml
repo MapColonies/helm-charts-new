@@ -1,0 +1,64 @@
+{{- /*
+Grafana alert rules in files/alerts, loaded by Grafana's alerts sidecar (label mapcolonies.io/grafana-alerts).
+The rule files use Grafana's own {{ }} templates, so they are not run through tpl. Instead the __NAME__
+placeholders are replaced with the values below. The rules select the metrics of the exporter in the
+release namespace: dev Prometheus also scrapes the prod exporter.
+*/}}
+{{- $alerts := .Values.alerts | default dict }}
+{{- if ternary $alerts.enabled true (hasKey $alerts "enabled") }}
+{{- $team := toString ($alerts.team | default "infra") }}
+{{- if not (regexMatch "^[a-z0-9_-]+$" $team) }}
+{{- fail (printf "alerts.team must be a team name like \"infra\" (a-z, 0-9, - and _), got %q" $team) }}
+{{- end }}
+{{- $component := toString ($alerts.component | default "cert-exporter") }}
+{{- if not (regexMatch "^[A-Za-z0-9]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $component) }}
+{{- fail (printf "alerts.component must be a folder name like \"cert-exporter\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $component) }}
+{{- end }}
+{{- /* hasKey, not default: default would turn an explicit 0 into 30 */}}
+{{- $days := toString (ternary $alerts.thresholdDays 30 (hasKey $alerts "thresholdDays")) }}
+{{- if not (regexMatch "^[0-9]+(\\.[0-9]+)?$" $days) }}
+{{- fail (printf "alerts.thresholdDays must be a number of days above 0, got %q" $days) }}
+{{- end }}
+{{- if not (gt (float64 $days) 0.0) }}
+{{- fail (printf "alerts.thresholdDays must be above 0, got %s" $days) }}
+{{- end }}
+{{- $for := toString ($alerts.forDuration | default "15m") }}
+{{- if not (regexMatch "^([0-9]+(s|m|h|d|w))+$" $for) }}
+{{- fail (printf "alerts.forDuration must be a duration like 15m or 1h30m, got %q" $for) }}
+{{- end }}
+{{- $severity := toString ($alerts.severity | default "warning") }}
+{{- if not (has $severity (list "critical" "warning" "info")) }}
+{{- fail (printf "alerts.severity must be critical, warning or info, got %q" $severity) }}
+{{- end }}
+{{- $dsUid := toString ($alerts.prometheusDatasourceUid | default "prometheus") }}
+{{- if not (regexMatch "^[A-Za-z0-9_-]+$" $dsUid) }}
+{{- fail (printf "alerts.prometheusDatasourceUid must be a datasource uid (letters, digits, - and _), got %q" $dsUid) }}
+{{- end }}
+{{- $ns := .Release.Namespace }}
+{{- /* Deterministic per namespace, so exporters in different namespaces don't overwrite each other's rule */}}
+{{- $ruleUid := printf "cert-exp-%s" (sha256sum (printf "%s/certificate-expiry" $ns) | trunc 16) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-alerts
+  namespace: {{ $ns }}
+  labels:
+    mapcolonies.io/grafana-alerts: "true"
+data:
+{{- range $path, $_ := .Files.Glob "files/alerts/*.yaml" }}
+{{- $rules := $.Files.Get $path
+  | replace "__NAMESPACE__" $ns
+  | replace "__FOLDER__" (printf "%s/%s" $team $component)
+  | replace "__RULE_UID__" $ruleUid
+  | replace "__DATASOURCE_UID__" $dsUid
+  | replace "__THRESHOLD_DAYS__" $days
+  | replace "__FOR__" $for
+  | replace "__SEVERITY__" $severity
+  | replace "__ALERT_TEAM__" $team }}
+{{- if regexMatch "__[A-Z][A-Z_]*__" $rules }}
+{{- fail (printf "%s: placeholder %s left after rendering" $path (regexFind "__[A-Z][A-Z_]*__" $rules)) }}
+{{- end }}
+  {{ base $path }}: |
+{{ $rules | indent 4 }}
+{{- end }}
+{{- end }}
