@@ -104,7 +104,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) - 86400 * (day_of_week(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) == bool 5) - 172800 * (day_of_week(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) == bool 6) - time()) / 86400",
+          "expr": "min by (secret_namespace, secret_name, key_name) (((cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} - max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) - time()) / 86400))",
           "legendFormat": "{{secret_namespace}}/{{secret_name}} ({{key_name}})",
           "range": false,
           "refId": "A",
@@ -113,7 +113,7 @@
       ],
       "title": "Days Until Certificate Expiry",
       "type": "stat",
-      "description": "Days until each certificate (secret key) expires, at the end of the selected range. Red under 7 days, orange under 30, yellow under 365. Certificates that expire on a Friday or Saturday (Israel time) count as expiring on the Thursday before, the same way the CertificateExpiresSoon alert counts them, so they turn orange or red in time to handle them on a working day."
+      "description": "Days until each certificate (secret key) expires, at the end of the selected range. Red under 7 days, orange under 30, yellow under 365. Certificates that expire on a Friday or Saturday (Israel time: the day is checked at both UTC+2 and UTC+3, so a certificate is caught in winter and in summer; within an hour of midnight it can be counted as the earlier day) count as expiring on the Thursday before, the same way the CertificateExpiresSoon alert counts them, so they turn orange or red in time to handle them on a working day."
     },
     {
       "datasource": {
@@ -205,7 +205,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "(min by (secret_namespace, secret_name, key_name, issuer) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) - 86400 * (day_of_week(min by (secret_namespace, secret_name, key_name, issuer) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) == bool 5) - 172800 * (day_of_week(min by (secret_namespace, secret_name, key_name, issuer) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) == bool 6) - time()) / 86400 < 30",
+          "expr": "min by (secret_namespace, secret_name, key_name, issuer) (((cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} - max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) - time()) / 86400)) < 30",
           "format": "table",
           "instant": true,
           "range": false,
@@ -252,14 +252,14 @@
         }
       ],
       "type": "table",
-      "description": "Certificates that expire within 30 days, or have already expired (negative days). A Friday or Saturday certificate is also negative from the Thursday before until it really expires: Actual Days in the table below shows the time it really has left. Empty when none do. Certificates that expire on a Friday or Saturday (Israel time) count as expiring on the Thursday before, the same way the CertificateExpiresSoon alert counts them, so they turn orange or red in time to handle them on a working day."
+      "description": "Certificates that expire within 30 days, or have already expired (negative days). A Friday or Saturday certificate is also negative from the Thursday before until it really expires: Actual Days in the table below shows the time it really has left. Empty when none do. Certificates that expire on a Friday or Saturday (Israel time: the day is checked at both UTC+2 and UTC+3, so a certificate is caught in winter and in summer; within an hour of midnight it can be counted as the earlier day) count as expiring on the Thursday before, the same way the CertificateExpiresSoon alert counts them, so they turn orange or red in time to handle them on a working day."
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "__DATASOURCE_UID__"
       },
-      "description": "Certificates that expire on a Friday or Saturday (Israel time). They count as expiring on the Thursday before, in the alert and in the panels above: Effective Days is what the alert compares with its 30-day threshold. Effective Days is negative from that Thursday until the certificate really expires.",
+      "description": "Certificates that expire on a Friday or Saturday (Israel time: the day is checked at both UTC+2 and UTC+3, so a certificate is caught in winter and in summer; within an hour of midnight it can be counted as the earlier day). They count as expiring on the Thursday before, in the alert and in the panels above: Effective Days is what the alert compares with its 30-day threshold. Effective Days is negative from that Thursday until the certificate really expires.",
       "id": 6,
       "type": "table",
       "title": "Certificates Expiring on Friday or Saturday",
@@ -276,7 +276,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) - 86400 * (day_of_week(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) == bool 5) - 172800 * (day_of_week(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) == bool 6) - time()) / 86400 and on (secret_namespace, secret_name, key_name) (day_of_week(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) >= 5)",
+          "expr": "min by (secret_namespace, secret_name, key_name, cn) (((cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} - max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) - time()) / 86400) and (max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) > 0))",
           "format": "table",
           "instant": true,
           "range": false,
@@ -289,7 +289,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) - time()) / 86400 and on (secret_namespace, secret_name, key_name) (day_of_week(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) >= 5)",
+          "expr": "min by (secret_namespace, secret_name, key_name, cn) (((cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} - time()) / 86400) and (max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) > 0))",
           "format": "table",
           "instant": true,
           "range": false,
@@ -302,7 +302,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "(day_of_week(min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) + 10800) >= 5)",
+          "expr": "max by (secret_namespace, secret_name, key_name, cn) (max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) > 0) / 86400 + 4",
           "format": "table",
           "instant": true,
           "range": false,
@@ -326,9 +326,10 @@
               "secret_namespace": 0,
               "secret_name": 1,
               "key_name": 2,
-              "Value #C": 3,
-              "Value #A": 4,
-              "Value #B": 5
+              "cn": 3,
+              "Value #C": 4,
+              "Value #A": 5,
+              "Value #B": 6
             },
             "renameByName": {
               "secret_namespace": "Secret Namespace",
@@ -336,7 +337,8 @@
               "key_name": "Key Name",
               "Value #C": "Expiry Day",
               "Value #A": "Effective Days (Thursday)",
-              "Value #B": "Actual Days"
+              "Value #B": "Actual Days",
+              "cn": "Common Name"
             }
           }
         },

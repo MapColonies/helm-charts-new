@@ -6,13 +6,18 @@ groups:
     interval: 1m
     rules:
       # One alert per certificate whose effective expiry is under the threshold. The effective expiry
-      # moves a certificate that expires on a Friday or Saturday (Israel time, UTC+3) to the Thursday
-      # before, so the alert lands on a working day. The dashboard uses the same expression.
-      # It reads not_after_timestamp, not expires_in_seconds: the exporter updates expires_in_seconds
-      # only when it polls, so time() + expires_in_seconds drifts up to the polling period past the
-      # real expiry and could move the weekday near midnight.
+      # moves a certificate that expires on a Friday or Saturday in Israel to the Thursday before, so it
+      # counts as expired before the weekend. The dashboard uses the same expression.
+      # - Israel is UTC+2 in winter and UTC+3 in summer, and PromQL has no time zones: the weekday is read
+      #   at both offsets and the larger shift wins. A local Friday or Saturday is always caught; within an
+      #   hour of midnight a certificate can move one day more than needed (never less).
+      # - The shift is applied to each certificate series before aggregating, so certificates sharing a
+      #   secret key each keep their own deadline.
+      # - It reads not_after_timestamp, not expires_in_seconds: the exporter updates expires_in_seconds only
+      #   when it polls, so time() + expires_in_seconds drifts up to the polling period past the expiry.
+      # - The title includes the namespace: Grafana requires rule titles to be unique within a folder.
       - uid: "__RULE_UID__"
-        title: CertificateExpiresSoon
+        title: "CertificateExpiresSoon (__NAMESPACE__)"
         condition: C
         data:
           # A: effective days left (Friday -1 day, Saturday -2 days)
@@ -27,12 +32,9 @@ groups:
                 uid: "__DATASOURCE_UID__"
               editorMode: code
               expr: >-
-                (
-                min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"})
-                - 86400 * (day_of_week(min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"}) + 10800) == bool 5)
-                - 172800 * (day_of_week(min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"}) + 10800) == bool 6)
-                - time()
-                ) / 86400
+                min by (secret_namespace, secret_name, key_name, cn, issuer) (
+                ((cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"} - max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"} + 7200) == bool 6)), "tz", "2", "", "") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"} + 10800) == bool 6)), "tz", "3", "", "")) - time()) / 86400)
+                )
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -48,7 +50,7 @@ groups:
                 type: prometheus
                 uid: "__DATASOURCE_UID__"
               editorMode: code
-              expr: (min by (secret_namespace, secret_name, key_name, cn, issuer) (cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"}) - time()) / 86400
+              expr: min by (secret_namespace, secret_name, key_name, cn, issuer) (((cert_exporter_secret_not_after_timestamp{namespace="__NAMESPACE__"} - time()) / 86400))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
