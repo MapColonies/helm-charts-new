@@ -906,6 +906,7 @@
           "color": {
             "mode": "thresholds"
           },
+          "noValue": "No services",
           "thresholds": {
             "mode": "absolute",
             "steps": [

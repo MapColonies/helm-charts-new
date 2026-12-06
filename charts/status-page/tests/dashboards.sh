@@ -77,6 +77,9 @@ jq -e '.templating.list[] | select(.name == "team") | .type == "query" and .mult
        and contains("probe_success{job=~\"blackbox-exporter-.*\""))
   and .regex == "/mapcolonies_io_owner=\"([^\"]+)\"/"' <<<"$json" >/dev/null \
   || fail "$file: the team variable must list the mclabels owners and the probe teams"
+jq -e '[.panels[] | select(.title == "Uptime" or .title == "Uptime by component" or .title == "Services")
+  | (.fieldConfig.defaults.noValue == "No services") or (.fieldConfig.defaults.mappings | any(.options.result.text? == "No services"))]
+  | length == 3 and all' <<<"$json" >/dev/null || fail "$file: the service panels must read No services for a team without services"
 jq -e '[.links[] | select(.url? == "/d/status-overview")] | length == 1' <<<"$json" >/dev/null || fail "$file: no link to the overview"
 
 # 4. the overview: every up selector filters on the Namespace variable; team tiles, endpoints and the

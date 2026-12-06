@@ -103,6 +103,7 @@ def team_dashboard():
                                + ")", "{{" + SVC + "}} ({{namespace}})", instant=False)],
             "fieldConfig": {"defaults": {
                 "unit": "percentunit", "min": 0, "max": 1, "color": {"mode": "thresholds"},
+                "noValue": "No services",
                 "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None},
                                                               {"color": "orange", "value": 0.01},
                                                               {"color": "green", "value": 1}]},
