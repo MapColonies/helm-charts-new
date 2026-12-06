@@ -59,21 +59,24 @@ for f in "$src"/files/dashboards/*.json; do
 done
 
 # 3. the team dashboard shows only the selected team: every up selector filters on owner="${team}"
-#    (a bare up only in the count(up) gap check), every probe selector on its blackbox jobs. The team
-#    list comes from the labels (no hardcoded team), and it links to the overview.
+#    (a bare up only in the count by (namespace) (up) gap check), every probe selector on its blackbox
+#    jobs (except the team list). The team list comes from the labels on up and the probe jobs (no
+#    hardcoded team), and it links to the overview.
 file=status-team.json; json=$(dashboard_json "$file" <<<"$out")
 e=$(exprs <<<"$json")
 ups=$(up_selectors <<<"$e" | grep -vF 'up{mapcolonies_io_owner!=""}' || true)
 [ -n "$ups" ] || fail "$file: no up selector"
 [ -z "$(grep -vF 'mapcolonies_io_owner="${team}"' <<<"$ups" || true)" ] || fail "$file: an up selector without owner=\${team}"
-bare=$(sed 's/count(up)//g' <<<"$e" | grep -oE '(^|[^a-z_])up([^a-z_{]|$)' || true)
-[ -z "$bare" ] || fail "$file: up without a selector outside count(up)"
-probes=$(grep -oE 'probe_[a-z_]+\{([^{}]|\$\{[A-Za-z_:]+\})*\}|probe_[a-z_]+[^a-z_{]' <<<"$e" || true)
+bare=$(sed 's/count by (namespace) (up)//g' <<<"$e" | grep -oE '(^|[^a-z_])up([^a-z_{]|$)' || true)
+[ -z "$bare" ] || fail "$file: up without a selector outside the gap check"
+probes=$(grep -v '^query_result(' <<<"$e" | grep -oE 'probe_[a-z_]+\{([^{}]|\$\{[A-Za-z_:]+\})*\}|probe_[a-z_]+[^a-z_{]' || true)
 [ -z "$(grep -vF 'job=~"blackbox-exporter-${team}(-.*)?"' <<<"$probes" || true)" ] || fail "$file: a probe selector without the team's jobs"
 [ -z "$(grep -oE 'mapcolonies_io_owner="[^"]*"' <<<"$e" | grep -vF 'mapcolonies_io_owner="${team}"' || true)" ] || fail "$file: a hardcoded team"
 jq -e '.templating.list[] | select(.name == "team") | .type == "query" and .multi == false
-  and .definition == "label_values(up{mapcolonies_io_owner!=\"\"}, mapcolonies_io_owner)"' <<<"$json" >/dev/null \
-  || fail "$file: the team variable must list the mclabels owners"
+  and (.definition | startswith("query_result(group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\"}) or ")
+       and contains("probe_success{job=~\"blackbox-exporter-.*\""))
+  and .regex == "/mapcolonies_io_owner=\"([^\"]+)\"/"' <<<"$json" >/dev/null \
+  || fail "$file: the team variable must list the mclabels owners and the probe teams"
 jq -e '[.links[] | select(.url? == "/d/status-overview")] | length == 1' <<<"$json" >/dev/null || fail "$file: no link to the overview"
 
 # 4. the overview: every up selector filters on the Namespace variable; team tiles, endpoints and the

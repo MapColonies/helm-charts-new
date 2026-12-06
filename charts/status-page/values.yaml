@@ -1,15 +1,10 @@
-# Status page dashboards (files/dashboards/*.json), loaded by the Grafana dashboards sidecar.
-# Teams and namespaces are read from the labels on `up` (mclabels), so a new team, service or site
-# needs no change to this chart.
 dashboards:
   enabled: true
-  # Grafana folder (sidecar folder annotation). "/" nests folders. The status page covers every team, so it gets its own top-level folder
+  # Grafana folder (sidecar folder annotation); "/" nests folders
   folder: Status Page
-  # Namespace for the ConfigMap. Must be one the Grafana sidecar watches. Empty = release namespace.
+  # Namespace for the ConfigMap, one the Grafana sidecar watches. Empty = release namespace
   namespace: ""
-  # UID of the Grafana Prometheus datasource with the mclabels (mapcolonies_io_*) on up and the blackbox probes
+  # UID of the Prometheus datasource with the mclabels on up and the blackbox probes
   prometheusDatasourceUid: prometheus
-  # Namespaces the status and uptime cover by default (the Namespace variable's default; users can
-  # still pick others). Empty = all namespaces, for a site that runs only production. On a cluster
-  # that also runs dev, list the production namespaces, e.g. [prod, infra-services].
+  # Default of the Namespace filter. Empty = all; on a cluster that also runs dev, list the prod namespaces
   defaultNamespaces: []

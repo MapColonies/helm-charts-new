@@ -29,23 +29,29 @@ into the `dashboards.folder` folder (default `Status Page`).
 | Team Status | `status-team` | The selected team's status, customer/internal uptime, endpoint probes, failing probes, and a row per `partOf` with uptime per component and a status history per service |
 
 Both dashboards have a **Namespace** variable (default: `dashboards.defaultNamespaces`). The team
-dashboard has a **Team** variable listing every `mapcolonies_io_owner`; a team's page is
-`/d/status-team?var-team=<owner>`. A new owner gets a tile and a team page as soon as its services
-carry the label.
+dashboard has a **Team** variable listing every `mapcolonies_io_owner` and every team with
+`blackbox-exporter-<team>` probes; a team's page is `/d/status-team?var-team=<owner>`. A new owner
+gets a tile and a team page as soon as its services carry the label. A team with only probes shows
+its probe uptime.
 
 **Status** (4 states): Operational (1), Degraded (0.5: a replica or a service without criticality
 is down), Internal Outage (0.25: an `internal` service or probe is down), Customer Outage (0: a
 `customer` service or probe is down). A probe target labelled `criticality: "internal"` in the
-Prometheus scrape config counts as internal; any other probe counts as customer. A team with no
+Prometheus scrape config counts as internal; any other probe counts as customer. A probe target with
+a `namespace` label follows the Namespace variable; probes without one always count, so label the
+probe targets of a dev environment that shares a Prometheus with production. A team with no
 probe and no service that was up in the last 7 days has no usable signal: it gets no status (no
 tile on the overview, no value on its page) instead of Operational.
 
 A service is identified by namespace, part-of, component, name and criticality: the same service in
 two selected namespaces is two deployments, so a healthy one never hides the other one being down.
+The Services status history shows one line per service and namespace.
 
 **Uptime**: per service (up while any replica is up), averaged over the time range. A service that
 disappeared in the last 10 minutes counts as down, in the status as in the uptime (`GONE_WINDOW` in
-`dashboard-builders/common.py`); a gap with no `up` series at all (Prometheus or the cluster down) is
+`dashboard-builders/common.py`). It is gone only when no series with its namespace and name is
+left, so a rollout that changes its labels (e.g. its criticality) is not an outage. A gap with no
+`up` series in the service's namespace (Prometheus down, or the namespace shut down as a whole) is
 not counted as downtime.
 
 **Firing alerts**: *Active since* comes from `ALERTS_FOR_STATE`, so it is when the alert's condition

@@ -3,17 +3,18 @@
 Lists every blackbox probe that is failing *now*, with the details needed to triage it.
 """
 
-from common import DS
+from common import DS, probe_team, probes, target
 
 
 def failing_probes_panel(pid, grid_pos, job_regex):
-    j = f'job=~"{job_regex}", job!="blackbox-exporter-tcp"'
-    fail = f"(probe_success{{{j}}} == 0)"
+    def sel(metric):
+        return probes(job_regex, metric=metric)
+
+    fail = f"({sel('probe_success')} == 0)"
 
     def norm(expr):
         # probes without a criticality label count as customer
-        return (f'max by (team, criticality, instance, job) (label_replace(label_replace({expr}, '
-                f'"team", "$1", "job", "blackbox-exporter-([a-z0-9]+).*"), '
+        return (f'max by (team, criticality, instance, job) (label_replace({probe_team(expr, "team")}, '
                 f'"criticality", "customer", "criticality", ""))')
 
     def only_failing(expr):
@@ -21,14 +22,13 @@ def failing_probes_panel(pid, grid_pos, job_regex):
 
     queries = {
         "A": norm(fail),
-        "B": only_failing(f"probe_http_status_code{{{j}}}"),
-        "C": only_failing(f"probe_duration_seconds{{{j}}}"),
-        "D": only_failing(f"(1 - avg_over_time(probe_success{{{j}}}[$__range])) * 100"),
-        "E": only_failing(f"max_over_time(timestamp(probe_success{{{j}}} == 1)[$__range:$__interval]) * 1000"),
-        "F": only_failing(f"probe_failed_due_to_regex{{{j}}}"),
+        "B": only_failing(sel("probe_http_status_code")),
+        "C": only_failing(sel("probe_duration_seconds")),
+        "D": only_failing(f"(1 - avg_over_time({sel('probe_success')}[$__range])) * 100"),
+        "E": only_failing(f"max_over_time(timestamp({sel('probe_success')} == 1)[$__range:$__interval]) * 1000"),
+        "F": only_failing(sel("probe_failed_due_to_regex")),
     }
-    targets = [{"datasource": DS, "editorMode": "code", "expr": q, "refId": r, "instant": True,
-                "range": False, "format": "table", "legendFormat": ""} for r, q in queries.items()]
+    targets = [target(q, ref=r, fmt="table") for r, q in queries.items()]
 
     def override(name, props):
         return {"matcher": {"id": "byName", "options": name}, "properties": props}
