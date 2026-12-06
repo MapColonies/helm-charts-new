@@ -36,11 +36,20 @@ carry the label.
 **Status** (4 states): Operational (1), Degraded (0.5: a replica or a service without criticality
 is down), Internal Outage (0.25: an `internal` service or probe is down), Customer Outage (0: a
 `customer` service or probe is down). A probe target labelled `criticality: "internal"` in the
-Prometheus scrape config counts as internal; any other probe counts as customer.
+Prometheus scrape config counts as internal; any other probe counts as customer. A team with no
+probe and no service that was up in the last 7 days has no usable signal: it gets no status (no
+tile on the overview, no value on its page) instead of Operational.
+
+A service is identified by namespace, part-of, component, name and criticality: the same service in
+two selected namespaces is two deployments, so a healthy one never hides the other one being down.
 
 **Uptime**: per service (up while any replica is up), averaged over the time range. A service that
-disappeared in the last 10 minutes counts as down; a gap with no `up` series at all (Prometheus or
-the cluster down) is not counted as downtime.
+disappeared in the last 10 minutes counts as down, in the status as in the uptime (`GONE_WINDOW` in
+`dashboard-builders/common.py`); a gap with no `up` series at all (Prometheus or the cluster down) is
+not counted as downtime.
+
+**Firing alerts**: *Active since* comes from `ALERTS_FOR_STATE`, so it is when the alert's condition
+first became true, including its pending (`for:`) period.
 
 A service appears on its team's dashboard as soon as its chart sets the mclabels and
 `prometheus.enabled: true`; without `mclabels.criticality` it is shown as `unassigned`.

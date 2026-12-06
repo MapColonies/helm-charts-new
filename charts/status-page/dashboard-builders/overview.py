@@ -1,6 +1,6 @@
 """The MapColonies overview status page (design doc: teams row, infra row, alerts row)."""
 from common import (COMP, CRIT, DS, OVERVIEW_UID, OWN, PART, SVC, TEAM_LINK, dashboard, namespace_var,
-                    team_url, valid)
+                    svc_up, team_url, valid)
 from failing_probes import failing_probes_panel
 
 # Every team is a mclabels owner; a tile opens the team dashboard with that team selected.
@@ -8,39 +8,46 @@ NS = 'namespace=~"$Namespace"'
 UPSEL = f'up{{{OWN}!="", {NS}}}'
 
 # ---- team status (same 4-state logic as the team template, grouped by owner) ----
-ALL = f"group by ({OWN}) ({UPSEL})"
-BY = f"{OWN}, {CRIT}, {PART}, {COMP}, {SVC}"
+# namespace is part of a service's identity (see common.svc_up)
+BY = f"{OWN}, namespace, {CRIT}, {PART}, {COMP}, {SVC}"
 
 
 # A probe target may carry a `criticality` label (scrape config); probes without it count as customer.
 PROBE_FILTER = {"customer": 'criticality!="internal"', "internal": 'criticality="internal"'}
+PROBE_JOBS = 'job=~"blackbox-exporter-.*", job!="blackbox-exporter-tcp"'
+
+
+def probe_owner(sel):
+    return f'label_replace({sel}, "{OWN}", "$1", "job", "blackbox-exporter-([a-z0-9]+).*")'
 
 
 def probe_by_owner(c):
-    return (f'min by ({OWN}) (label_replace(probe_success{{job=~"blackbox-exporter-.*", '
-            f'job!="blackbox-exporter-tcp", {PROBE_FILTER[c]}}}, '
-            f'"{OWN}", "$1", "job", "blackbox-exporter-([a-z0-9]+).*"))')
+    return f"min by ({OWN}) ({probe_owner(f'probe_success{{{PROBE_JOBS}, {PROBE_FILTER[c]}}}')})"
+
+
+# Teams with a usable signal: a service up in the last 7 days (or gone in the last 10m) or a probe.
+# Only these get a tile: a team whose targets never worked has no signal and must not read Operational.
+USABLE = (f"(group by ({OWN}) ({svc_up(UPSEL, BY)}) or "
+          f"group by ({OWN}) ({probe_owner(f'probe_success{{{PROBE_JOBS}}}')}))")
 
 
 def crit_min(c):
-    # status of a criticality = its services (up) AND the team's probes of that criticality
+    # status of a criticality = its services (up, or gone in the last 10m) AND the team's probes of
+    # that criticality
     ups = f'up{{{OWN}!="", {NS}, {CRIT}="{c}"}}'
-    up_part = f'min by ({OWN}) (max by ({BY}) ({valid(ups, ups, BY)}))'
-    up_part = (f'min by ({OWN}) (label_replace({up_part}, "src", "up", "", "") or '
+    up_part = (f'min by ({OWN}) (label_replace(min by ({OWN}) ({svc_up(ups, BY)}), "src", "up", "", "") or '
                f'label_replace({probe_by_owner(c)}, "src", "probe", "", ""))')
-    return f'({up_part} or {ALL})'
+    return f'({up_part} or {USABLE})'
 
 
-STATUS = (f"{crit_min('customer')} * (0.25 + 0.25 * {crit_min('internal')} * "
-          f"(1 + 2 * (min by ({OWN}) ({valid(UPSEL, UPSEL, BY)}) or {ALL})))")
+# Degraded: a replica down, or any service down or gone
+DEGRADED = f"(min by ({OWN}) ({valid(UPSEL, UPSEL, BY)} or {svc_up(UPSEL, BY)}) or {USABLE})"
+STATUS = (f"({crit_min('customer')} * (0.25 + 0.25 * {crit_min('internal')} * (1 + 2 * {DEGRADED})))"
+          f" and on ({OWN}) {USABLE}")
 
+UPTIME = f"avg by ({OWN}, {CRIT}) (avg_over_time({svc_up(UPSEL, BY)}[$__range:$__interval])) * 100"
 
-SVC_UP = (f"(max by ({BY}) ({valid(UPSEL, UPSEL, BY)}) or on ({BY}) "
-          f"((0 * group by ({BY}) ({valid('last_over_time(' + UPSEL + '[10m])', UPSEL, BY)}))"
-          f" and on () (count(up) > 0)))")
-UPTIME = f"avg by ({OWN}, {CRIT}) (avg_over_time({SVC_UP}[$__range:$__interval])) * 100"
-
-PROBES = ('min by (team) (label_replace(probe_success{job=~"blackbox-exporter-.*", job!="blackbox-exporter-tcp", criticality!="internal"}, '
+PROBES = (f'min by (team) (label_replace(probe_success{{{PROBE_JOBS}, criticality!="internal"}}, '
           '"team", "$1", "job", "blackbox-exporter-([a-z0-9]+).*"))')
 TCP = 'probe_success{job="blackbox-exporter-tcp"}'
 CERTS = ('min by (host) (label_replace((probe_ssl_earliest_cert_expiry - time()) / 86400, '
@@ -100,7 +107,9 @@ LEGEND = """**Team status** (from `up` + mclabels, click a tile to open the team
 
 **Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet.
 
-A service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down."""
+A service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down. A team with no such service and no probe has no tile. A service that disappears counts as down for 10 minutes.
+
+**Firing alerts**: *Active since* is when the alert's condition first became true, including its pending (`for:`) period."""
 
 panels = [
     row(1, "Teams", 0),
@@ -153,12 +162,12 @@ panels = [
      "transformations": [{"id": "organize", "options": {
          "excludeByName": {"Time": True},
          "renameByName": {"alertname": "Alert", "severity": "Severity", "alert_team": "Team",
-                          "namespace": "Namespace", "Value": "Firing since"},
+                          "namespace": "Namespace", "Value": "Active since"},
          "indexByName": {"Severity": 0, "alertname": 1, "alert_team": 2, "namespace": 3, "Value": 4}}},
-         {"id": "sortBy", "options": {"sort": [{"field": "Firing since", "desc": True}]}}],
+         {"id": "sortBy", "options": {"sort": [{"field": "Active since", "desc": True}]}}],
      "fieldConfig": {"defaults": {"custom": {"align": "left", "filterable": True}},
                      "overrides": [
-                         {"matcher": {"id": "byName", "options": "Firing since"},
+                         {"matcher": {"id": "byName", "options": "Active since"},
                           "properties": [{"id": "unit", "value": "dateTimeFromNow"}]},
                          {"matcher": {"id": "byName", "options": "Severity"},
                           "properties": [{"id": "custom.cellOptions", "value": {"type": "color-text"}},

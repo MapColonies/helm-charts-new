@@ -51,6 +51,22 @@ def valid(inner, selector, by):
     return f"({fill(inner)} and on ({by}) {ever_up(selector, by)})"
 
 
+# A service that disappeared within this window (pod deleted / not ready / crashloop) counts as down
+# instead of vanishing, in the status as in the uptime.
+GONE_WINDOW = "10m"
+
+
+def svc_up(selector, by):
+    """Per-service up (grouped by `by`, 1 if any replica is up). A service whose series disappeared
+    within GONE_WINDOW counts as 0. The fallback only applies while Prometheus has data
+    (count(up) > 0), so a monitoring outage is a gap. Services never up in EVER_UP_WINDOW are left
+    out (see ever_up). `by` must include namespace: the same service in two namespaces is two
+    deployments, not two replicas."""
+    gone = valid(f"last_over_time({selector}[{GONE_WINDOW}])", selector, by)
+    return (f"(max by ({by}) ({valid(selector, selector, by)}) or on ({by}) "
+            f"((0 * group by ({by}) ({gone})) and on () (count(up) > 0)))")
+
+
 STATUS_MAPPINGS = [{"type": "value", "options": {
     "1": {"text": "Operational", "color": "green", "index": 0},
     "0.5": {"text": "Degraded", "color": "orange", "index": 1},

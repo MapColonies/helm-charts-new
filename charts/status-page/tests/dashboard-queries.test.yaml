@@ -223,7 +223,7 @@ tests:
           - {labels: '{mapcolonies_io_criticality="customer"}', value: 100}
 
   # Overview: a never-working target doesn't change its team's tile; a team with only such targets
-  # is still listed, as Operational
+  # (and no probes) has no usable signal, so it gets no tile rather than Operational
   - interval: 1m
     input_series:
       - series: 'up{mapcolonies_io_owner="vector", namespace="vector-dev", app_kubernetes_io_name="api", mapcolonies_io_criticality="customer", instance="api-1"}'
@@ -237,7 +237,6 @@ tests:
         eval_time: 5m
         exp_samples:
           - {labels: '{mapcolonies_io_owner="vector"}', value: 1}
-          - {labels: '{mapcolonies_io_owner="raster"}', value: 1}
 
   # Namespace filter (dashboards.defaultNamespaces): a customer service down in a dev namespace is a
   # Customer Outage with all namespaces, and doesn't count when only the prod namespace is selected
@@ -260,3 +259,89 @@ tests:
       - expr: __TEAM_STATUS_PROD__
         eval_time: 5m
         exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 1}]
+
+  # Every target of the team was never up and it has no probes: no usable signal -> no status
+  # (not Operational), on both dashboards
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="viewer", mapcolonies_io_criticality="customer", instance="viewer-1"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: []
+      - expr: __TEAM_STATUS__
+        eval_time: 5m
+        exp_samples: []
+
+  # Only probes, no usable up series: the probes still give the team a status
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="viewer", mapcolonies_io_criticality="customer", instance="viewer-1"}'
+        values: '0x10'
+      - series: 'probe_success{job="blackbox-exporter-infra", instance="https://grafana.example"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __TEAM_STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 1}]
+
+  # A healthy customer service disappears (deployment deleted / pods gone) while another service
+  # stays up: for 10 minutes it counts as down, in the status as in the uptime -> Customer Outage
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x3'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="grafana", mapcolonies_io_criticality="internal", instance="grafana-1"}'
+        values: '1x12'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 10m
+        exp_samples: [{labels: '{}', value: 0}]
+      - expr: __TEAM_STATUS__
+        eval_time: 10m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 0}]
+
+  # An internal service that disappeared -> Internal Outage; one without criticality -> Degraded
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x12'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="grafana", mapcolonies_io_criticality="internal", instance="grafana-1"}'
+        values: '1x3'
+      - series: 'up{mapcolonies_io_owner="raster", namespace="prod", app_kubernetes_io_name="api", mapcolonies_io_criticality="customer", instance="api-1"}'
+        values: '1x12'
+      - series: 'up{mapcolonies_io_owner="raster", namespace="prod", app_kubernetes_io_name="tempo", instance="tempo-1"}'
+        values: '1x3'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 10m
+        exp_samples: [{labels: '{}', value: 0.25}]
+      - expr: __TEAM_STATUS__
+        eval_time: 10m
+        exp_samples:
+          - {labels: '{mapcolonies_io_owner="infra"}', value: 0.25}
+          - {labels: '{mapcolonies_io_owner="raster"}', value: 0.5}
+
+  # The same customer service healthy in one selected namespace and down in another: two
+  # deployments, not two replicas of one service -> Customer Outage, and uptime counts both
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
+        values: '1x60'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-dev", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-dev-1"}'
+        values: '1x30 0x30'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 60m
+        exp_samples: [{labels: '{}', value: 0}]
+      - expr: __TEAM_STATUS__
+        eval_time: 60m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 0}]
+      - expr: __UPTIME__
+        eval_time: 60m
+        exp_samples:
+          - {labels: '{mapcolonies_io_criticality="customer"}', value: 75}
