@@ -162,11 +162,12 @@ tests:
           - {labels: '{mapcolonies_io_owner="vector"}', value: 0.5}
 
   # Service names: app.kubernetes.io/name, else the pod's app label, else "unnamed"; a pod with both
-  # keeps app.kubernetes.io/name
+  # keeps app.kubernetes.io/name. Services with downtime lists only the services that weren't fully up
+  # at some point of the time range: opa (down at 1m, up now) and unnamed (down now), not node-exporter.
   - interval: 1m
     input_series:
       - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="authentication", app_kubernetes_io_name="opa", app="opa-server", mapcolonies_io_criticality="customer", instance="opa-1"}'
-        values: '1x10'
+        values: '1 0 1x8'
       - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="storage", app="node-exporter", mapcolonies_io_criticality="internal", instance="ne-1"}'
         values: '1x10'
       - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", mapcolonies_io_part_of="storage", mapcolonies_io_criticality="internal", instance="x-1"}'
@@ -176,7 +177,6 @@ tests:
         eval_time: 5m
         exp_samples:
           - {labels: '{app_kubernetes_io_name="opa", namespace="infra-services"}', value: 1}
-          - {labels: '{app_kubernetes_io_name="node-exporter", namespace="infra-services"}', value: 1}
           - {labels: '{app_kubernetes_io_name="unnamed", namespace="infra-services"}', value: 0}
 
   # Scrape targets that never worked (never up in the window) are ignored: not down, not degraded
@@ -194,8 +194,7 @@ tests:
         exp_samples: [{labels: '{}', value: 1}]
       - expr: __SERVICES__
         eval_time: 5m
-        exp_samples:
-          - {labels: '{app_kubernetes_io_name="opa", namespace="infra-services"}', value: 1}
+        exp_samples: []
 
   # A never-working replica of a service that works elsewhere still counts (same service) -> Degraded
   - interval: 1m
@@ -435,11 +434,11 @@ tests:
           - {labels: '{mapcolonies_io_criticality="customer (probes)"}', value: 100}
           - {labels: '{mapcolonies_io_criticality="internal (probes)"}', value: 50}
 
-  # The same service in two namespaces is two status-history lines
+  # The same service in two namespaces is two status-history lines (both had downtime)
   - interval: 1m
     input_series:
       - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
-        values: '1x10'
+        values: '1 0 1x8'
       - series: 'up{mapcolonies_io_owner="infra", namespace="infra-dev", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-dev-1"}'
         values: '1 0x10'
     promql_expr_test:

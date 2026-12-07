@@ -1,17 +1,25 @@
 """The team status dashboard: one dashboard for every team, picked with the `team` variable.
 
 The teams are the mclabels owners found on `up`, so a new team appears without a chart change."""
+from grafana_foundation_sdk.builders import common as gc
+from grafana_foundation_sdk.builders import dashboard as gd
+from grafana_foundation_sdk.builders import statushistory as gh
+from grafana_foundation_sdk.builders import text as gx
+from grafana_foundation_sdk.models import common as cm
+from grafana_foundation_sdk.models import dashboard as dm
+from grafana_foundation_sdk.models import text as tm
+
 from common import (CRIT, COMP, DS, EVER_UP_WINDOW, GONE_WINDOW, OVERVIEW_LINK, OWN, PART,
                     STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TCP_JOB, TEAM_UID, UPDOWN_MAPPINGS,
-                    UPTIME_THRESHOLDS, dashboard, namespace_var, probe_team, probes, query_var, row,
-                    stat, svc_up, target, team_status, valid)
+                    UPTIME_THRESHOLDS, dashboard, namespace_var, null_mapping, probe_team, probes, query,
+                    query_var, row, stat_panel, svc_up, team_status, thresholds, valid)
 from failing_probes import failing_probes_panel
 
 LEGEND = """#### Status
 - 🟢 **Operational** – all services and replicas up
 - 🟠 **Degraded** – a replica, or a service without criticality, is down
 - **No data** – the team has no probe and no service that was up in the last """ + EVER_UP_WINDOW + """
-- 🔴 **Internal Outage** – an `internal` service or probe is down
+- 🟣 **Internal Outage** – an `internal` service or probe is down
 - 🔴 **Customer Outage** – a `customer` service or probe is down
 
 #### Criticality (`mclabels.criticality`)
@@ -58,68 +66,60 @@ def team_dashboard():
     probe_uptime = (f'avg by ({CRIT}) (label_replace(label_replace(avg_over_time({probe()}[$__range]) * 100, '
                     f'"criticality", "customer", "criticality", ""), "{CRIT}", "$1 (probes)", "criticality", "(.+)"))')
     status = team_status("", svc, probe, valid(sel(), sel(), by))
-    no_services = [{"type": "special", "options": {"match": "null", "result": {
-        "text": "No services", "color": "transparent", "index": 0}}}]
+    no_services = [null_mapping("No services")]
 
-    endpoints = stat(
-        8, "Endpoints (blackbox probes)", {"h": 5, "w": 24, "x": 0, "y": 8},
-        [target(f'label_replace(label_replace({probe()}, "url", "$1", "instance", "https?://([^?]+).*"), '
-                '"criticality", "customer", "criticality", "")', "{{url}} ({{criticality}})")],
-        mappings=UPDOWN_MAPPINGS,
-        desc=f"URLs probed by blackbox-exporter-{TEAM}. Down on a customer probe = Customer Outage, "
-             "on an internal probe = Internal Outage. Probes without a criticality label count as customer.")
-    endpoints["options"]["text"] = {"titleSize": 11, "valueSize": 26}
+    def uptime_stat(pid, title, grid_pos, expr, legend):
+        # interval 1m, maxDataPoints 1440: the uptime subquery steps (see uptime)
+        return (stat_panel(pid, title, grid_pos, query(expr, legend)).interval("1m").max_data_points(1440)
+                .unit("percent").decimals(2).thresholds(UPTIME_THRESHOLDS).mappings(no_services))
 
-    uptime_panel = stat(3, "Uptime", {"h": 7, "w": 10, "x": 7, "y": 1},
-                        [target(f"({uptime(CRIT)}) or on () {probe_uptime}", "{{" + CRIT + "}}")],
-                        unit="percent", thresholds=UPTIME_THRESHOLDS, mappings=no_services,
-                        desc="Customer-facing and internal uptime % over the dashboard time range "
-                             "(probe uptime for a team with no services).")
-    by_component = stat(6, "Uptime by component", {"h": 8, "w": 8, "x": 0, "y": 20},
-                        [target(uptime(f"{COMP}, {CRIT}", f'{PART}=~"$part_of"'),
-                                "{{" + COMP + "}} ({{" + CRIT + "}})")],
-                        unit="percent", thresholds=UPTIME_THRESHOLDS, mappings=no_services)
-    for p in (uptime_panel, by_component):
-        p["interval"], p["maxDataPoints"] = "1m", 1440
+    # per service: the share of its replicas up at each step
+    services = sel(f'{PART}=~"$part_of"')
+    replicas_up = f"avg by (namespace, {SVC}) ({valid(f'avg_over_time({services}[$__interval])', services, by)})"
+    # only the services that weren't fully up at some point of the time range (@ end(): the same
+    # services at every step), so a part with dozens of services stays readable
+    with_downtime = (f"{replicas_up} and on (namespace, {SVC}) "
+                     f"(min_over_time({replicas_up}[$__range:$__interval] @ end()) < 1)")
 
     panels = [
         row(1, "Overview", 0),
-        stat(2, "Status", {"h": 7, "w": 7, "x": 0, "y": 1}, [target(status)],
-             mappings=STATUS_MAPPINGS, thresholds=STATUS_THRESHOLDS, text_mode="value",
-             desc="Current state. Customer > Internal > Degraded > Operational."),
-        uptime_panel,
-        {"id": 4, "type": "text", "title": "Status Legend", "gridPos": {"h": 7, "w": 7, "x": 17, "y": 1},
-         "options": {"mode": "markdown", "content": LEGEND}},
-        endpoints,
+        stat_panel(2, "Status", {"h": 7, "w": 7, "x": 0, "y": 1}, query(status))
+        .mappings(STATUS_MAPPINGS).thresholds(STATUS_THRESHOLDS).text_mode(cm.BigValueTextMode.VALUE)
+        .description("Current state. Customer > Internal > Degraded > Operational."),
+        uptime_stat(3, "Uptime", {"h": 7, "w": 10, "x": 7, "y": 1},
+                    f"({uptime(CRIT)}) or on () {probe_uptime}", "{{" + CRIT + "}}")
+        .description("Customer-facing and internal uptime % over the dashboard time range "
+                     "(probe uptime for a team with no services)."),
+        gx.Panel().id(4).title("Status Legend").grid_pos(dm.GridPos(h=7, w=7, x=17, y=1))
+        .mode(tm.TextMode.MARKDOWN).content(LEGEND),
+        stat_panel(8, "Endpoints (blackbox probes)", {"h": 5, "w": 24, "x": 0, "y": 8},
+                   query(f'label_replace(label_replace({probe()}, "url", "$1", "instance", "https?://([^?]+).*"), '
+                         '"criticality", "customer", "criticality", "")', "{{url}} ({{criticality}})"))
+        .mappings(UPDOWN_MAPPINGS).text(gc.VizTextDisplayOptions().title_size(11).value_size(26))
+        .description(f"URLs probed by blackbox-exporter-{TEAM}. Down on a customer probe = Customer Outage, "
+                     "on an internal probe = Internal Outage. Probes without a criticality label count as customer."),
         failing_probes_panel(9, {"h": 6, "w": 24, "x": 0, "y": 13}, PROBE_JOBS),
         row(5, "$part_of", 19, repeat="part_of"),
-        by_component,
-        {
-            "id": 7, "type": "status-history", "title": "Services", "datasource": DS,
-            "gridPos": {"h": 8, "w": 16, "x": 8, "y": 20}, "interval": "1m", "maxDataPoints": 120,
-            "targets": [target(f"avg by (namespace, {SVC}) ("
-                               + valid("avg_over_time(" + sel(f'{PART}=~"$part_of"') + "[$__interval])",
-                                       sel(f'{PART}=~"$part_of"'), by)
-                               + ")", "{{" + SVC + "}} ({{namespace}})", instant=False)],
-            "fieldConfig": {"defaults": {
-                "unit": "percentunit", "min": 0, "max": 1, "color": {"mode": "thresholds"},
-                "noValue": "No services",
-                "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None},
-                                                              {"color": "orange", "value": 0.01},
-                                                              {"color": "green", "value": 1}]},
-                "custom": {"fillOpacity": 80, "lineWidth": 0}}, "overrides": []},
-            "options": {"showValue": "never", "rowHeight": 0.9, "legend": {"showLegend": False},
-                        "tooltip": {"mode": "multi", "sort": "none"}},
-            "description": "Share of replicas up per service. Orange = some replicas down.",
-        },
+        uptime_stat(6, "Uptime by component", {"h": 8, "w": 8, "x": 0, "y": 20},
+                    uptime(f"{COMP}, {CRIT}", f'{PART}=~"$part_of"'), "{{" + COMP + "}} ({{" + CRIT + "}})"),
+        gh.Panel().id(7).title("Services with downtime").datasource(DS)
+        .grid_pos(dm.GridPos(h=8, w=16, x=8, y=20)).interval("1m").max_data_points(120)
+        .with_target(query(with_downtime, "{{" + SVC + "}} ({{namespace}})", instant=False))
+        .unit("percentunit").min(0).max(1).color_scheme(gd.FieldColor().mode(dm.FieldColorModeId.THRESHOLDS))
+        .no_value("No services with downtime")
+        .thresholds(thresholds("red", (0.01, "orange"), (1, "green")))
+        .fill_opacity(80).line_width(0).show_value(cm.VisibilityMode.NEVER).row_height(0.9)
+        .legend(gc.VizLegendOptions().show_legend(False))
+        .tooltip(gc.VizTooltipOptions().mode(cm.TooltipDisplayMode.MULTI).sort(cm.SortOrder.NONE))
+        .description("Share of replicas up per service, for the services that weren't fully up at some "
+                     "point of the time range. Orange = some replicas down."),
     ]
 
     # teams: the owners on `up` and the probe-only teams (from the probe job)
     probe_teams = probe_team(f'probe_success{{job=~"blackbox-exporter-.*", job!="{TCP_JOB}"}}', OWN)
     team_query = f'query_result(group by ({OWN}) (up{{{OWN}!=""}}) or group by ({OWN}) ({probe_teams}))'
-    templating = [
-        query_var("team", "Team", team_query, current={}, qry_type=3, multi=False,
-                  regex=f'/{OWN}="([^"]+)"/'),
+    variables = [
+        query_var("team", "Team", team_query, multi=False, regex=f'/{OWN}="([^"]+)"/'),
         namespace_var(f'label_values(up{{{OWN}="{TEAM}"}}, namespace)'),
         query_var("part_of", "Part of", f"label_values({sel()}, {PART})"),
     ]
@@ -127,4 +127,4 @@ def team_dashboard():
         TEAM_UID, "Team Status",
         "Status of one team's services and endpoints (pick the team at the top), from mclabels "
         "(owner) and the blackbox-exporter-<team> probes. MAPCO-5786.",
-        ["status-page", "mclabels"], panels, templating, [OVERVIEW_LINK])
+        ["status-page", "mclabels"], panels, variables, [OVERVIEW_LINK])

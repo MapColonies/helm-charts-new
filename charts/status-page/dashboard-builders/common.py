@@ -1,7 +1,15 @@
-"""Shared pieces of the status page dashboards."""
+"""Shared pieces of the status page dashboards: the PromQL helpers, and the Grafana building blocks
+(panels, variables, links) made with the Grafana Foundation SDK."""
+from grafana_foundation_sdk.builders import common as gc
+from grafana_foundation_sdk.builders import dashboard as gd
+from grafana_foundation_sdk.builders import prometheus as gp
+from grafana_foundation_sdk.builders import stat as gs
+from grafana_foundation_sdk.models import common as cm
+from grafana_foundation_sdk.models import dashboard as dm
+from grafana_foundation_sdk.models import prometheus as pm
 
 # The chart replaces the placeholder with dashboards.prometheusDatasourceUid.
-DS = {"type": "prometheus", "uid": "__DATASOURCE_UID__"}
+DS = cm.DataSourceRef(type_val="prometheus", uid="__DATASOURCE_UID__")
 
 OWN = "mapcolonies_io_owner"
 CRIT = "mapcolonies_io_criticality"
@@ -11,25 +19,6 @@ SVC = "app_kubernetes_io_name"
 
 OVERVIEW_UID = "status-overview"
 TEAM_UID = "status-team"
-
-
-def query_var(name, label, query, current=None, qry_type=1, multi=True, regex=""):
-    """A Prometheus query variable (qry_type 1 = label_values, 3 = query_result)."""
-    v = {"name": name, "label": label, "type": "query", "datasource": DS,
-         "query": {"query": query, "refId": f"{name}-q", "qryType": qry_type}, "definition": query,
-         "refresh": 2, "sort": 1, "multi": multi, "includeAll": multi, "regex": regex,
-         "current": {"text": ["All"], "value": ["$__all"]} if current is None else current,
-         "options": []}
-    if multi:
-        v["allValue"] = ".*"
-    return v
-
-
-def namespace_var(query):
-    """Namespace filter. Its default comes from the chart value dashboards.defaultNamespaces (the
-    chart replaces the placeholder): empty = All (a site with only production), or a list of
-    namespaces (a cluster that runs dev and prod side by side)."""
-    return query_var("Namespace", "Namespace", query, current="__NAMESPACE_CURRENT__")
 
 
 # Blackbox probes: a probe belongs to a team by its job, blackbox-exporter-<team>[-<suffix>]. The TCP
@@ -120,68 +109,109 @@ def team_status(group, svc, probe, replicas):
             f" and on ({group}) {usable})")
 
 
-STATUS_MAPPINGS = [{"type": "value", "options": {
-    "1": {"text": "Operational", "color": "green", "index": 0},
-    "0.5": {"text": "Degraded", "color": "orange", "index": 1},
-    "0.25": {"text": "Internal Outage", "color": "red", "index": 2},
-    "0": {"text": "Customer Outage", "color": "dark-red", "index": 3}}}]
-STATUS_THRESHOLDS = {"mode": "absolute", "steps": [{"color": "dark-red", "value": None},
-                                                   {"color": "red", "value": 0.25},
-                                                   {"color": "orange", "value": 0.5},
-                                                   {"color": "green", "value": 1}]}
-UPDOWN_MAPPINGS = [{"type": "value", "options": {
-    "1": {"text": "Up", "color": "green", "index": 0},
-    "0": {"text": "Down", "color": "red", "index": 1}}}]
-UPTIME_THRESHOLDS = {"mode": "absolute", "steps": [{"color": "red", "value": None},
-                                                   {"color": "orange", "value": 95},
-                                                   {"color": "green", "value": 99.5}]}
-GREEN = {"mode": "absolute", "steps": [{"color": "green", "value": None}]}
+# ---- Grafana building blocks ----
+
+def value_mappings(options):
+    """Value mappings from {value: (text, color)} (text None = keep the value)."""
+    return [dm.ValueMap(options={v: dm.ValueMappingResult(text=t, color=c, index=i)
+                                 for i, (v, (t, c)) in enumerate(options.items())})]
 
 
-def target(expr, legend="", ref="A", instant=True, fmt="time_series"):
-    return {"datasource": DS, "editorMode": "code", "expr": expr, "legendFormat": legend,
-            "refId": ref, "instant": instant, "range": not instant, "format": fmt}
+def null_mapping(text, match=dm.SpecialValueMatch.NULL):
+    """Show `text` (no color) where there is no value."""
+    return dm.SpecialValueMap(options=dm.DashboardSpecialValueMapOptions(
+        match=match, result=dm.ValueMappingResult(text=text, color="transparent", index=0)))
 
 
-def stat(pid, title, pos, targets, unit="", mappings=None, thresholds=None, desc="", links=None,
-         text_mode="value_and_name", decimals=None, orientation="auto"):
-    return {
-        "id": pid, "type": "stat", "title": title, "description": desc, "datasource": DS,
-        "gridPos": pos, "targets": targets,
-        "fieldConfig": {"defaults": {
-            "unit": unit, "decimals": 2 if unit == "percent" and decimals is None else decimals,
-            "mappings": mappings or [], "thresholds": thresholds or GREEN,
-            "color": {"mode": "thresholds"}, "links": links or []}, "overrides": []},
-        "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
-                    "colorMode": "background", "graphMode": "none", "justifyMode": "center",
-                    "textMode": text_mode, "orientation": orientation, "wideLayout": True,
-                    "showPercentChange": False},
-    }
+def thresholds(base, *steps):
+    """Absolute thresholds: `base` color, then (value, color) steps."""
+    return gd.ThresholdsConfig().mode(dm.ThresholdsMode.ABSOLUTE).steps(
+        [dm.Threshold(value=None, color=base)] + [dm.Threshold(value=v, color=c) for v, c in steps])
+
+
+def prop(prop_id, value):
+    """A field override property."""
+    return dm.DynamicConfigValue(id_val=prop_id, value=value)
+
+
+def transform(transform_id, options):
+    return dm.DataTransformerConfig(id_val=transform_id, options=options)
+
+
+STATUS_MAPPINGS = value_mappings({"1": ("Operational", "green"), "0.5": ("Degraded", "orange"),
+                                  "0.25": ("Internal Outage", "purple"), "0": ("Customer Outage", "red")})
+STATUS_THRESHOLDS = thresholds("red", (0.25, "purple"), (0.5, "orange"), (1, "green"))
+UPDOWN_MAPPINGS = value_mappings({"1": ("Up", "green"), "0": ("Down", "red")})
+UPTIME_THRESHOLDS = thresholds("red", (95, "orange"), (99.5, "green"))
+DAYS_LEFT_THRESHOLDS = thresholds("red", (14, "orange"), (30, "green"))
+
+
+def query(expr, legend="", ref="A", instant=True, table=False):
+    """A Prometheus query: instant (stat, table) or range (time series, status history)."""
+    q = (gp.Dataquery().datasource(DS).editor_mode(pm.QueryEditorMode.CODE).expr(expr)
+         .legend_format(legend).ref_id(ref))
+    q = q.instant() if instant else q.range()
+    return q.format(pm.PromQueryFormat.TABLE) if table else q
+
+
+def stat_panel(pid, title, grid_pos, *queries):
+    """A stat panel with the options the status tiles share: the last value per series, the tile
+    colored by thresholds (green unless set), one tile per series."""
+    return (gs.Panel().id(pid).title(title).datasource(DS).grid_pos(dm.GridPos(**grid_pos))
+            .targets(list(queries))
+            .reduce_options(gc.ReduceDataOptions().calcs(["lastNotNull"]).fields("").values(False))
+            .color_scheme(gd.FieldColor().mode(dm.FieldColorModeId.THRESHOLDS))
+            .thresholds(thresholds("green"))
+            .color_mode(cm.BigValueColorMode.BACKGROUND).graph_mode(cm.BigValueGraphMode.NONE)
+            .justify_mode(cm.BigValueJustifyMode.CENTER).text_mode(cm.BigValueTextMode.VALUE_AND_NAME)
+            .wide_layout(True).show_percent_change(False))
 
 
 def row(pid, title, y, repeat=None):
-    r = {"id": pid, "type": "row", "title": title, "collapsed": False,
-         "gridPos": {"h": 1, "w": 24, "x": 0, "y": y}, "panels": []}
-    if repeat:
-        r["repeat"] = repeat
-    return r
+    r = gd.Row(title).id(pid).grid_pos(dm.GridPos(h=1, w=24, x=0, y=y))
+    return r.repeat(repeat) if repeat else r
 
 
-def dashboard(uid, title, description, tags, panels, templating, links):
-    return {
-        "id": None, "uid": uid, "title": title, "description": description, "tags": tags,
-        "timezone": "browser", "editable": False, "refresh": "1m",
-        "time": {"from": "now-24h", "to": "now"}, "schemaVersion": 41, "graphTooltip": 1,
-        "templating": {"list": templating}, "panels": panels, "annotations": {"list": []},
-        "links": links,
-    }
+def query_var(name, label, expr, multi=True, regex=""):
+    """A Prometheus query variable, refreshed with the time range, sorted alphabetically.
+    multi: several values and All (.*). A query_result(...) expression lists query results."""
+    v = (gd.QueryVariable(name).label(label).datasource(DS)
+         .query({"query": expr, "refId": f"{name}-q",
+                 "qryType": 3 if expr.startswith("query_result(") else 1})
+         .definition(expr).refresh(dm.VariableRefresh.ON_TIME_RANGE_CHANGED)
+         .sort(dm.VariableSort.ALPHABETICAL_ASC).multi(multi).include_all(multi).regex(regex))
+    return v.all_value(".*").current(dm.VariableOption(text=["All"], value=["$__all"])) if multi else v
 
 
-# Dashboard links between the overview and the team dashboard; time and Namespace carry over.
-OVERVIEW_LINK = {"title": "MapColonies Status", "type": "link", "url": f"/d/{OVERVIEW_UID}",
-                 "icon": "dashboard", "keepTime": True, "includeVars": True, "targetBlank": False}
-TEAM_LINK = {"title": "Team status", "type": "link", "url": f"/d/{TEAM_UID}",
-             "icon": "dashboard", "keepTime": True, "includeVars": True, "targetBlank": False}
+def namespace_var(expr):
+    """Namespace filter. Its default comes from the chart value dashboards.defaultNamespaces (the
+    chart replaces the placeholders): empty = All (a site with only production), or a list of
+    namespaces (a cluster that runs dev and prod side by side)."""
+    return query_var("Namespace", "Namespace", expr).current(
+        dm.VariableOption(text="__NAMESPACE_TEXT__", value="__NAMESPACE_VALUE__"))
+
+
+def dashboard(uid, title, description, tags, panels, variables, links):
+    d = (gd.Dashboard(title).uid(uid).description(description).tags(tags).timezone("browser")
+         .readonly().refresh("1m").time("now-24h", "now").tooltip(dm.DashboardCursorSync.CROSSHAIR)
+         .variables(variables).links(links))
+    for p in panels:
+        d = d.with_row(p) if isinstance(p, gd.Row) else d.with_panel(p)
+    return d
+
+
+def dashboard_link(title, uid):
+    """A link between the overview and the team dashboard; time and Namespace carry over."""
+    return (gd.DashboardLink(title).type(dm.DashboardLinkType.LINK).url(f"/d/{uid}").icon("dashboard")
+            .keep_time(True).include_vars(True).target_blank(False))
+
+
+def data_link(title, url):
+    return gd.DashboardLink(title).url(url).target_blank(False)
+
+
+OVERVIEW_LINK = dashboard_link("MapColonies Status", OVERVIEW_UID)
+TEAM_LINK = dashboard_link("Team status", TEAM_UID)
 
 
 def team_url(team_expr):

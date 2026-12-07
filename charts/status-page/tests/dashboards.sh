@@ -18,9 +18,9 @@ up_selectors() { grep -oE 'up\{([^{}]|\$\{[A-Za-z_:]+\})*\}' || true; }
 exprs() { jq -r '[.panels[] | (., .panels[]?) | .targets[]?.expr] + [.templating.list[].definition] | .[]'; }
 
 # 0. the JSON is what the builders write (edit dashboard-builders/, then run build.py)
-python3 -B "$src/dashboard-builders/build.py" "$tmp/built"
+"${PYTHON:-python3}" -B "$src/dashboard-builders/build.py" "$tmp/built"
 diff -r "$tmp/built" "$src/files/dashboards" >/dev/null \
-  || fail "files/dashboards/ is not what dashboard-builders/build.py writes; run python3 dashboard-builders/build.py"
+  || fail "files/dashboards/ is not what dashboard-builders/build.py writes; run dashboard-builders/build.py"
 [ "$(cd "$src/files/dashboards" && ls *.json | tr '\n' ' ')" = "status-overview.json status-team.json " ] \
   || fail "expected exactly the overview and the team dashboard"
 
@@ -77,9 +77,11 @@ jq -e '.templating.list[] | select(.name == "team") | .type == "query" and .mult
        and contains("probe_success{job=~\"blackbox-exporter-.*\""))
   and .regex == "/mapcolonies_io_owner=\"([^\"]+)\"/"' <<<"$json" >/dev/null \
   || fail "$file: the team variable must list the mclabels owners and the probe teams"
-jq -e '[.panels[] | select(.title == "Uptime" or .title == "Uptime by component" or .title == "Services")
-  | (.fieldConfig.defaults.noValue == "No services") or (.fieldConfig.defaults.mappings | any(.options.result.text? == "No services"))]
-  | length == 3 and all' <<<"$json" >/dev/null || fail "$file: the service panels must read No services for a team without services"
+jq -e '[.panels[] | select(.title == "Uptime" or .title == "Uptime by component")
+  | .fieldConfig.defaults.mappings | any(.options.result.text? == "No services")]
+  | length == 2 and all' <<<"$json" >/dev/null || fail "$file: the uptime panels must read No services for a team without services"
+jq -e '[.panels[] | select(.title == "Services with downtime") | .fieldConfig.defaults.noValue == "No services with downtime"]
+  | length == 1 and all' <<<"$json" >/dev/null || fail "$file: Services with downtime must read No services with downtime when empty"
 jq -e '[.links[] | select(.url? == "/d/status-overview")] | length == 1' <<<"$json" >/dev/null || fail "$file: no link to the overview"
 
 # 4. the overview: every up selector filters on the Namespace variable; team tiles, endpoints and the

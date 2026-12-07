@@ -22,7 +22,7 @@ metadata:
     mapcolonies.io/grafana-dashboards-folder: {{ $dashboards.folder | default "Status Page" | quote }}
 data:
 {{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
-{{- $json := $.Files.Get $path | replace "__DATASOURCE_UID__" $dsUid | replace "\"__NAMESPACE_CURRENT__\"" (toJson $nsCurrent) }}
+{{- $json := $.Files.Get $path | replace "__DATASOURCE_UID__" $dsUid | replace "\"__NAMESPACE_TEXT__\"" (toJson $nsCurrent.text) | replace "\"__NAMESPACE_VALUE__\"" (toJson $nsCurrent.value) }}
 {{- if hasKey (fromJson $json) "Error" }}
 {{- fail (printf "%s: invalid JSON" $path) }}
 {{- end }}

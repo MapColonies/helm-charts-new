@@ -4,13 +4,16 @@
 
 Two dashboards: the overview (status-overview.json) and the team dashboard (status-team.json),
 where the team is a variable. Teams and namespaces come from the labels on `up`, so a new team or
-site needs no change here. Edit the builders, not the JSON; tests/dashboards.sh fails when the JSON
-is not what the builders write.
+site needs no change here. The dashboards are built with the Grafana Foundation SDK (pip install -r
+requirements.txt, Python 3.11+). Edit the builders, not the JSON; tests/dashboards.sh fails when the
+JSON is not what the builders write.
 """
 import json
 import os
 import shutil
 import sys
+
+from grafana_foundation_sdk.cog.encoder import JSONEncoder
 
 from common import OVERVIEW_UID, TEAM_UID
 from overview import DASH as OVERVIEW
@@ -27,7 +30,7 @@ def write(directory):
     os.makedirs(directory)
     for name, dash in dashboards().items():
         with open(os.path.join(directory, name), "w") as f:
-            json.dump(dash, f, indent=2, ensure_ascii=False)
+            json.dump(dash.build(), f, cls=JSONEncoder, indent=2, ensure_ascii=False)
             f.write("\n")
 
 
