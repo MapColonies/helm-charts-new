@@ -632,7 +632,7 @@
           }
         }
       ],
-      "interval": "1m",
+      "interval": "5m",
       "options": {
         "frameIndex": 0,
         "showHeader": true,

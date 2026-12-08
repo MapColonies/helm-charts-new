@@ -53,7 +53,8 @@ def service_issues_panel(pid, grid_pos, selector, by, present=None, renames=None
              "Value #D": "Last fully up", **(renames or {})}
     order = list(names)
     return (gt.Panel().id(pid).title("Service issues").datasource(DS).grid_pos(dm.GridPos(**grid_pos))
-            .interval("1m").max_data_points(1440)
+            # "Last fully up" checks every $__interval of the time range: 5m keeps it cheap (288 steps at 24h)
+            .interval("5m").max_data_points(1440)
             .description("Services with a replica down now (for over " + SETTLE + "): status, replicas up, "
                          "the last time all replicas were up, and the reason from the pod (kube-state-metrics, "
                          "where it watches the namespace).")
