@@ -89,39 +89,76 @@ def valid(inner, selector, by):
 GONE_WINDOW = "10m"
 
 
-def svc_up(selector, by, present=None):
-    """Per-service up (grouped by `by`, 1 if any replica is up). A service whose series disappeared
-    within GONE_WINDOW counts as 0. Services never up in EVER_UP_WINDOW are left out (see ever_up).
-    `by` must include namespace: the same service in two namespaces is two deployments, not two
-    replicas.
+def gone(selector, by, present=None):
+    """Services (grouped by `by`) whose series disappeared within GONE_WINDOW, value 1.
 
     A service is gone only if no series of it (namespace + name) is left in `present` (default
     `selector`; pass the selector without a criticality filter when `selector` has one): a rollout
-    that changes its labels (criticality, owner, ...) doesn't make it gone. The fallback applies only
-    while its namespace still has `up` series, so a monitoring outage or a namespace shut down as a
-    whole is a gap, not downtime."""
-    gone = valid(f"last_over_time({selector}[{GONE_WINDOW}])", selector, by)
+    that changes its labels (criticality, owner, ...) doesn't make it gone. Only while its namespace
+    still has `up` series, so a monitoring outage or a namespace shut down as a whole is a gap, not
+    downtime."""
+    last = valid(f"last_over_time({selector}[{GONE_WINDOW}])", selector, by)
+    return (f"((group by ({by}) ({last}) unless on (namespace, {SVC}) {fill(present or selector)})"
+            f" and on (namespace) (count by (namespace) (up) > 0))")
+
+
+def svc_up(selector, by, present=None):
+    """Per-service up (grouped by `by`, 1 if any replica is up), 0 for a gone service. Services never
+    up in EVER_UP_WINDOW are left out (see ever_up). `by` must include namespace: the same service in
+    two namespaces is two deployments, not two replicas."""
     return (f"(max by ({by}) ({valid(selector, selector, by)}) or on ({by}) "
-            f"((0 * group by ({by}) ({gone}) unless on (namespace, {SVC}) {fill(present or selector)})"
-            f" and on (namespace) (count by (namespace) (up) > 0)))")
+            f"(0 * {gone(selector, by, present)}))")
 
 
-def team_status(group, svc, probe, replicas):
-    """The 4-state status per `group` ("" = one status), shared by both dashboards.
+# Status, as on public status pages (Atlassian Statuspage, GitHub): from what users notice, worst
+# severity first. A failure counts only after SETTLE, so a single failed scrape or probe doesn't
+# change it.
+SETTLE = "2m"
+# A probe that passes but takes longer than this (seconds) is Degraded performance
+SLOW_PROBE_SECONDS = 2
+# Status values: severity, then audience (+INTERNAL_STEP when only internal users are affected)
+MAJOR, PARTIAL, DEGRADED, OPERATIONAL = 0, 0.3, 0.6, 1
+INTERNAL_STEP = 0.1
+# Issues tables only: a service with replicas down that still serves (no status impact)
+REDUCED_REDUNDANCY = 0.95
 
-    svc(crit) = per-service up of a criticality (None = all), see svc_up; probe(crit) = the team's
-    probe_success of a criticality, carrying the `group` labels; replicas = replica-level up.
-    Customer service/probe down -> 0, internal -> 0.25, a replica or unassigned service down -> 0.5,
-    else 1. Only a team with a usable signal (a service, or a probe) gets a status: targets that
-    never worked are left out, so without this a team with no signal would read Operational."""
-    usable = f"(group by ({group}) ({svc(None)}) or group by ({group}) ({probe(None)}))"
 
-    def crit_min(c):
-        return f"(min by ({group}) ({svc(c)} or {probe(c)}) or {usable})"
+def svc_share(selector, by, present=None):
+    """Per-service share of replicas up (a replica counts as down after SETTLE), 0 for a gone service."""
+    return (f"(avg by ({by}) ({valid(f'max_over_time({selector}[{SETTLE}])', selector, by)}) or on ({by}) "
+            f"(0 * {gone(selector, by, present)}))")
 
-    degraded = f"(min by ({group}) ({replicas} or {svc(None)}) or {usable})"
-    return (f"(({crit_min('customer')} * (0.25 + 0.25 * {crit_min('internal')} * (1 + 2 * {degraded})))"
-            f" and on ({group}) {usable})")
+
+def svc_severity(share):
+    """A service's severity from its replica share: none up = Major outage, under half up = Partial
+    outage, else Operational (the other replicas still serve; the issues tables list it)."""
+    return f"({PARTIAL} * ({share} > bool 0) + {OPERATIONAL - PARTIAL} * ({share} >= bool 0.5))"
+
+
+def probe_severity(job_regex):
+    """Per-probe severity: failing = Major outage (the endpoint is down), slower than
+    SLOW_PROBE_SECONDS = Degraded performance, else Operational. Probes without a criticality label
+    count as customer."""
+    ok = in_env(f"max_over_time({probe_selector(job_regex)}[{SETTLE}])")
+    fast = in_env(f"min_over_time({probe_selector(job_regex, metric='probe_duration_seconds')}[{SETTLE}])")
+    # a probe without a duration series counts as fast
+    fast_ok = f"(({fast} <= bool {SLOW_PROBE_SECONDS}) or ({ok} * 0 + 1))"
+    sev = f"({DEGRADED} * ({ok} > bool 0) + {OPERATIONAL - DEGRADED} * (({ok} > bool 0) * {fast_ok}))"
+    return f'label_replace({sev}, "criticality", "customer", "criticality", "")'
+
+
+def by_audience(severity, label):
+    """The status value: severity, +INTERNAL_STEP when `label` (criticality) isn't customer."""
+    customer = f'label_replace(vector(1), "{label}", "customer", "", "")'
+    other = f"({severity} unless on ({label}) {customer})"
+    return (f"(({severity} and on ({label}) {customer}) or "
+            f"({other} + {INTERNAL_STEP} * ({other} < bool {OPERATIONAL})))")
+
+
+def team_status(group, services, probes):
+    """The status per `group` ("" = one status), shared by both dashboards: the worst status of the
+    group's services and probes (each a by_audience value). A team with neither gets no status."""
+    return f"min by ({group}) ({services} or {probes})"
 
 
 # ---- Grafana building blocks ----
@@ -153,9 +190,20 @@ def transform(transform_id, options):
     return dm.DataTransformerConfig(id_val=transform_id, options=options)
 
 
-STATUS_MAPPINGS = value_mappings({"1": ("Operational", "green"), "0.5": ("Degraded", "orange"),
-                                  "0.25": ("Internal Outage", "purple"), "0": ("Customer Outage", "red")})
-STATUS_THRESHOLDS = thresholds("red", (0.25, "purple"), (0.5, "orange"), (1, "green"))
+STATUS_LEVELS = [  # (from, to, text, color), from the status values above
+    (MAJOR, MAJOR + 0.05, "Major outage · customers", "red"),
+    (MAJOR + 0.05, PARTIAL - 0.1, "Major outage · internal", "red"),
+    (PARTIAL - 0.1, PARTIAL + 0.05, "Partial outage · customers", "orange"),
+    (PARTIAL + 0.05, DEGRADED - 0.1, "Partial outage · internal", "orange"),
+    (DEGRADED - 0.1, DEGRADED + 0.05, "Degraded performance · customers", "yellow"),
+    (DEGRADED + 0.05, REDUCED_REDUNDANCY - 0.02, "Degraded performance · internal", "yellow"),
+    (REDUCED_REDUNDANCY - 0.02, OPERATIONAL - 0.01, "Operational · replicas down", "blue"),
+    (OPERATIONAL - 0.01, OPERATIONAL, "Operational", "green"),
+]
+STATUS_MAPPINGS = [dm.RangeMap(options=dm.DashboardRangeMapOptions(
+    from_val=round(lo, 2), to=round(hi, 2), result=dm.ValueMappingResult(text=text, color=color, index=i)))
+    for i, (lo, hi, text, color) in enumerate(STATUS_LEVELS)]
+STATUS_THRESHOLDS = thresholds("red", *((round(lo, 2), color) for lo, _, _, color in STATUS_LEVELS[2:]))
 UPDOWN_MAPPINGS = value_mappings({"1": ("Up", "green"), "0": ("Down", "red")})
 UPTIME_THRESHOLDS = thresholds("red", (95, "orange"), (99.5, "green"))
 DAYS_LEFT_THRESHOLDS = thresholds("red", (14, "orange"), (30, "green"))

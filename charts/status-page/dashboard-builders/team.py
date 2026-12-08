@@ -9,19 +9,23 @@ from grafana_foundation_sdk.models import common as cm
 from grafana_foundation_sdk.models import dashboard as dm
 from grafana_foundation_sdk.models import text as tm
 
-from common import (CRIT, COMP, DS, EVER_UP_WINDOW, GONE_WINDOW, OVERVIEW_LINK, OWN, PART,
-                    STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TEAM_UID, UPDOWN_MAPPINGS,
-                    UPTIME_THRESHOLDS, ENV_NS, dashboard, environment_var, in_env, null_mapping, probe_selector,
-                    probe_team, probes, query,
-                    query_var, row, stat_panel, svc_up, team_status, thresholds, valid)
+from common import (CRIT, COMP, DS, ENV_NS, EVER_UP_WINDOW, GONE_WINDOW, OVERVIEW_LINK, OWN, PART, SETTLE,
+                    SLOW_PROBE_SECONDS, STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TEAM_UID, UPDOWN_MAPPINGS,
+                    UPTIME_THRESHOLDS, by_audience, dashboard, environment_var, in_env, null_mapping,
+                    probe_selector, probe_severity, probe_team, probes, query, query_var, row, stat_panel,
+                    svc_severity, svc_share, svc_up, team_status, thresholds, valid)
 from failing_probes import failing_probes_panel
+from issues import service_issues_panel
 
-LEGEND = """#### Status
-- 🟢 **Operational** – all services and replicas up
-- 🟠 **Degraded** – a replica, or a service without criticality, is down
+LEGEND = """#### Status (as users notice it; the worst of the team's services and endpoints)
+- 🔴 **Major outage** – a service has no replica up, or an endpoint probe fails
+- 🟠 **Partial outage** – a service has fewer than half its replicas up
+- 🟡 **Degraded performance** – an endpoint answers slower than """ + str(SLOW_PROBE_SECONDS) + """s
+- 🟢 **Operational** – replicas may be down while the others serve (see Service issues)
+- · *customers* / · *internal* – who is affected (criticality; unassigned counts as internal)
 - **No data** – the team has no probe and no service that was up in the last """ + EVER_UP_WINDOW + """
-- 🟣 **Internal Outage** – an `internal` service or probe is down
-- 🔴 **Customer Outage** – a `customer` service or probe is down
+
+A failure counts after """ + SETTLE + """.
 
 #### Criticality (`mclabels.criticality`)
 - `customer` – external users notice within minutes if it is down
@@ -54,13 +58,9 @@ def team_dashboard():
     # deployments, so a healthy one doesn't hide the other one being down
     by = f"namespace, {CRIT}, {PART}, {COMP}, {SVC}"
 
-    def svc(crit=None, extra=""):
-        """Per-service up of a criticality (None = all), see common.svc_up."""
-        parts = [p for p in (extra, crit and f'{CRIT}="{crit}"') if p]
-        return svc_up(sel(", ".join(parts)), by, present=sel(extra))
-
-    def probe(crit=None):
-        return probes(PROBE_JOBS, crit)
+    def svc(extra=""):
+        """Per-service up, see common.svc_up."""
+        return svc_up(sel(extra), by, present=sel())
 
     def uptime(group, extra=""):
         # subquery step = $__interval (panel interval 1m, maxDataPoints 1440): 1m at 24h, ~30m at 30d
@@ -69,7 +69,8 @@ def team_dashboard():
     # a team with no service (only probes): its probe uptime, labelled "<criticality> (probes)"
     probe_uptime = (f'avg by ({CRIT}) (label_replace(label_replace({in_env(f'avg_over_time({probe_selector(PROBE_JOBS)}[$__range])')} * 100, '
                     f'"criticality", "customer", "criticality", ""), "{CRIT}", "$1 (probes)", "criticality", "(.+)"))')
-    status = team_status("", svc, probe, valid(sel(), sel(), by))
+    status = team_status("", by_audience(svc_severity(svc_share(sel(), by)), CRIT),
+                         by_audience(probe_severity(PROBE_JOBS), "criticality"))
     no_services = [null_mapping("No services")]
 
     def uptime_stat(pid, title, grid_pos, expr, legend):
@@ -97,17 +98,18 @@ def team_dashboard():
         gx.Panel().id(4).title("Status Legend").grid_pos(dm.GridPos(h=7, w=7, x=17, y=1))
         .mode(tm.TextMode.MARKDOWN).content(LEGEND),
         stat_panel(8, "Endpoints (blackbox probes)", {"h": 5, "w": 24, "x": 0, "y": 8},
-                   query(f'label_replace(label_replace({probe()}, "url", "$1", "instance", "https?://([^?]+).*"), '
+                   query(f'label_replace(label_replace({probes(PROBE_JOBS)}, "url", "$1", "instance", "https?://([^?]+).*"), '
                          '"criticality", "customer", "criticality", "")', "{{url}} ({{criticality}})"))
         .mappings(UPDOWN_MAPPINGS).text(gc.VizTextDisplayOptions().title_size(11).value_size(26))
         .description(f"URLs probed by blackbox-exporter-{TEAM}. Down on a customer probe = Customer Outage, "
                      "on an internal probe = Internal Outage. Probes without a criticality label count as customer."),
+        service_issues_panel(10, {"h": 7, "w": 24, "x": 0, "y": 19}, sel(), by),
         failing_probes_panel(9, {"h": 6, "w": 24, "x": 0, "y": 13}, PROBE_JOBS),
-        row(5, "$part_of", 19, repeat="part_of"),
-        uptime_stat(6, "Uptime by component", {"h": 8, "w": 8, "x": 0, "y": 20},
+        row(5, "$part_of", 26, repeat="part_of"),
+        uptime_stat(6, "Uptime by component", {"h": 8, "w": 8, "x": 0, "y": 27},
                     uptime(f"{COMP}, {CRIT}", f'{PART}=~"$part_of"'), "{{" + COMP + "}} ({{" + CRIT + "}})"),
         gh.Panel().id(7).title("Services with downtime").datasource(DS)
-        .grid_pos(dm.GridPos(h=8, w=16, x=8, y=20)).interval("1m").max_data_points(120)
+        .grid_pos(dm.GridPos(h=8, w=16, x=8, y=27)).interval("1m").max_data_points(120)
         .with_target(query(with_downtime, "{{" + SVC + "}} ({{namespace}})", instant=False))
         .unit("percentunit").min(0).max(1).color_scheme(gd.FieldColor().mode(dm.FieldColorModeId.THRESHOLDS))
         .no_value("No services with downtime")

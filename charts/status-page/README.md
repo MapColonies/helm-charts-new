@@ -37,8 +37,8 @@ dashboards:
 
 | Dashboard | UID | Shows |
 | --- | --- | --- |
-| MapColonies Status | `status-overview` | One status tile per team (click opens the team dashboard), customer endpoints, failing probes, uptime by team and criticality, core infrastructure (TCP probes, a table of TLS certificate days left), firing alerts |
-| Team Status | `status-team` | The selected team's status, customer/internal uptime, endpoint probes, failing probes, and a row per `partOf` with uptime per component and a status history of the services with downtime |
+| MapColonies Status | `status-overview` | One status tile per team (click opens the team dashboard), customer endpoints, service issues, endpoint issues, uptime by team and criticality, core infrastructure (TCP probes, a table of TLS certificate days left), firing alerts |
+| Team Status | `status-team` | The selected team's status, customer/internal uptime, endpoint probes, endpoint issues, service issues, and a row per `partOf` with uptime per component and a status history of the services with downtime |
 
 Both dashboards have an **Environment** variable, one environment at a time. A service belongs to the
 environment that lists its namespace; a service in a namespace no environment lists isn't shown. A
@@ -51,10 +51,26 @@ dashboard has a **Team** variable listing every `mapcolonies_io_owner` and every
 gets a tile and a team page as soon as its services carry the label. A team with only probes shows
 its probe uptime.
 
-**Status** (4 states): Operational (1, green), Degraded (0.5, orange: a replica or a service without
-criticality is down), Internal Outage (0.25, purple: an `internal` service or probe is down), Customer
-Outage (0, red: a `customer` service or probe is down). A probe target labelled `criticality: "internal"` in the
-Prometheus scrape config counts as internal; any other probe counts as customer. A team with no
+**Status**, as on public status pages (Atlassian Statuspage, GitHub): from what users notice, the
+worst of the team's services and endpoints. A failure counts after 2 minutes.
+
+| Status | When |
+| --- | --- |
+| Major outage (red) | a service has no replica up, or an endpoint probe fails |
+| Partial outage (orange) | a service has fewer than half its replicas up |
+| Degraded performance (yellow) | an endpoint probe passes but takes over 2s |
+| Operational (green) | otherwise, also with replicas down while the others serve |
+
+Each status says who is affected: *customers* or *internal* (`mclabels.criticality`; services without
+it count as internal, probes without a `criticality` label in the scrape config as customer). At the
+same severity, customers rank before internal.
+
+**Service issues** lists every service with a replica down now, also when it's still Operational:
+its status, replicas up, the last time all replicas were up, and the reason from the pod
+(kube-state-metrics: a waiting reason such as `CrashLoopBackOff`, a ready pod whose metrics endpoint
+doesn't answer, or a pod not ready; "scrape failing" where kube-state-metrics doesn't watch the
+namespace). **Endpoint issues** lists the failing or slow probes with their status, HTTP status,
+last success and failed share. A team with no
 probe and no service that was up in the last 7 days has no usable signal: it gets no status (no
 tile on the overview, no value on its page) instead of Operational.
 

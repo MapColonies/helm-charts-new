@@ -47,8 +47,11 @@ declare -A q=(
   [ENDPOINTS_PROD]="status-overview.json|Customer endpoints (blackbox probes)|prod"
   [ENDPOINTS_DEV]="status-overview.json|Customer endpoints (blackbox probes)|dev"
   [TEAM_STATUS_DEV]="status-overview.json|Team status|dev"
-  [FAILING]="status-overview.json|Failing probes||A"
-  [FAILING_STATUS]="status-overview.json|Failing probes||B"
+  [FAILING]="status-overview.json|Endpoint issues||A"
+  [ISSUES]="status-team.json|Service issues||A"
+  [ISSUES_UP]="status-team.json|Service issues||B"
+  [ISSUES_REPLICAS]="status-team.json|Service issues||C"
+  [FAILING_STATUS]="status-overview.json|Endpoint issues||B"
 )
 cp tests/dashboard-queries.test.yaml "$work/test.yaml"
 for k in "${!q[@]}"; do

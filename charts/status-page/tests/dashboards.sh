@@ -53,9 +53,13 @@ for f in "$src"/files/dashboards/*.json; do
     || fail "$file: stat, gauge and table queries must be instant"
   jq -e '[.panels[] | (., .panels[]?) | .fieldConfig.defaults? | select(.unit == "percentunit" and has("max")) | .max == 1] | all' <<<"$json" >/dev/null \
     || fail "$file: percentunit panels must have max 1"
-  # the 4-state status values must all be mapped
-  jq -e '[.panels[] | select(.title == "Status" or .title == "Team status") | .fieldConfig.defaults.mappings[0].options | keys]
-    | all(. == ["0", "0.25", "0.5", "1"])' <<<"$json" >/dev/null || fail "$file: status mappings must cover 0, 0.25, 0.5 and 1"
+  # every status value maps to exactly one status (range mappings), on the status panels and the issues tables
+  jq -e '[.panels[] | select(.title == "Status" or .title == "Team status") | .fieldConfig.defaults.mappings]
+    + [.panels[] | select(.title == "Service issues" or .title == "Endpoint issues") | .fieldConfig.overrides[]
+       | select(.matcher.options == "Status") | .properties[] | select(.id == "mappings") | .value]
+    | length >= 2 and all(. as $m | [0, 0.1, 0.3, 0.4, 0.6, 0.7, 0.95, 1]
+        | all(. as $v | [$m[] | select(.type == "range" and .options.from <= $v and $v <= .options.to)] | length == 1))' \
+    <<<"$json" >/dev/null || fail "$file: status mappings must map each status value once"
 done
 
 # 3. the team dashboard shows only the selected team: every up selector filters on owner="${team}"
@@ -105,7 +109,7 @@ probe_env() { dashboard_json "$1" <<<"$2" | jq -r '[.panels[] | .targets[]?.expr
 for f in status-overview.json status-team.json; do
   [ "$(env_var $f "$out")" = '{"type":"custom","query":"All : .*","current":{"text":"All","value":".*"},"multi":false,"includeAll":false}' ] \
     || fail "$f: without dashboards.environments the Environment must be All"
-  grep -qF 'label_replace(probe_success{' <<<"$(probe_env $f "$out")" && grep -qF ', "environment", "All", "", "")' <<<"$(probe_env $f "$out")" \
+  grep -qF 'label_replace(max_over_time(probe_success{' <<<"$(probe_env $f "$out")" && grep -qF ', "environment", "All", "", "")' <<<"$(probe_env $f "$out")" \
     || fail "$f: without dashboards.environments every probe must be in All"
 done
 envs=(--set-json 'dashboards.environments=[{"name":"prod","namespaces":["prod","infra-services"]},{"name":"dev","namespaces":["infra-dev","raster-dev"],"probeTargets":".*-dev([.:/].*)?"}]')
@@ -113,7 +117,7 @@ out_env=$(render "${envs[@]}" --set dashboards.defaultEnvironment=dev)
 for f in status-overview.json status-team.json; do
   [ "$(env_var $f "$out_env")" = '{"type":"custom","query":"prod : prod|infra-services,dev : infra-dev|raster-dev","current":{"text":"dev","value":"infra-dev|raster-dev"},"multi":false,"includeAll":false}' ] \
     || fail "$f: dashboards.environments must set the Environment options and default"
-  grep -qF 'label_replace(label_replace(probe_success{' <<<"$(probe_env $f "$out_env")" \
+  grep -qF 'label_replace(label_replace(max_over_time(probe_success{' <<<"$(probe_env $f "$out_env")" \
     && grep -qF ', "environment", "prod", "", ""), "environment", "dev", "instance", ".*-dev([.:/].*)?")' <<<"$(probe_env $f "$out_env")" \
     || fail "$f: probes must get their environment from their target"
 done

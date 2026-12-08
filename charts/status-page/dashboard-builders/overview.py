@@ -6,12 +6,13 @@ from grafana_foundation_sdk.models import common as cm
 from grafana_foundation_sdk.models import dashboard as dm
 from grafana_foundation_sdk.models import text as tm
 
-from common import (COMP, CRIT, DAYS_LEFT_THRESHOLDS, DS, OVERVIEW_UID, OWN, PART, STATUS_MAPPINGS,
-                    STATUS_THRESHOLDS, SVC, TCP_JOB, TEAM_LINK, UPDOWN_MAPPINGS, UPTIME_THRESHOLDS,
-                    ENV_NS, data_link, dashboard, environment_var, in_env, null_mapping, probe_team, probes, prop, query,
-                    row, stat_panel, svc_up, team_status, team_url, thresholds, transform, valid,
-                    value_mappings)
+from common import (COMP, CRIT, DAYS_LEFT_THRESHOLDS, DS, ENV_NS, OVERVIEW_UID, OWN, PART, SETTLE,
+                    SLOW_PROBE_SECONDS, STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TCP_JOB, TEAM_LINK,
+                    UPDOWN_MAPPINGS, UPTIME_THRESHOLDS, by_audience, data_link, dashboard, environment_var,
+                    in_env, null_mapping, probe_severity, probe_team, probes, prop, query, row, stat_panel,
+                    svc_severity, svc_share, svc_up, team_status, team_url, thresholds, transform, value_mappings)
 from failing_probes import failing_probes_panel
+from issues import service_issues_panel
 
 # Every team is a mclabels owner; a tile opens the team dashboard with that team selected.
 NS = ENV_NS
@@ -21,16 +22,8 @@ BY = f"{OWN}, namespace, {CRIT}, {PART}, {COMP}, {SVC}"
 PROBE_JOBS = "blackbox-exporter-.*"
 
 
-def svc(c):
-    sel = UPSEL if c is None else f'up{{{OWN}!="", {NS}, {CRIT}="{c}"}}'
-    return svc_up(sel, BY, present=UPSEL)
-
-
-def probe(c):
-    return probe_team(probes(PROBE_JOBS, c), OWN)
-
-
-STATUS = team_status(OWN, svc, probe, valid(UPSEL, UPSEL, BY))
+STATUS = team_status(OWN, by_audience(svc_severity(svc_share(UPSEL, BY)), CRIT),
+                     probe_team(by_audience(probe_severity(PROBE_JOBS), "criticality"), OWN))
 UPTIME = f"avg by ({OWN}, {CRIT}) (avg_over_time({svc_up(UPSEL, BY)}[$__range:$__interval])) * 100"
 PROBES = f"min by (team) ({probe_team(probes(PROBE_JOBS, 'customer'), 'team')})"
 TCP = f'probe_success{{job="{TCP_JOB}"}}'
@@ -53,8 +46,15 @@ def team_link(label):
                       team_url("${__field.labels." + label + "}"))]
 
 
-LEGEND = """**Team status** (from `up` + mclabels, click a tile to open the team page)
-🟢 Operational · 🟠 Degraded (replica / unassigned service down) · 🟣 Internal Outage (`internal` service down) · 🔴 Customer Outage (`customer` service down **or** a blackbox endpoint probe fails)
+LEGEND = """**Team status**: the worst status of the team's services and endpoints, as users notice it (click a tile for the team page)
+🔴 **Major outage**: a service has no replica up, or an endpoint probe fails
+🟠 **Partial outage**: a service has fewer than half its replicas up
+🟡 **Degraded performance**: an endpoint answers slower than """ + str(SLOW_PROBE_SECONDS) + """s
+🔵 **Operational · replicas down** (issues table only): replicas down, the others still serve
+🟢 **Operational**
+· *customers* / · *internal*: who is affected (`mclabels.criticality`; unassigned counts as internal). A failure counts after """ + SETTLE + """.
+
+**Service issues** / **Endpoint issues**: what is not fully up now, since when, and why.
 
 **Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.
 
@@ -69,7 +69,7 @@ A service counts only if one of its replicas was scraped successfully in the las
 SEVERITY_COLORS = {"critical": "red", "warning": "orange", "info": "blue"}
 
 alerts_by_severity = (
-    tiles(10, "Firing alerts by severity", {"h": 8, "w": 6, "x": 0, "y": 35}, ALERTS_BY_SEV, "{{severity}}")
+    tiles(10, "Firing alerts by severity", {"h": 8, "w": 6, "x": 0, "y": 44}, ALERTS_BY_SEV, "{{severity}}")
     .thresholds(thresholds("blue")).description("Currently firing Prometheus alerts by severity."))
 for severity, color in SEVERITY_COLORS.items():
     alerts_by_severity.override_by_name(severity, [prop("color", {"mode": "fixed", "fixedColor": color})])
@@ -85,8 +85,9 @@ panels = [
     tiles(4, "Customer endpoints (blackbox probes)", {"h": 4, "w": 18, "x": 0, "y": 7}, PROBES, "{{team}}")
     .mappings(UPDOWN_MAPPINGS).data_links(team_link("team"))
     .description("URLs probed by blackbox-exporter-<team>. Down = at least one URL of the team fails."),
-    failing_probes_panel(12, {"h": 6, "w": 24, "x": 0, "y": 11}, PROBE_JOBS),
-    gt.Panel().id(5).title("Uptime by team (%)").datasource(DS).grid_pos(dm.GridPos(h=9, w=24, x=0, y=17))
+    service_issues_panel(13, {"h": 8, "w": 24, "x": 0, "y": 11}, UPSEL, BY, renames={OWN: "Team"}),
+    failing_probes_panel(12, {"h": 7, "w": 24, "x": 0, "y": 19}, PROBE_JOBS),
+    gt.Panel().id(5).title("Uptime by team (%)").datasource(DS).grid_pos(dm.GridPos(h=9, w=24, x=0, y=26))
     .interval("1m").max_data_points(1440).with_target(query(UPTIME, table=True))
     .transformations([
         transform("groupingToMatrix", {"columnField": CRIT, "rowField": OWN, "valueField": "Value",
@@ -101,11 +102,11 @@ panels = [
     .override_by_name("Team", [prop("custom.cellOptions", cm.TableAutoCellOptions()),
                                prop("links", [{"title": "Open team page", "url": team_url("${__value.raw}")}])])
     .show_header(True).cell_height(cm.TableCellHeight.SM),
-    row(6, "Infrastructure", 26),
-    tiles(7, "Core infrastructure (TCP)", {"h": 7, "w": 10, "x": 0, "y": 27}, TCP, "{{instance}}")
+    row(6, "Infrastructure", 35),
+    tiles(7, "Core infrastructure (TCP)", {"h": 7, "w": 10, "x": 0, "y": 36}, TCP, "{{instance}}")
     .mappings(UPDOWN_MAPPINGS).description("blackbox TCP probes: S3, PostgreSQL, SFTPGo."),
     gt.Panel().id(8).title("TLS certificates — days left").datasource(DS)
-    .grid_pos(dm.GridPos(h=7, w=14, x=10, y=27)).with_target(query(CERTS, table=True))
+    .grid_pos(dm.GridPos(h=7, w=14, x=10, y=36)).with_target(query(CERTS, table=True))
     .description("Earliest certificate expiry per probed host (probe_ssl_earliest_cert_expiry), "
                  "soonest first.")
     .transformations([
@@ -118,9 +119,9 @@ panels = [
             mode=cm.TableCellBackgroundDisplayMode.BASIC)),
         prop("custom.align", "center"), prop("custom.width", 160)])
     .show_header(True).cell_height(cm.TableCellHeight.SM),
-    row(9, "Alerts", 34),
+    row(9, "Alerts", 43),
     alerts_by_severity,
-    gt.Panel().id(11).title("Firing alerts").datasource(DS).grid_pos(dm.GridPos(h=8, w=18, x=6, y=35))
+    gt.Panel().id(11).title("Firing alerts").datasource(DS).grid_pos(dm.GridPos(h=8, w=18, x=6, y=44))
     .with_target(query(ALERTS_TABLE, table=True))
     .transformations([
         transform("organize", {

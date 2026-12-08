@@ -1,6 +1,6 @@
-"""'Failing probes' table panel, shared by the overview and team dashboards.
+"""'Endpoint issues' table panel, shared by the overview and team dashboards.
 
-Lists every blackbox probe that is failing *now*, with the details needed to triage it.
+Lists every blackbox probe that is failing or slow *now*, with its status and the details needed to triage it.
 """
 
 from grafana_foundation_sdk.builders import common as gc
@@ -8,14 +8,16 @@ from grafana_foundation_sdk.builders import table as gt
 from grafana_foundation_sdk.models import common as cm
 from grafana_foundation_sdk.models import dashboard as dm
 
-from common import DS, in_env, probe_selector, probe_team, probes, prop, query, transform, value_mappings
+from common import (DS, STATUS_MAPPINGS, by_audience, in_env, probe_selector, probe_severity, probe_team, probes,
+                    prop, query, transform, value_mappings)
 
 
 def failing_probes_panel(pid, grid_pos, job_regex):
     def sel(metric):
         return probes(job_regex, metric=metric)
 
-    fail = f"({sel('probe_success')} == 0)"
+    # probes not Operational: failing or slow (see common.probe_severity), valued by their status
+    fail = f"({by_audience(probe_severity(job_regex), 'criticality')} < 1)"
 
     def norm(expr):
         # probes without a criticality label count as customer
@@ -39,22 +41,27 @@ def failing_probes_panel(pid, grid_pos, job_regex):
 
     color_text = cm.TableColorTextCellOptions()
     red = {"mode": "fixed", "fixedColor": "red"}
-    return (gt.Panel().id(pid).title("Failing probes").datasource(DS).grid_pos(dm.GridPos(**grid_pos))
+    return (gt.Panel().id(pid).title("Endpoint issues").datasource(DS).grid_pos(dm.GridPos(**grid_pos))
             .interval("1m").max_data_points(1440)
-            .description("Blackbox probes failing right now. Empty = all probes pass.")
+            .description("Blackbox probes failing or slow right now, with their status. Empty = all probes pass.")
             .targets([query(q, ref=r, table=True) for r, q in queries.items()])
             .transformations([
                 transform("merge", {}),
                 transform("organize", {
-                    "excludeByName": {"Time": True, "Value #A": True},
-                    "indexByName": {"team": 0, "criticality": 1, "instance": 2, "Value #B": 3, "Value #E": 4,
-                                    "Value #D": 5, "Value #C": 6, "Value #F": 7, "job": 8},
+                    "excludeByName": {"Time": True, "environment": True},
+                    "indexByName": {"team": 0, "criticality": 1, "instance": 2, "Value #A": 3, "Value #B": 4,
+                                    "Value #E": 5, "Value #D": 6, "Value #C": 7, "Value #F": 8, "job": 9},
                     "renameByName": {"team": "Team", "criticality": "Criticality", "instance": "URL",
-                                     "job": "Probe job",
+                                     "job": "Probe job", "Value #A": "Status",
                                      "Value #B": "HTTP status", "Value #C": "Probe duration",
                                      "Value #D": "Failed % (time range)", "Value #E": "Last success",
                                      "Value #F": "Body check failed"}})])
-            .no_value("✅ No failing probes").align(cm.FieldTextAlignment.LEFT).filterable(True)
+            .no_value("✅ All endpoints up").align(cm.FieldTextAlignment.LEFT).filterable(True)
+            .override_by_name("Status", [
+                prop("mappings", STATUS_MAPPINGS),
+                prop("custom.cellOptions", cm.TableColoredBackgroundCellOptions(
+                    mode=cm.TableCellBackgroundDisplayMode.BASIC)),
+                prop("custom.width", 250)])
             .override_by_name("HTTP status", [
                 prop("custom.cellOptions", color_text), prop("color", red),
                 prop("mappings", value_mappings({k: (v, None) for k, v in status_text.items()})),
