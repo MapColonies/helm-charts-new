@@ -86,6 +86,10 @@ def fill(inner):
 # A service counts only if one of its replicas was up at least once in the 7 days before the end of
 # the time range. Targets that were never scraped successfully (a scrape annotation on a pod without
 # a metrics endpoint) would otherwise show as a down service. @ end() evaluates it once per query.
+#
+# Query cost: Prometheus evaluates every copy of a subexpression again, so the helpers below are
+# unfiltered (raw) and each panel query applies `counted` once, on its per-service result: filtering
+# per service after `by (by)` aggregations equals filtering their input.
 EVER_UP_WINDOW = "7d"
 
 
@@ -94,10 +98,19 @@ def ever_up(selector, by):
     return (f"(max by ({by}) ({fill(svc_env(f'max_over_time({selector}[{EVER_UP_WINDOW}] @ end())'))}) > 0)")
 
 
-def valid(inner, selector, by):
-    """fill(inner) of the selected environment, restricted to the services of `selector` that were up
-    at least once in the window."""
-    return f"({fill(svc_env(inner))} and on ({by}) {ever_up(selector, by)})"
+def raw(inner):
+    """fill(inner) of the selected environment."""
+    return fill(svc_env(inner))
+
+
+def counted(expr, selector, by):
+    """expr (per service, grouped by `by`) of the services of `selector` that were up in the window."""
+    return f"({expr} and on ({by}) {ever_up(selector, by)})"
+
+
+def with_matcher(selector, matcher):
+    """`selector` (metric{...}) with one more label matcher."""
+    return f"{selector[:-1]}, {matcher}}}"
 
 
 # A service that disappeared within this window (pod deleted / not ready / crashloop) counts as down
@@ -112,18 +125,25 @@ def gone(selector, by, present=None):
     `selector`; pass the selector without a criticality filter when `selector` has one): a rollout
     that changes its labels (criticality, owner, ...) doesn't make it gone. Only while its namespace
     still has `up` series, so a monitoring outage or a namespace shut down as a whole is a gap, not
-    downtime."""
-    last = valid(f"last_over_time({selector}[{GONE_WINDOW}])", selector, by)
+    downtime. Raw: also services never up in EVER_UP_WINDOW (see counted)."""
+    last = raw(f"last_over_time({selector}[{GONE_WINDOW}])")
     return (f"((group by ({by}) ({last}) unless on (namespace, {SVC}, {INST}) {fill(svc_env(present or selector))})"
             f" and on (namespace) (count by (namespace) (up) > 0))")
 
 
 def svc_up(selector, by, present=None):
-    """Per-service up (grouped by `by`, 1 if any replica is up), 0 for a gone service. Services never
-    up in EVER_UP_WINDOW are left out (see ever_up). `by` must include namespace and INST: the same service
-    in two namespaces, or two releases of it, are two deployments, not two replicas."""
-    return (f"(max by ({by}) ({valid(selector, selector, by)}) or on ({by}) "
-            f"(0 * {gone(selector, by, present)}))")
+    """Per-service up (grouped by `by`, 1 if any replica is up), 0 for a gone service. Raw (see
+    counted). `by` must include namespace and INST: the same service in two namespaces, or two releases
+    of it, are two deployments, not two replicas."""
+    return f"(max by ({by}) ({raw(selector)}) or on ({by}) (0 * {gone(selector, by, present)}))"
+
+
+def svc_uptime(selector, by, group, present=None):
+    """Uptime % per `group`: per service (svc_up) averaged over the time range (subquery step
+    $__interval: 1m at 24h, ~30m at 30d with interval 1m / maxDataPoints 1440), then over the group's
+    services. The services never up in EVER_UP_WINDOW are left out after the subquery, so it runs once."""
+    per_service = counted(f"avg_over_time({svc_up(selector, by, present)}[$__range:$__interval])", selector, by)
+    return f"avg by ({group}) ({per_service}) * 100"
 
 
 # Status, as on public status pages (Atlassian Statuspage, GitHub): from what users notice, worst
@@ -140,15 +160,28 @@ REDUCED_REDUNDANCY = 0.95
 
 
 def svc_share(selector, by, present=None):
-    """Per-service share of replicas up (a replica counts as down after SETTLE), 0 for a gone service."""
-    return (f"(avg by ({by}) ({valid(f'max_over_time({selector}[{SETTLE}])', selector, by)}) or on ({by}) "
-            f"(0 * {gone(selector, by, present)}))")
+    """Per-service share of replicas up (a replica counts as down after SETTLE), 0 for a gone service.
+    Raw (see counted)."""
+    return (f"(avg by ({by}) ({raw(f'max_over_time({selector}[{SETTLE}])')}) or on ({by}) "
+            f"(0 * {gone(selector, by, present or selector)}))")
 
 
-def svc_severity(share):
-    """A service's severity from its replica share: none up = Major outage, under half up = Partial
-    outage, else Operational (the other replicas still serve; the issues tables list it)."""
-    return f"({PARTIAL} * ({share} > bool 0) + {OPERATIONAL - PARTIAL} * ({share} >= bool 0.5))"
+def svc_status(selector, by, present=None, reduced=False):
+    """Per-service status value from its replica share: none up = Major outage, under half up = Partial
+    outage, else Operational (the other replicas still serve), +INTERNAL_STEP for a service that isn't
+    customer-facing. reduced: Operational with replicas down = REDUCED_REDUNDANCY (issues tables).
+
+    Customer and other services are computed apart, each with its own constants, so the share is
+    evaluated once per step instead of once per audience check (see counted)."""
+    def part(crit_matcher, base):
+        share = svc_share(with_matcher(selector, crit_matcher), by, present or selector)
+        top = REDUCED_REDUNDANCY if reduced else OPERATIONAL
+        expr = (f"({base} + {round(PARTIAL - MAJOR, 2)} * ({share} > bool 0) + "
+                f"{round(top - PARTIAL - base, 2)} * ({share} >= bool 0.5)")
+        return expr + (f" + {round(OPERATIONAL - REDUCED_REDUNDANCY, 2)} * ({share} >= bool 1))" if reduced else ")")
+    customer, other = f'{CRIT}="customer"', f'{CRIT}!="customer"'
+    # round: the constants' sums are inexact in floating point (0.1 + 0.3 + 0.55)
+    return counted(f"round({part(customer, MAJOR)} or {part(other, INTERNAL_STEP)}, 0.01)", selector, by)
 
 
 def probe_severity(job_regex):

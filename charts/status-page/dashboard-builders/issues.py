@@ -7,8 +7,8 @@ from grafana_foundation_sdk.builders import table as gt
 from grafana_foundation_sdk.models import common as cm
 from grafana_foundation_sdk.models import dashboard as dm
 
-from common import (CRIT, DS, GONE_WINDOW, INST, REDUCED_REDUNDANCY, SETTLE, STATUS_MAPPINGS, SVC, by_audience,
-                    fill, gone, prop, query, svc_env, svc_severity, svc_share, transform, valid)
+from common import (CRIT, DS, GONE_WINDOW, INST, OPERATIONAL, SETTLE, STATUS_MAPPINGS, SVC, counted, gone, prop, query, raw,
+                    svc_status, transform)
 
 # Pod details come from kube-state-metrics, where it watches the namespace; the up target is the pod.
 POD = 'label_replace({metric}, "instance", "$1", "pod", "(.+)")'
@@ -22,11 +22,9 @@ def reason(expr, text):
 
 def service_issues_panel(pid, grid_pos, selector, by, present=None, renames=None):
     """`selector`: the up selector of the services shown, `by`: a service's labels (with namespace)."""
-    share = svc_share(selector, by, present)
-    status = by_audience(svc_severity(share), CRIT)
     # rows: services not fully up; an Operational one shows as "replicas down"
-    rows = f"(({status} - {1 - REDUCED_REDUNDANCY} * ({status} == bool 1)) and on ({by}) ({share} < 1))"
-    down = f"({fill(svc_env(f'max_over_time({selector}[{SETTLE}])'))} == 0)"
+    rows = f"({svc_status(selector, by, present, reduced=True)} < {OPERATIONAL - 0.01})"
+    down = f"({raw(f'max_over_time({selector}[{SETTLE}])')} == 0)"
     reasons = " or ".join([
         f"group by ({by}, reason) ({down} * on (namespace, instance) group_left (reason) {WAITING})",
         reason(f"group by ({by}) (({down} unless on (namespace, instance) {WAITING}) "
@@ -42,11 +40,12 @@ def service_issues_panel(pid, grid_pos, selector, by, present=None, renames=None
         # one row per service and reason: every query carries the same labels, so they merge
         return f"(group by ({by}, reason) ({reasons}) * on ({by}) group_left () {expr})"
 
-    replicas_up = f"(sum by ({by}) ({valid(selector, selector, by)}) or on ({by}) (0 * {gone(selector, by, present)}))"
-    replicas = (f"(count by ({by}) ({valid(selector, selector, by)}) or on ({by}) "
-                f"count by ({by}) ({valid(f'last_over_time({selector}[{GONE_WINDOW}])', selector, by)}))")
-    fully_up = f"(min by ({by}) ({valid(selector, selector, by)}) == 1)"
-    since = f"max_over_time(timestamp({fully_up})[$__range:$__interval]) * 1000"
+    replicas_up = counted(f"(sum by ({by}) ({raw(selector)}) or on ({by}) (0 * {gone(selector, by, present)}))",
+                          selector, by)
+    replicas = counted(f"(count by ({by}) ({raw(selector)}) or on ({by}) "
+                       f"count by ({by}) ({raw(f'last_over_time({selector}[{GONE_WINDOW}])')}))", selector, by)
+    fully_up = f"(min by ({by}) ({raw(selector)}) == 1)"
+    since = counted(f"(max_over_time(timestamp({fully_up})[$__range:$__interval]) * 1000)", selector, by)
     queries = {"A": per_reason(rows), "B": per_reason(replicas_up), "C": per_reason(replicas),
                "D": per_reason(since)}
     names = {"namespace": "Namespace", SVC: "Service", INST: "Release", CRIT: "Criticality", "reason": "Reason",

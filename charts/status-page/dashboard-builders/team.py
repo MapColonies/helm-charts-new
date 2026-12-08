@@ -13,7 +13,7 @@ from common import (CRIT, COMP, DS, ENV_NS, EVER_UP_WINDOW, INST, GONE_WINDOW, O
                     SLOW_PROBE_SECONDS, STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TEAM_UID, UPDOWN_MAPPINGS,
                     UPTIME_THRESHOLDS, by_audience, dashboard, environment_var, in_env, null_mapping,
                     probe_selector, probe_severity, probe_team, probes, query, query_var, row, stat_panel,
-                    svc_env, svc_severity, svc_share, svc_up, team_status, thresholds, valid)
+                    counted, raw, svc_env, svc_status, svc_uptime, team_status, thresholds)
 from failing_probes import failing_probes_panel
 from issues import service_issues_panel
 
@@ -59,18 +59,15 @@ def team_dashboard():
     # two releases of it, are two deployments, so a healthy one doesn't hide the other one being down
     by = f"namespace, {CRIT}, {PART}, {COMP}, {SVC}, {INST}"
 
-    def svc(extra=""):
-        """Per-service up, see common.svc_up."""
-        return svc_up(sel(extra), by, present=sel())
-
     def uptime(group, extra=""):
-        # subquery step = $__interval (panel interval 1m, maxDataPoints 1440): 1m at 24h, ~30m at 30d
-        return f"avg by ({group}) (avg_over_time({svc(extra=extra)}[$__range:$__interval])) * 100"
+        """Uptime % per group, see common.svc_uptime."""
+        return svc_uptime(sel(extra), by, group, present=sel())
 
     # a team with no service (only probes): its probe uptime, labelled "<criticality> (probes)"
-    probe_uptime = (f'avg by ({CRIT}) (label_replace(label_replace({in_env(f'avg_over_time({probe_selector(PROBE_JOBS)}[$__range])')} * 100, '
+    probe_avg = in_env(f"avg_over_time({probe_selector(PROBE_JOBS)}[$__range])")
+    probe_uptime = (f'avg by ({CRIT}) (label_replace(label_replace({probe_avg} * 100, '
                     f'"criticality", "customer", "criticality", ""), "{CRIT}", "$1 (probes)", "criticality", "(.+)"))')
-    status = team_status("", by_audience(svc_severity(svc_share(sel(), by)), CRIT),
+    status = team_status("", svc_status(sel(), by),
                          by_audience(probe_severity(PROBE_JOBS), "criticality"))
     no_services = [null_mapping("No services")]
 
@@ -81,7 +78,8 @@ def team_dashboard():
 
     # per service: the share of its replicas up at each step
     services = sel(f'{PART}=~"$part_of"')
-    replicas_up = f"avg by (namespace, {SVC}, {INST}) ({valid(f'avg_over_time({services}[$__interval])', services, by)})"
+    per_service = f"avg by ({by}) ({raw(f'avg_over_time({services}[$__interval])')})"
+    replicas_up = f"avg by (namespace, {SVC}, {INST}) ({counted(per_service, services, by)})"
     # only the services that weren't fully up at some point of the time range (@ end(): the same
     # services at every step), so a part with dozens of services stays readable
     with_downtime = (f"{replicas_up} and on (namespace, {SVC}, {INST}) "

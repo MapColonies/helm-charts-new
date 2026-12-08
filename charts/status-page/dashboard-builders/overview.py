@@ -10,7 +10,7 @@ from common import (COMP, CRIT, DAYS_LEFT_THRESHOLDS, DS, ENV_NS, INST, OVERVIEW
                     SLOW_PROBE_SECONDS, STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TCP_JOB, TEAM_LINK,
                     UPDOWN_MAPPINGS, UPTIME_THRESHOLDS, by_audience, data_link, dashboard, environment_var,
                     in_env, null_mapping, probe_severity, probe_team, probes, prop, query, row, stat_panel,
-                    svc_severity, svc_share, svc_up, team_status, team_url, thresholds, transform, value_mappings)
+                    svc_status, svc_uptime, team_status, team_url, thresholds, transform, value_mappings)
 from failing_probes import failing_probes_panel
 from issues import service_issues_panel
 
@@ -22,9 +22,9 @@ BY = f"{OWN}, namespace, {CRIT}, {PART}, {COMP}, {SVC}, {INST}"
 PROBE_JOBS = "blackbox-exporter-.*"
 
 
-STATUS = team_status(OWN, by_audience(svc_severity(svc_share(UPSEL, BY)), CRIT),
+STATUS = team_status(OWN, svc_status(UPSEL, BY),
                      probe_team(by_audience(probe_severity(PROBE_JOBS), "criticality"), OWN))
-UPTIME = f"avg by ({OWN}, {CRIT}) (avg_over_time({svc_up(UPSEL, BY)}[$__range:$__interval])) * 100"
+UPTIME = svc_uptime(UPSEL, BY, f"{OWN}, {CRIT}")
 PROBES = f"min by (team) ({probe_team(probes(PROBE_JOBS, 'customer'), 'team')})"
 TCP = f'probe_success{{job="{TCP_JOB}"}}'
 CERTS = (f'min by (host) (label_replace(({in_env("probe_ssl_earliest_cert_expiry")} - time()) / 86400, '

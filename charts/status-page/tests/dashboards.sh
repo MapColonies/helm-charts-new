@@ -132,7 +132,8 @@ done
 # namespaces of every environment
 svc_env_q=$(dashboard_json status-team.json <<<"$(render "${envs[@]}" --set 'dashboards.excludeReleases=.*-(qa|int)')" \
   | jq -r '[.panels[] | select(.title == "Status") | .targets[0].expr][0]')
-grep -qF 'label_replace(label_replace(label_replace(label_replace(max_over_time(up{mapcolonies_io_owner="${team}", namespace=~"prod|infra-services|infra-dev|raster-dev"}[2m]), "status_env", "prod", "namespace", "prod|infra-services"), "status_env", "dev", "namespace", "infra-dev|raster-dev"), "status_env", "dev", "app_kubernetes_io_instance", ".*-dev"), "status_env", "", "app_kubernetes_io_instance", ".*-(qa|int)")' <<<"$svc_env_q" \
+grep -qF 'label_replace(label_replace(label_replace(label_replace(max_over_time(up{mapcolonies_io_owner="${team}", namespace=~"prod|infra-services|infra-dev|raster-dev"' <<<"$svc_env_q" \
+  && grep -qF '"status_env", "prod", "namespace", "prod|infra-services"), "status_env", "dev", "namespace", "infra-dev|raster-dev"), "status_env", "dev", "app_kubernetes_io_instance", ".*-dev"), "status_env", "", "app_kubernetes_io_instance", ".*-(qa|int)")' <<<"$svc_env_q" \
   || fail "workloads must get their environment from their namespace and release"
 [ "$(env_var status-team.json "$(render "${envs[@]}")" | jq -r .current.text)" = prod ] || fail "the first environment must be the default"
 for bad in 'dashboards.environments=prod' 'dashboards.defaultEnvironment=qa' 'dashboards.environments[0].namespaces=null' \
