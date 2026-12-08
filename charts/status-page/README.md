@@ -21,7 +21,8 @@ into the `dashboards.folder` folder (default `Status Page`).
 | `dashboards.folder` | `Status Page` | Grafana folder |
 | `dashboards.namespace` | release namespace | Namespace of the ConfigMap (one the sidecar watches) |
 | `dashboards.prometheusDatasourceUid` | `prometheus` | Prometheus datasource UID, required |
-| `dashboards.environments` | `[]` | The Environment variable's options: `name`, `namespaces` (its workloads) and optional `probeTargets` (a regex on the probe target). Empty = one `All` environment, for a site that runs only production |
+| `dashboards.environments` | `[]` | The Environment variable's options: `name`, `namespaces` (its workloads), optional `releases` (a regex on the Helm release, `app.kubernetes.io/instance`, of its workloads in other environments' namespaces) and optional `probeTargets` (a regex on the probe target). Empty = one `All` environment, for a site that runs only production |
+| `dashboards.excludeReleases` | `""` | A regex on the Helm release of workloads in no environment (e.g. qa releases in a shared namespace) |
 | `dashboards.defaultEnvironment` | first environment | The selected environment by default |
 
 ```yaml
@@ -32,6 +33,8 @@ dashboards:
     - name: dev
       namespaces: [infra-dev, raster-dev, 3d-dev, dem-dev, vector-dev]
       probeTargets: '.*-dev([.:/].*)?'
+      releases: '.*-dev'        # e.g. opa-dev in infra-services
+  excludeReleases: '.*-(qa|int)'  # opa-qa, opa-int in infra-services
   defaultEnvironment: prod
 ```
 
@@ -41,7 +44,9 @@ dashboards:
 | Team Status | `status-team` | The selected team's status, customer/internal uptime, endpoint probes, endpoint issues, service issues, and a row per `partOf` with uptime per component and a status history of the services with downtime |
 
 Both dashboards have an **Environment** variable, one environment at a time. A service belongs to the
-environment that lists its namespace; a service in a namespace no environment lists isn't shown. A
+environment that lists its namespace, unless its release matches an environment's `releases` (then
+that environment) or `excludeReleases` (then none); a service in a namespace no environment lists
+isn't shown. A
 probe has no namespace: it belongs to the first environment whose `probeTargets` matches its target
 (`instance`), else to the last environment without `probeTargets`. TLS certificates follow their
 probe; alerts follow their namespace, and alerts without one show in every environment. The core
@@ -54,19 +59,20 @@ its probe uptime.
 **Status**, as on public status pages (Atlassian Statuspage, GitHub): from what users notice, the
 worst of the team's services and endpoints. A failure counts after 2 minutes.
 
-| Status | When |
-| --- | --- |
-| Major outage (red) | a service has no replica up, or an endpoint probe fails |
-| Partial outage (orange) | a service has fewer than half its replicas up |
-| Degraded performance (yellow) | an endpoint probe passes but takes over 2s |
-| Operational (green) | otherwise, also with replicas down while the others serve |
+| Status | When | Customers | Internal |
+| --- | --- | --- | --- |
+| Major outage | a service has no replica up, or an endpoint probe fails | red | orange |
+| Partial outage | a service has fewer than half its replicas up | orange | yellow |
+| Degraded performance | an endpoint probe passes but takes over 2s | yellow | yellow |
+| Operational | otherwise, also with replicas down while the others serve | green | green |
 
 Each status says who is affected: *customers* or *internal* (`mclabels.criticality`; services without
-it count as internal, probes without a `criticality` label in the scrape config as customer). At the
-same severity, customers rank before internal.
+it count as internal, probes without a `criticality` label in the scrape config as customer). The
+colour is by impact: red only when customers are hit by a major outage. At the same severity,
+customers rank before internal.
 
 **Service issues** lists every service with a replica down now, also when it's still Operational:
-its status, replicas up, the last time all replicas were up, and the reason from the pod
+its release, status, replicas up, the last time all replicas were up, and the reason from the pod
 (kube-state-metrics: a waiting reason such as `CrashLoopBackOff`, a ready pod whose metrics endpoint
 doesn't answer, or a pod not ready; "scrape failing" where kube-state-metrics doesn't watch the
 namespace). **Endpoint issues** lists the failing or slow probes with their status, HTTP status,
@@ -74,15 +80,17 @@ last success and failed share. A team with no
 probe and no service that was up in the last 7 days has no usable signal: it gets no status (no
 tile on the overview, no value on its page) instead of Operational.
 
-A service is identified by namespace, part-of, component, name and criticality: the same service in
-two selected namespaces is two deployments, so a healthy one never hides the other one being down.
-The **Services with downtime** status history shows one line per service and namespace, only for
+A service is identified by namespace, release (`app.kubernetes.io/instance`, else its name),
+part-of, component, name and criticality: the same service in two namespaces, or two releases of one
+chart in a namespace (e.g. `opa-dev` and `opa-qa`), are separate deployments, so a healthy one never
+hides the other one being down.
+The **Services with downtime** status history shows one line per service, release and namespace, only for
 the services that weren't fully up at some point of the time range, so a part with dozens of services
 stays readable.
 
 **Uptime**: per service (up while any replica is up), averaged over the time range. A service that
 disappeared in the last 10 minutes counts as down, in the status as in the uptime (`GONE_WINDOW` in
-`dashboard-builders/common.py`). It is gone only when no series with its namespace and name is
+`dashboard-builders/common.py`). It is gone only when no series with its namespace, name and release is
 left, so a rollout that changes its labels (e.g. its criticality) is not an outage. A gap with no
 `up` series in the service's namespace (Prometheus down, or the namespace shut down as a whole) is
 not counted as downtime.

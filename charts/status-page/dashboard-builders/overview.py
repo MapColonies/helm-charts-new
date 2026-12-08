@@ -6,7 +6,7 @@ from grafana_foundation_sdk.models import common as cm
 from grafana_foundation_sdk.models import dashboard as dm
 from grafana_foundation_sdk.models import text as tm
 
-from common import (COMP, CRIT, DAYS_LEFT_THRESHOLDS, DS, ENV_NS, OVERVIEW_UID, OWN, PART, SETTLE,
+from common import (COMP, CRIT, DAYS_LEFT_THRESHOLDS, DS, ENV_NS, INST, OVERVIEW_UID, OWN, PART, SETTLE,
                     SLOW_PROBE_SECONDS, STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TCP_JOB, TEAM_LINK,
                     UPDOWN_MAPPINGS, UPTIME_THRESHOLDS, by_audience, data_link, dashboard, environment_var,
                     in_env, null_mapping, probe_severity, probe_team, probes, prop, query, row, stat_panel,
@@ -17,8 +17,8 @@ from issues import service_issues_panel
 # Every team is a mclabels owner; a tile opens the team dashboard with that team selected.
 NS = ENV_NS
 UPSEL = f'up{{{OWN}!="", {NS}}}'
-# namespace is part of a service's identity (see common.svc_up)
-BY = f"{OWN}, namespace, {CRIT}, {PART}, {COMP}, {SVC}"
+# namespace and release are part of a service's identity (see common.svc_up)
+BY = f"{OWN}, namespace, {CRIT}, {PART}, {COMP}, {SVC}, {INST}"
 PROBE_JOBS = "blackbox-exporter-.*"
 
 
@@ -47,12 +47,12 @@ def team_link(label):
 
 
 LEGEND = """**Team status**: the worst status of the team's services and endpoints, as users notice it (click a tile for the team page)
-🔴 **Major outage**: a service has no replica up, or an endpoint probe fails
-🟠 **Partial outage**: a service has fewer than half its replicas up
+**Major outage**: a service has no replica up, or an endpoint probe fails — 🔴 customers, 🟠 internal
+**Partial outage**: a service has fewer than half its replicas up — 🟠 customers, 🟡 internal
 🟡 **Degraded performance**: an endpoint answers slower than """ + str(SLOW_PROBE_SECONDS) + """s
 🔵 **Operational · replicas down** (issues table only): replicas down, the others still serve
 🟢 **Operational**
-· *customers* / · *internal*: who is affected (`mclabels.criticality`; unassigned counts as internal). A failure counts after """ + SETTLE + """.
+· *customers* / · *internal*: who is affected (`mclabels.criticality`; unassigned counts as internal); red means customers are hit. A failure counts after """ + SETTLE + """.
 
 **Service issues** / **Endpoint issues**: what is not fully up now, since when, and why.
 
@@ -62,7 +62,7 @@ LEGEND = """**Team status**: the worst status of the team's services and endpoin
 
 A service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down. A team with no such service and no probe has no tile. A service that disappears counts as down for 10 minutes.
 
-**Environment**: services by namespace, probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.
+**Environment**: services by namespace (or by release, where the site sets release patterns), probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.
 
 **Firing alerts**: *Active since* is when the alert's condition first became true, including its pending (`for:`) period."""
 

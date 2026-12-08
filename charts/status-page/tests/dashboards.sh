@@ -60,6 +60,10 @@ for f in "$src"/files/dashboards/*.json; do
     | length >= 2 and all(. as $m | [0, 0.1, 0.3, 0.4, 0.6, 0.7, 0.95, 1]
         | all(. as $v | [$m[] | select(.type == "range" and .options.from <= $v and $v <= .options.to)] | length == 1))' \
     <<<"$json" >/dev/null || fail "$file: status mappings must map each status value once"
+  # colour by impact: red only for a major outage of customers
+  jq -e '[.panels[] | select(.title == "Status" or .title == "Team status") | .fieldConfig.defaults.mappings[]
+    | select(.type == "range") | .options.result | select(.color == "red") | .text] == ["Major outage · customers"]' \
+    <<<"$json" >/dev/null || fail "$file: only Major outage · customers may be red"
 done
 
 # 3. the team dashboard shows only the selected team: every up selector filters on owner="${team}"
@@ -68,7 +72,7 @@ done
 #    hardcoded team), and it links to the overview.
 file=status-team.json; json=$(dashboard_json "$file" <<<"$out")
 e=$(exprs <<<"$json")
-ups=$(up_selectors <<<"$e" | grep -vF 'up{mapcolonies_io_owner!="", namespace=~"$environment"}' || true)
+ups=$(up_selectors <<<"$e" | grep -vF 'up{mapcolonies_io_owner!="", namespace=~".*"}' || true)
 [ -n "$ups" ] || fail "$file: no up selector"
 [ -z "$(grep -vF 'mapcolonies_io_owner="${team}"' <<<"$ups" || true)" ] || fail "$file: an up selector without owner=\${team}"
 bare=$(sed 's/count by (namespace) (up)//g' <<<"$e" | grep -oE '(^|[^a-z_])up([^a-z_{]|$)' || true)
@@ -77,7 +81,7 @@ probes=$(grep -v '^query_result(' <<<"$e" | grep -oE 'probe_[a-z_]+\{([^{}]|\$\{
 [ -z "$(grep -vF 'job=~"blackbox-exporter-${team}(-.*)?"' <<<"$probes" || true)" ] || fail "$file: a probe selector without the team's jobs"
 [ -z "$(grep -oE 'mapcolonies_io_owner="[^"]*"' <<<"$e" | grep -vF 'mapcolonies_io_owner="${team}"' || true)" ] || fail "$file: a hardcoded team"
 jq -e '.templating.list[] | select(.name == "team") | .type == "query" and .multi == false
-  and (.definition | startswith("query_result(group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\", namespace=~\"$environment\"}) or ")
+  and (.definition | startswith("query_result(group by (mapcolonies_io_owner) ((label_replace(up{mapcolonies_io_owner!=\"\", namespace=~\".*\"}, \"status_env\", \"All\", \"namespace\", \".*\") and on (status_env) ")
        and contains("probe_success{job=~\"blackbox-exporter-.*\""))
   and .regex == "/mapcolonies_io_owner=\"([^\"]+)\"/"' <<<"$json" >/dev/null \
   || fail "$file: the team variable must list the mclabels owners and the probe teams"
@@ -88,12 +92,15 @@ jq -e '[.panels[] | select(.title == "Services with downtime") | .fieldConfig.de
   | length == 1 and all' <<<"$json" >/dev/null || fail "$file: Services with downtime must read No services with downtime when empty"
 jq -e '[.links[] | select(.url? == "/d/status-overview")] | length == 1' <<<"$json" >/dev/null || fail "$file: no link to the overview"
 
-# 4. the overview: every up selector filters on the Environment variable; team tiles, endpoints and the
-#    uptime table open the team dashboard with the team, environment and time range
+# 4. the overview: every up selector keeps the environments' namespaces, and every query with one
+#    keeps the selected environment (status_env); team tiles, endpoints and the uptime table open the
+#    team dashboard with the team, environment and time range
 json=$(dashboard_json status-overview.json <<<"$out")
 e=$(exprs <<<"$json")
-[ -z "$(up_selectors <<<"$e" | grep -vF 'namespace=~"$environment"' || true)" ] \
-  || fail "overview: an up selector without the Environment filter"
+[ -z "$(up_selectors <<<"$e" | grep -vF 'namespace=~".*"' || true)" ] \
+  || fail "overview: an up selector without the environments' namespaces"
+[ -z "$(grep -F 'up{mapcolonies_io_owner' <<<"$e" | grep -vF 'and on (status_env) label_replace(vector(1), "status_env", "${environment:text}", "", "")' || true)" ] \
+  || fail "overview: a query with an up selector without the Environment filter"
 jq -e '[.. | objects | .url? | strings | select(startswith("/d/status-team?var-team=$")
   and contains("${environment:queryparam}") and contains("${__url_time_range}"))] | length >= 3' <<<"$json" >/dev/null \
   || fail "overview: team tiles, endpoints and the uptime table must link to the team dashboard"
@@ -112,7 +119,7 @@ for f in status-overview.json status-team.json; do
   grep -qF 'label_replace(max_over_time(probe_success{' <<<"$(probe_env $f "$out")" && grep -qF ', "environment", "All", "", "")' <<<"$(probe_env $f "$out")" \
     || fail "$f: without dashboards.environments every probe must be in All"
 done
-envs=(--set-json 'dashboards.environments=[{"name":"prod","namespaces":["prod","infra-services"]},{"name":"dev","namespaces":["infra-dev","raster-dev"],"probeTargets":".*-dev([.:/].*)?"}]')
+envs=(--set-json 'dashboards.environments=[{"name":"prod","namespaces":["prod","infra-services"]},{"name":"dev","namespaces":["infra-dev","raster-dev"],"probeTargets":".*-dev([.:/].*)?","releases":".*-dev"}]')
 out_env=$(render "${envs[@]}" --set dashboards.defaultEnvironment=dev)
 for f in status-overview.json status-team.json; do
   [ "$(env_var $f "$out_env")" = '{"type":"custom","query":"prod : prod|infra-services,dev : infra-dev|raster-dev","current":{"text":"dev","value":"infra-dev|raster-dev"},"multi":false,"includeAll":false}' ] \
@@ -121,12 +128,20 @@ for f in status-overview.json status-team.json; do
     && grep -qF ', "environment", "prod", "", ""), "environment", "dev", "instance", ".*-dev([.:/].*)?")' <<<"$(probe_env $f "$out_env")" \
     || fail "$f: probes must get their environment from their target"
 done
+# workloads: the environment by namespace, then by release (releases, then excludeReleases), from the
+# namespaces of every environment
+svc_env_q=$(dashboard_json status-team.json <<<"$(render "${envs[@]}" --set 'dashboards.excludeReleases=.*-(qa|int)')" \
+  | jq -r '[.panels[] | select(.title == "Status") | .targets[0].expr][0]')
+grep -qF 'label_replace(label_replace(label_replace(label_replace(max_over_time(up{mapcolonies_io_owner="${team}", namespace=~"prod|infra-services|infra-dev|raster-dev"}[2m]), "status_env", "prod", "namespace", "prod|infra-services"), "status_env", "dev", "namespace", "infra-dev|raster-dev"), "status_env", "dev", "app_kubernetes_io_instance", ".*-dev"), "status_env", "", "app_kubernetes_io_instance", ".*-(qa|int)")' <<<"$svc_env_q" \
+  || fail "workloads must get their environment from their namespace and release"
 [ "$(env_var status-team.json "$(render "${envs[@]}")" | jq -r .current.text)" = prod ] || fail "the first environment must be the default"
 for bad in 'dashboards.environments=prod' 'dashboards.defaultEnvironment=qa' 'dashboards.environments[0].namespaces=null' \
            'dashboards.environments[0].name=pr od' 'dashboards.environments[1].name=prod' 'dashboards.environments[0].namespaces[0]=a\,b'; do
   if render "${envs[@]}" --set "$bad" >/dev/null 2>&1; then fail "$bad must fail"; fi
 done
 if render "${envs[@]}" --set-json 'dashboards.environments[1].probeTargets="a\\.b"' >/dev/null 2>&1; then fail "a backslash in probeTargets must fail"; fi
+if render "${envs[@]}" --set-json 'dashboards.environments[1].releases="a\\.b"' >/dev/null 2>&1; then fail "a backslash in releases must fail"; fi
+if render "${envs[@]}" --set-json 'dashboards.excludeReleases="a\"b"' >/dev/null 2>&1; then fail "a quote in excludeReleases must fail"; fi
 
 # 5. a missing dashboards map uses the defaults (no nil pointer)
 out=$(render --set dashboards=null) || fail "dashboards=null must render"

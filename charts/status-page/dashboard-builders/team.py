@@ -9,20 +9,20 @@ from grafana_foundation_sdk.models import common as cm
 from grafana_foundation_sdk.models import dashboard as dm
 from grafana_foundation_sdk.models import text as tm
 
-from common import (CRIT, COMP, DS, ENV_NS, EVER_UP_WINDOW, GONE_WINDOW, OVERVIEW_LINK, OWN, PART, SETTLE,
+from common import (CRIT, COMP, DS, ENV_NS, EVER_UP_WINDOW, INST, GONE_WINDOW, OVERVIEW_LINK, OWN, PART, SETTLE,
                     SLOW_PROBE_SECONDS, STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TEAM_UID, UPDOWN_MAPPINGS,
                     UPTIME_THRESHOLDS, by_audience, dashboard, environment_var, in_env, null_mapping,
                     probe_selector, probe_severity, probe_team, probes, query, query_var, row, stat_panel,
-                    svc_severity, svc_share, svc_up, team_status, thresholds, valid)
+                    svc_env, svc_severity, svc_share, svc_up, team_status, thresholds, valid)
 from failing_probes import failing_probes_panel
 from issues import service_issues_panel
 
 LEGEND = """#### Status (as users notice it; the worst of the team's services and endpoints)
-- 🔴 **Major outage** – a service has no replica up, or an endpoint probe fails
-- 🟠 **Partial outage** – a service has fewer than half its replicas up
+- **Major outage** – a service has no replica up, or an endpoint probe fails (🔴 customers, 🟠 internal)
+- **Partial outage** – a service has fewer than half its replicas up (🟠 customers, 🟡 internal)
 - 🟡 **Degraded performance** – an endpoint answers slower than """ + str(SLOW_PROBE_SECONDS) + """s
 - 🟢 **Operational** – replicas may be down while the others serve (see Service issues)
-- · *customers* / · *internal* – who is affected (criticality; unassigned counts as internal)
+- · *customers* / · *internal* – who is affected (criticality; unassigned counts as internal); red means customers are hit
 - **No data** – the team has no probe and no service that was up in the last """ + EVER_UP_WINDOW + """
 
 A failure counts after """ + SETTLE + """.
@@ -41,7 +41,8 @@ A team with only probes shows its probe uptime instead.
 Probes without a `criticality` label count as customer.
 
 #### Environment
-Services belong to an environment by namespace, probes by their target."""
+Services belong to an environment by namespace (or by release, where the site sets release patterns),
+probes by their target. A service is one release (`app.kubernetes.io/instance`) of an app in a namespace."""
 
 
 TEAM = "${team}"
@@ -54,9 +55,9 @@ def team_dashboard():
     def sel(extra=""):
         return "up{" + scope + (", " + extra if extra else "") + "}"
 
-    # namespace is part of a service's identity: the same service in two selected namespaces is two
-    # deployments, so a healthy one doesn't hide the other one being down
-    by = f"namespace, {CRIT}, {PART}, {COMP}, {SVC}"
+    # namespace and release are part of a service's identity: the same service in two namespaces, or
+    # two releases of it, are two deployments, so a healthy one doesn't hide the other one being down
+    by = f"namespace, {CRIT}, {PART}, {COMP}, {SVC}, {INST}"
 
     def svc(extra=""):
         """Per-service up, see common.svc_up."""
@@ -80,10 +81,10 @@ def team_dashboard():
 
     # per service: the share of its replicas up at each step
     services = sel(f'{PART}=~"$part_of"')
-    replicas_up = f"avg by (namespace, {SVC}) ({valid(f'avg_over_time({services}[$__interval])', services, by)})"
+    replicas_up = f"avg by (namespace, {SVC}, {INST}) ({valid(f'avg_over_time({services}[$__interval])', services, by)})"
     # only the services that weren't fully up at some point of the time range (@ end(): the same
     # services at every step), so a part with dozens of services stays readable
-    with_downtime = (f"{replicas_up} and on (namespace, {SVC}) "
+    with_downtime = (f"{replicas_up} and on (namespace, {SVC}, {INST}) "
                      f"(min_over_time({replicas_up}[$__range:$__interval] @ end()) < 1)")
 
     panels = [
@@ -110,7 +111,7 @@ def team_dashboard():
                     uptime(f"{COMP}, {CRIT}", f'{PART}=~"$part_of"'), "{{" + COMP + "}} ({{" + CRIT + "}})"),
         gh.Panel().id(7).title("Services with downtime").datasource(DS)
         .grid_pos(dm.GridPos(h=8, w=16, x=8, y=27)).interval("1m").max_data_points(120)
-        .with_target(query(with_downtime, "{{" + SVC + "}} ({{namespace}})", instant=False))
+        .with_target(query(with_downtime, "{{" + SVC + "}} ({{" + INST + "}}, {{namespace}})", instant=False))
         .unit("percentunit").min(0).max(1).color_scheme(gd.FieldColor().mode(dm.FieldColorModeId.THRESHOLDS))
         .no_value("No services with downtime")
         .thresholds(thresholds("red", (0.01, "orange"), (1, "green")))
@@ -123,11 +124,13 @@ def team_dashboard():
 
     # teams: the owners on `up` and the probe-only teams (from the probe job)
     probe_teams = probe_team(probes("blackbox-exporter-.*"), OWN)
-    team_query = f'query_result(group by ({OWN}) (up{{{OWN}!="", {ENV_NS}}}) or group by ({OWN}) ({probe_teams}))'
+    owners = svc_env(f'up{{{OWN}!="", {ENV_NS}}}')
+    team_query = f"query_result(group by ({OWN}) ({owners}) or group by ({OWN}) ({probe_teams}))"
     variables = [
         environment_var(),
         query_var("team", "Team", team_query, multi=False, regex=f'/{OWN}="([^"]+)"/'),
-        query_var("part_of", "Part of", f"label_values({sel()}, {PART})"),
+        query_var("part_of", "Part of", f"query_result(group by ({PART}) ({svc_env(sel())}))",
+                  regex=f'/{PART}="([^"]+)"/'),
     ]
     return dashboard(
         TEAM_UID, "Team Status",

@@ -8,7 +8,8 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 
 # The dashboards as the chart renders them: without environments (one "All" environment), and with a
-# prod and a dev environment (dev probes: targets with "-dev").
+# prod and a dev environment (dev probes: targets with "-dev"; dev releases: "-dev" releases in prod
+# namespaces; "-qa" / "-int" releases in no environment).
 # render <dir> [helm args]: write each rendered dashboard to <dir>/<file>
 render() {
   local dir=$1 out f; shift; mkdir "$dir"
@@ -19,7 +20,8 @@ render() {
   done
 }
 render "$work/All"
-render "$work/envs" --set-json 'dashboards.environments=[{"name":"prod","namespaces":["prod","infra-services"]},{"name":"dev","namespaces":["infra-dev","raster-dev"],"probeTargets":".*-dev([.:/].*)?"}]'
+render "$work/envs" --set-json 'dashboards.environments=[{"name":"prod","namespaces":["prod","infra-services"]},{"name":"dev","namespaces":["infra-dev","raster-dev"],"probeTargets":".*-dev([.:/].*)?","releases":".*-dev"}]' \
+  --set dashboards.excludeReleases='.*-(qa|int)'
 
 # expr <file> <panel title> [environment] [refId]: the panel's query (its only one, or the one with
 # refId) on one line, with the Grafana variables filled in (team infra, the environment: All, or prod /
@@ -47,6 +49,9 @@ declare -A q=(
   [ENDPOINTS_PROD]="status-overview.json|Customer endpoints (blackbox probes)|prod"
   [ENDPOINTS_DEV]="status-overview.json|Customer endpoints (blackbox probes)|dev"
   [TEAM_STATUS_DEV]="status-overview.json|Team status|dev"
+  [STATUS_DEV]="status-team.json|Status|dev"
+  [ISSUES_PROD]="status-team.json|Service issues|prod|A"
+  [ISSUES_DEV]="status-team.json|Service issues|dev|A"
   [FAILING]="status-overview.json|Endpoint issues||A"
   [ISSUES]="status-team.json|Service issues||A"
   [ISSUES_UP]="status-team.json|Service issues||B"

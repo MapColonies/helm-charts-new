@@ -16,6 +16,8 @@ CRIT = "mapcolonies_io_criticality"
 PART = "mapcolonies_io_part_of"
 COMP = "mapcolonies_io_component"
 SVC = "app_kubernetes_io_name"
+# The Helm release: with SVC, a service's identity (two releases of one chart in a namespace are two services)
+INST = "app_kubernetes_io_instance"
 
 OVERVIEW_UID = "status-overview"
 TEAM_UID = "status-team"
@@ -32,13 +34,24 @@ PROBE_CRIT = {None: "", "customer": ', criticality!="internal"', "internal": ', 
 # value is the namespaces regex). A probe has no namespace: the chart fills in the placeholders with
 # label_replace calls that give each probe an `environment` label from its target
 # (dashboards.environments[].probeTargets), and in_env keeps the selected environment's probes.
-ENV_NS = 'namespace=~"$environment"'
+# A workload belongs to the environment that lists its namespace, unless its release
+# (app.kubernetes.io/instance) matches an environment's `releases` regex (that environment) or
+# dashboards.excludeReleases (none). The selectors keep the namespaces of every environment (ENV_NS);
+# svc_env gives each series a `status_env` label (the chart fills in the placeholders) and keeps the
+# selected environment's. `status_env`, not `environment`: some scrape targets have their own.
+ENV_NS = 'namespace=~"__ENV_NAMESPACES__"'
 
 
 def in_env(expr):
     """The probe series of expr (with their `instance`) that belong to the selected environment."""
     return (f'(__PROBE_ENV_OPEN__{expr}__PROBE_ENV_CLOSE__ and on (environment) '
             f'label_replace(vector(1), "environment", "${{environment:text}}", "", ""))')
+
+
+def svc_env(expr):
+    """The workload series of expr that belong to the selected environment (see ENV_NS)."""
+    return (f'(__SVC_ENV_OPEN__{expr}__SVC_ENV_CLOSE__ and on (status_env) '
+            f'label_replace(vector(1), "status_env", "${{environment:text}}", "", ""))')
 
 
 def probe_selector(job_regex, crit=None, metric="probe_success"):
@@ -57,15 +70,17 @@ def probe_team(expr, label):
 
 
 def fill(inner):
-    """Fill a missing service name / criticality, so those services still show up.
+    """Fill a missing service name / release / criticality, so those services still show up.
 
     Service name: app.kubernetes.io/name, else the pod's `app` label (joined as "<name>;<app>",
-    taken only when the name part is empty), else "unnamed". Criticality: else "unassigned".
-    The helper label svc_app is dropped by the aggregations around fill()."""
+    taken only when the name part is empty), else "unnamed". Release: app.kubernetes.io/instance,
+    else the service name. Criticality: else "unassigned". The helper labels svc_app and svc_inst are
+    dropped by the aggregations around fill()."""
     named = (f'label_replace(label_join({inner}, "svc_app", ";", "{SVC}", "app"), '
              f'"{SVC}", "$1", "svc_app", ";(.+)")')
-    return (f'label_replace(label_replace({named}, "{SVC}", "unnamed", "{SVC}", ""), '
-            f'"{CRIT}", "unassigned", "{CRIT}", "")')
+    named = f'label_replace(label_replace({named}, "{SVC}", "unnamed", "{SVC}", ""), "{CRIT}", "unassigned", "{CRIT}", "")'
+    return (f'label_replace(label_join({named}, "svc_inst", ";", "{INST}", "{SVC}"), '
+            f'"{INST}", "$1", "svc_inst", ";(.+)")')
 
 
 # A service counts only if one of its replicas was up at least once in the 7 days before the end of
@@ -76,12 +91,13 @@ EVER_UP_WINDOW = "7d"
 
 def ever_up(selector, by):
     """Services (grouped by `by`) with at least one successful scrape of `selector` in the window."""
-    return (f"(max by ({by}) ({fill(f'max_over_time({selector}[{EVER_UP_WINDOW}] @ end())')}) > 0)")
+    return (f"(max by ({by}) ({fill(svc_env(f'max_over_time({selector}[{EVER_UP_WINDOW}] @ end())'))}) > 0)")
 
 
 def valid(inner, selector, by):
-    """fill(inner), restricted to the services of `selector` that were up at least once in the window."""
-    return f"({fill(inner)} and on ({by}) {ever_up(selector, by)})"
+    """fill(inner) of the selected environment, restricted to the services of `selector` that were up
+    at least once in the window."""
+    return f"({fill(svc_env(inner))} and on ({by}) {ever_up(selector, by)})"
 
 
 # A service that disappeared within this window (pod deleted / not ready / crashloop) counts as down
@@ -92,20 +108,20 @@ GONE_WINDOW = "10m"
 def gone(selector, by, present=None):
     """Services (grouped by `by`) whose series disappeared within GONE_WINDOW, value 1.
 
-    A service is gone only if no series of it (namespace + name) is left in `present` (default
+    A service is gone only if no series of it (namespace + name + release) is left in `present` (default
     `selector`; pass the selector without a criticality filter when `selector` has one): a rollout
     that changes its labels (criticality, owner, ...) doesn't make it gone. Only while its namespace
     still has `up` series, so a monitoring outage or a namespace shut down as a whole is a gap, not
     downtime."""
     last = valid(f"last_over_time({selector}[{GONE_WINDOW}])", selector, by)
-    return (f"((group by ({by}) ({last}) unless on (namespace, {SVC}) {fill(present or selector)})"
+    return (f"((group by ({by}) ({last}) unless on (namespace, {SVC}, {INST}) {fill(svc_env(present or selector))})"
             f" and on (namespace) (count by (namespace) (up) > 0))")
 
 
 def svc_up(selector, by, present=None):
     """Per-service up (grouped by `by`, 1 if any replica is up), 0 for a gone service. Services never
-    up in EVER_UP_WINDOW are left out (see ever_up). `by` must include namespace: the same service in
-    two namespaces is two deployments, not two replicas."""
+    up in EVER_UP_WINDOW are left out (see ever_up). `by` must include namespace and INST: the same service
+    in two namespaces, or two releases of it, are two deployments, not two replicas."""
     return (f"(max by ({by}) ({valid(selector, selector, by)}) or on ({by}) "
             f"(0 * {gone(selector, by, present)}))")
 
@@ -190,11 +206,13 @@ def transform(transform_id, options):
     return dm.DataTransformerConfig(id_val=transform_id, options=options)
 
 
+# Colour by impact: red only when customers are hit by a major outage; an internal outage is one
+# colour lighter than a customer one (major orange, partial yellow), degraded is yellow either way.
 STATUS_LEVELS = [  # (from, to, text, color), from the status values above
     (MAJOR, MAJOR + 0.05, "Major outage · customers", "red"),
-    (MAJOR + 0.05, PARTIAL - 0.1, "Major outage · internal", "red"),
+    (MAJOR + 0.05, PARTIAL - 0.1, "Major outage · internal", "orange"),
     (PARTIAL - 0.1, PARTIAL + 0.05, "Partial outage · customers", "orange"),
-    (PARTIAL + 0.05, DEGRADED - 0.1, "Partial outage · internal", "orange"),
+    (PARTIAL + 0.05, DEGRADED - 0.1, "Partial outage · internal", "yellow"),
     (DEGRADED - 0.1, DEGRADED + 0.05, "Degraded performance · customers", "yellow"),
     (DEGRADED + 0.05, REDUCED_REDUNDANCY - 0.02, "Degraded performance · internal", "yellow"),
     (REDUCED_REDUNDANCY - 0.02, OPERATIONAL - 0.01, "Operational · replicas down", "blue"),
@@ -203,7 +221,7 @@ STATUS_LEVELS = [  # (from, to, text, color), from the status values above
 STATUS_MAPPINGS = [dm.RangeMap(options=dm.DashboardRangeMapOptions(
     from_val=round(lo, 2), to=round(hi, 2), result=dm.ValueMappingResult(text=text, color=color, index=i)))
     for i, (lo, hi, text, color) in enumerate(STATUS_LEVELS)]
-STATUS_THRESHOLDS = thresholds("red", *((round(lo, 2), color) for lo, _, _, color in STATUS_LEVELS[2:]))
+STATUS_THRESHOLDS = thresholds("red", *((round(lo, 2), color) for lo, _, _, color in STATUS_LEVELS[1:]))
 UPDOWN_MAPPINGS = value_mappings({"1": ("Up", "green"), "0": ("Down", "red")})
 UPTIME_THRESHOLDS = thresholds("red", (95, "orange"), (99.5, "green"))
 DAYS_LEFT_THRESHOLDS = thresholds("red", (14, "orange"), (30, "green"))

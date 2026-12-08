@@ -2,7 +2,9 @@
 {{- $dashboards := .Values.dashboards | default dict }}
 {{- if ternary $dashboards.enabled true (hasKey $dashboards "enabled") }}
 {{- $dsUid := required "dashboards.prometheusDatasourceUid is required" (ternary $dashboards.prometheusDatasourceUid "prometheus" (hasKey $dashboards "prometheusDatasourceUid")) }}
-{{- /* The Environment variable: one option per environment (name : namespaces regex). A probe gets the
+{{- /* The Environment variable: one option per environment (name : namespaces regex). A workload gets
+  the environment that lists its namespace, unless its release (app.kubernetes.io/instance) matches an
+  environment's releases regex (that environment) or excludeReleases (none). A probe gets the
   environment whose probeTargets regex matches its target, else the last one without probeTargets.
   No environments = one "All" environment with every namespace and probe. */}}
 {{- $envs := $dashboards.environments | default list }}
@@ -16,6 +18,9 @@
 {{- $nsByEnv := dict }}
 {{- $probeDefault := "" }}
 {{- $probeRules := list }}
+{{- $svcNsRules := list }}
+{{- $svcReleaseRules := list }}
+{{- $allNs := list }}
 {{- range $envs }}
 {{- $name := required "dashboards.environments[].name is required" .name }}
 {{- if not (regexMatch "^[A-Za-z0-9_-]+$" $name) }}
@@ -33,6 +38,14 @@
 {{- fail (printf "dashboards.environments: %s namespaces may not contain , : \\ or \"" $name) }}
 {{- end }}
 {{- $_ := set $nsByEnv $name $nsRe }}
+{{- $allNs = append $allNs $nsRe }}
+{{- $svcNsRules = append $svcNsRules (printf ", \"status_env\", \"%s\", \"namespace\", \"%s\")" $name $nsRe) }}
+{{- if .releases }}
+{{- if regexMatch "[\\\\\"]" .releases }}
+{{- fail (printf "dashboards.environments: %s releases may not contain \\ or \"" $name) }}
+{{- end }}
+{{- $svcReleaseRules = append $svcReleaseRules (printf ", \"status_env\", \"%s\", \"app_kubernetes_io_instance\", \"%s\")" $name .releases) }}
+{{- end }}
 {{- $options = append $options (printf "%s : %s" $name $nsRe) }}
 {{- if .probeTargets }}
 {{- if regexMatch "[\\\\\"]" .probeTargets }}
@@ -43,6 +56,15 @@
 {{- $probeDefault = $name }}
 {{- end }}
 {{- end }}
+{{- $svcRules := concat $svcNsRules $svcReleaseRules }}
+{{- with $dashboards.excludeReleases }}
+{{- if regexMatch "[\\\\\"]" . }}
+{{- fail "dashboards.excludeReleases may not contain \\ or \"" }}
+{{- end }}
+{{- $svcRules = append $svcRules (printf ", \"status_env\", \"\", \"app_kubernetes_io_instance\", \"%s\")" .) }}
+{{- end }}
+{{- $svcOpen := repeat (len $svcRules) "label_replace(" }}
+{{- $svcClose := join "" $svcRules }}
 {{- $probeOpen := repeat (add1 (len $probeRules) | int) "label_replace(" }}
 {{- $probeClose := printf ", \"environment\", \"%s\", \"\", \"\")%s" $probeDefault (join "" $probeRules) }}
 {{- $envDefault := $dashboards.defaultEnvironment | default (index $envs 0).name }}
@@ -50,7 +72,7 @@
 {{- fail (printf "dashboards.defaultEnvironment %q is not in dashboards.environments" $envDefault) }}
 {{- end }}
 {{- $jsonStr := dict }}
-{{- range $k, $v := dict "__PROBE_ENV_OPEN__" $probeOpen "__PROBE_ENV_CLOSE__" $probeClose "__ENV_OPTIONS__" (join "," $options) }}
+{{- range $k, $v := dict "__PROBE_ENV_OPEN__" $probeOpen "__PROBE_ENV_CLOSE__" $probeClose "__SVC_ENV_OPEN__" $svcOpen "__SVC_ENV_CLOSE__" $svcClose "__ENV_NAMESPACES__" (join "|" $allNs) "__ENV_OPTIONS__" (join "," $options) }}
 {{- $_ := set $jsonStr $k (toJson $v | trimPrefix "\"" | trimSuffix "\"") }}
 {{- end }}
 apiVersion: v1

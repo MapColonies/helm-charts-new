@@ -40,13 +40,13 @@ tests:
         exp_samples: [{labels: '{}', value: 1}]
       - expr: __ISSUES__
         eval_time: 5m
-        exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", reason="scrape failing (no pod details)"}', value: 0.95}]
+        exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", reason="scrape failing (no pod details)"}', value: 0.95}]
       - expr: __ISSUES_UP__
         eval_time: 5m
-        exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", reason="scrape failing (no pod details)"}', value: 1}]
+        exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", reason="scrape failing (no pod details)"}', value: 1}]
       - expr: __ISSUES_REPLICAS__
         eval_time: 5m
-        exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", reason="scrape failing (no pod details)"}', value: 2}]
+        exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", reason="scrape failing (no pod details)"}', value: 2}]
 
   # The reason comes from the pod where kube-state-metrics has it: a waiting reason (CrashLoopBackOff),
   # else a ready pod whose metrics endpoint doesn't answer
@@ -70,8 +70,8 @@ tests:
       - expr: __ISSUES__
         eval_time: 5m
         exp_samples:
-          - {labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", reason="CrashLoopBackOff"}', value: 0.95}
-          - {labels: '{namespace="infra-services", mapcolonies_io_criticality="internal", app_kubernetes_io_name="fluentbit", reason="pod ready, metrics endpoint not answering"}', value: 0.95}
+          - {labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", reason="CrashLoopBackOff"}', value: 0.95}
+          - {labels: '{namespace="infra-services", mapcolonies_io_criticality="internal", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="fluentbit", reason="pod ready, metrics endpoint not answering"}', value: 0.95}
 
   # Fewer than half the replicas up -> Partial outage (customers 0.3, internal 0.4)
   - interval: 1m
@@ -275,8 +275,8 @@ tests:
       - expr: __SERVICES__
         eval_time: 5m
         exp_samples:
-          - {labels: '{app_kubernetes_io_name="opa", namespace="infra-services"}', value: 1}
-          - {labels: '{app_kubernetes_io_name="unnamed", namespace="infra-services"}', value: 0}
+          - {labels: '{app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", namespace="infra-services"}', value: 1}
+          - {labels: '{app_kubernetes_io_name="unnamed", app_kubernetes_io_instance="unnamed", namespace="infra-services"}', value: 0}
 
   # Scrape targets that never worked (never up in the window) are ignored: not down, not degraded
   - interval: 1m
@@ -550,8 +550,8 @@ tests:
       - expr: __SERVICES__
         eval_time: 5m
         exp_samples:
-          - {labels: '{app_kubernetes_io_name="opa", namespace="infra-services"}', value: 1}
-          - {labels: '{app_kubernetes_io_name="opa", namespace="infra-dev"}', value: 0}
+          - {labels: '{app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", namespace="infra-services"}', value: 1}
+          - {labels: '{app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", namespace="infra-dev"}', value: 0}
 
   # Overview uptime table: per team and criticality, unassigned for services without criticality
   - interval: 1m
@@ -601,3 +601,53 @@ tests:
         eval_time: 5m
         exp_samples:
           - {labels: '{team="raster", criticality="customer", instance="https://raster.example/b", job="blackbox-exporter-raster-with-headers"}', value: 404}
+
+  # Two releases of one app in a namespace are two services: opa-dev's fluentbit down while opa-qa's
+  # and opa-int's are up is a Major outage (internal) of opa-dev's, not "2 of 3 replicas up"
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="opa-dev", mapcolonies_io_criticality="internal", instance="opa-dev-fluentbit-1"}'
+        values: '1 0x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="opa-qa", mapcolonies_io_criticality="internal", instance="opa-qa-fluentbit-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="opa-int", mapcolonies_io_criticality="internal", instance="opa-int-fluentbit-1"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __STATUS__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.1}]
+      - expr: __ISSUES__
+        eval_time: 5m
+        exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="internal", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="opa-dev", reason="scrape failing (no pod details)"}', value: 0.1}]
+
+  # Environment by release: opa-dev's fluentbit in infra-services (a prod namespace) belongs to dev
+  # (releases ".*-dev"), opa-qa's to none (excludeReleases); prod keeps its own release
+  - interval: 1m
+    input_series:
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="opa-dev", mapcolonies_io_criticality="internal", instance="opa-dev-fluentbit-1"}'
+        values: '1 0x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa-qa", mapcolonies_io_criticality="customer", instance="opa-qa-1"}'
+        values: '1 0x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="grafana", app_kubernetes_io_instance="grafana", mapcolonies_io_criticality="internal", instance="grafana-1"}'
+        values: '1x10'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-dev", app_kubernetes_io_name="config-server", app_kubernetes_io_instance="config-server", mapcolonies_io_criticality="customer", instance="config-dev-1"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: __STATUS_PROD__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: __TEAM_STATUS_PROD__
+        eval_time: 5m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 1}]
+      - expr: __ISSUES_PROD__
+        eval_time: 5m
+        exp_samples: []
+      - expr: __STATUS_DEV__
+        eval_time: 5m
+        exp_samples: [{labels: '{}', value: 0.1}]
+      - expr: __TEAM_STATUS_DEV__
+        eval_time: 5m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 0.1}]
+      - expr: __ISSUES_DEV__
+        eval_time: 5m
+        exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="internal", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="opa-dev", reason="scrape failing (no pod details)"}', value: 0.1}]
