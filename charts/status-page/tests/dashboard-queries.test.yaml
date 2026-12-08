@@ -392,15 +392,15 @@ tests:
         eval_time: 10m
         exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 1}]
 
-  # Probes with a namespace label follow the Namespace filter; probes without one always count:
-  # a failing dev probe is a Customer Outage with all namespaces, not with only infra-services
+  # A probe's environment comes from its target: a failing dev probe (-dev in the target) is a Customer
+  # Outage in All and in dev, not in prod; dev has no infra service in this data, so its status is the probe
   - interval: 1m
     input_series:
       - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
         values: '1x10'
       - series: 'probe_success{job="blackbox-exporter-infra", instance="https://grafana.example"}'
         values: '1x10'
-      - series: 'probe_success{job="blackbox-exporter-infra", instance="https://grafana-dev.example", namespace="infra-dev"}'
+      - series: 'probe_success{job="blackbox-exporter-infra", instance="https://grafana-dev.example"}'
         values: '0x10'
     promql_expr_test:
       - expr: __STATUS__
@@ -418,6 +418,12 @@ tests:
       - expr: __ENDPOINTS_PROD__
         eval_time: 5m
         exp_samples: [{labels: '{team="infra"}', value: 1}]
+      - expr: __ENDPOINTS_DEV__
+        eval_time: 5m
+        exp_samples: [{labels: '{team="infra"}', value: 0}]
+      - expr: __TEAM_STATUS_DEV__
+        eval_time: 5m
+        exp_samples: [{labels: '{mapcolonies_io_owner="infra"}', value: 0}]
 
   # A team with only probes: Uptime shows its probe uptime per criticality (probes without one count
   # as customer)

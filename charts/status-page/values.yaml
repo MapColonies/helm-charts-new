@@ -6,5 +6,9 @@ dashboards:
   namespace: ""
   # UID of the Prometheus datasource with the mclabels on up and the blackbox probes
   prometheusDatasourceUid: prometheus
-  # Default of the Namespace filter. Empty = all; on a cluster that also runs dev, list the prod namespaces
-  defaultNamespaces: []
+  # Environment filter: name, the namespaces of its workloads, and probeTargets, a regex on the probe target
+  # (instance) of its probes; probes no regex matches go to the last environment without one.
+  # Empty = one "All" environment
+  environments: []
+  # Selected environment by default. Empty = the first
+  defaultEnvironment: ""

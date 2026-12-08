@@ -10,8 +10,9 @@ from grafana_foundation_sdk.models import dashboard as dm
 from grafana_foundation_sdk.models import text as tm
 
 from common import (CRIT, COMP, DS, EVER_UP_WINDOW, GONE_WINDOW, OVERVIEW_LINK, OWN, PART,
-                    STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TCP_JOB, TEAM_UID, UPDOWN_MAPPINGS,
-                    UPTIME_THRESHOLDS, dashboard, namespace_var, null_mapping, probe_team, probes, query,
+                    STATUS_MAPPINGS, STATUS_THRESHOLDS, SVC, TEAM_UID, UPDOWN_MAPPINGS,
+                    UPTIME_THRESHOLDS, ENV_NS, dashboard, environment_var, in_env, null_mapping, probe_selector,
+                    probe_team, probes, query,
                     query_var, row, stat_panel, svc_up, team_status, thresholds, valid)
 from failing_probes import failing_probes_panel
 
@@ -33,7 +34,10 @@ Only services with `prometheus.enabled: true` appear, and only if one of their r
 successfully in the last """ + EVER_UP_WINDOW + """ (a scrape target that never worked is not counted as down).
 A service that disappears (pods deleted or not ready) counts as down for """ + GONE_WINDOW + """, in the status and the uptime.
 A team with only probes shows its probe uptime instead.
-Probes without a `criticality` label count as customer; probes with a `namespace` label follow the Namespace filter."""
+Probes without a `criticality` label count as customer.
+
+#### Environment
+Services belong to an environment by namespace, probes by their target."""
 
 
 TEAM = "${team}"
@@ -41,7 +45,7 @@ PROBE_JOBS = f"blackbox-exporter-{TEAM}(-.*)?"
 
 
 def team_dashboard():
-    scope = f'{OWN}="{TEAM}", namespace=~"$Namespace"'
+    scope = f'{OWN}="{TEAM}", {ENV_NS}'
 
     def sel(extra=""):
         return "up{" + scope + (", " + extra if extra else "") + "}"
@@ -63,7 +67,7 @@ def team_dashboard():
         return f"avg by ({group}) (avg_over_time({svc(extra=extra)}[$__range:$__interval])) * 100"
 
     # a team with no service (only probes): its probe uptime, labelled "<criticality> (probes)"
-    probe_uptime = (f'avg by ({CRIT}) (label_replace(label_replace(avg_over_time({probe()}[$__range]) * 100, '
+    probe_uptime = (f'avg by ({CRIT}) (label_replace(label_replace({in_env(f'avg_over_time({probe_selector(PROBE_JOBS)}[$__range])')} * 100, '
                     f'"criticality", "customer", "criticality", ""), "{CRIT}", "$1 (probes)", "criticality", "(.+)"))')
     status = team_status("", svc, probe, valid(sel(), sel(), by))
     no_services = [null_mapping("No services")]
@@ -116,11 +120,11 @@ def team_dashboard():
     ]
 
     # teams: the owners on `up` and the probe-only teams (from the probe job)
-    probe_teams = probe_team(f'probe_success{{job=~"blackbox-exporter-.*", job!="{TCP_JOB}"}}', OWN)
-    team_query = f'query_result(group by ({OWN}) (up{{{OWN}!=""}}) or group by ({OWN}) ({probe_teams}))'
+    probe_teams = probe_team(probes("blackbox-exporter-.*"), OWN)
+    team_query = f'query_result(group by ({OWN}) (up{{{OWN}!="", {ENV_NS}}}) or group by ({OWN}) ({probe_teams}))'
     variables = [
+        environment_var(),
         query_var("team", "Team", team_query, multi=False, regex=f'/{OWN}="([^"]+)"/'),
-        namespace_var(f'label_values(up{{{OWN}="{TEAM}"}}, namespace)'),
         query_var("part_of", "Part of", f"label_values({sel()}, {PART})"),
     ]
     return dashboard(

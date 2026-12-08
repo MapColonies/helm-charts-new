@@ -8,7 +8,7 @@ from grafana_foundation_sdk.builders import table as gt
 from grafana_foundation_sdk.models import common as cm
 from grafana_foundation_sdk.models import dashboard as dm
 
-from common import DS, probe_team, probes, prop, query, transform, value_mappings
+from common import DS, in_env, probe_selector, probe_team, probes, prop, query, transform, value_mappings
 
 
 def failing_probes_panel(pid, grid_pos, job_regex):
@@ -29,7 +29,7 @@ def failing_probes_panel(pid, grid_pos, job_regex):
         "A": norm(fail),
         "B": only_failing(sel("probe_http_status_code")),
         "C": only_failing(sel("probe_duration_seconds")),
-        "D": only_failing(f"(1 - avg_over_time({sel('probe_success')}[$__range])) * 100"),
+        "D": only_failing(in_env(f"(1 - avg_over_time({probe_selector(job_regex)}[$__range])) * 100")),
         "E": only_failing(f"max_over_time(timestamp({sel('probe_success')} == 1)[$__range:$__interval]) * 1000"),
         "F": only_failing(sel("probe_failed_due_to_regex")),
     }

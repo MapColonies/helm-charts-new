@@ -2,14 +2,56 @@
 {{- $dashboards := .Values.dashboards | default dict }}
 {{- if ternary $dashboards.enabled true (hasKey $dashboards "enabled") }}
 {{- $dsUid := required "dashboards.prometheusDatasourceUid is required" (ternary $dashboards.prometheusDatasourceUid "prometheus" (hasKey $dashboards "prometheusDatasourceUid")) }}
-{{- /* Default of the Namespace variable: All, or the listed namespaces. */}}
-{{- $namespaces := $dashboards.defaultNamespaces | default list }}
-{{- if not (kindIs "slice" $namespaces) }}
-{{- fail "dashboards.defaultNamespaces must be a list" }}
+{{- /* The Environment variable: one option per environment (name : namespaces regex). A probe gets the
+  environment whose probeTargets regex matches its target, else the last one without probeTargets.
+  No environments = one "All" environment with every namespace and probe. */}}
+{{- $envs := $dashboards.environments | default list }}
+{{- if not (kindIs "slice" $envs) }}
+{{- fail "dashboards.environments must be a list" }}
 {{- end }}
-{{- $nsCurrent := dict "text" (list "All") "value" (list "$__all") }}
-{{- if $namespaces }}
-{{- $nsCurrent = dict "text" $namespaces "value" $namespaces }}
+{{- if not $envs }}
+{{- $envs = list (dict "name" "All" "namespaces" (list ".*")) }}
+{{- end }}
+{{- $options := list }}
+{{- $nsByEnv := dict }}
+{{- $probeDefault := "" }}
+{{- $probeRules := list }}
+{{- range $envs }}
+{{- $name := required "dashboards.environments[].name is required" .name }}
+{{- if not (regexMatch "^[A-Za-z0-9_-]+$" $name) }}
+{{- fail (printf "dashboards.environments: name %q may only have letters, digits, - and _" $name) }}
+{{- end }}
+{{- if hasKey $nsByEnv $name }}
+{{- fail (printf "dashboards.environments: %s is listed twice" $name) }}
+{{- end }}
+{{- $ns := .namespaces | default list }}
+{{- if or (not (kindIs "slice" $ns)) (not $ns) }}
+{{- fail (printf "dashboards.environments: %s needs a list of namespaces" $name) }}
+{{- end }}
+{{- $nsRe := join "|" $ns }}
+{{- if regexMatch "[,:\\\\\"]" $nsRe }}
+{{- fail (printf "dashboards.environments: %s namespaces may not contain , : \\ or \"" $name) }}
+{{- end }}
+{{- $_ := set $nsByEnv $name $nsRe }}
+{{- $options = append $options (printf "%s : %s" $name $nsRe) }}
+{{- if .probeTargets }}
+{{- if regexMatch "[\\\\\"]" .probeTargets }}
+{{- fail (printf "dashboards.environments: %s probeTargets may not contain \\ or \"" $name) }}
+{{- end }}
+{{- $probeRules = append $probeRules (printf ", \"environment\", \"%s\", \"instance\", \"%s\")" $name .probeTargets) }}
+{{- else }}
+{{- $probeDefault = $name }}
+{{- end }}
+{{- end }}
+{{- $probeOpen := repeat (add1 (len $probeRules) | int) "label_replace(" }}
+{{- $probeClose := printf ", \"environment\", \"%s\", \"\", \"\")%s" $probeDefault (join "" $probeRules) }}
+{{- $envDefault := $dashboards.defaultEnvironment | default (index $envs 0).name }}
+{{- if not (hasKey $nsByEnv $envDefault) }}
+{{- fail (printf "dashboards.defaultEnvironment %q is not in dashboards.environments" $envDefault) }}
+{{- end }}
+{{- $jsonStr := dict }}
+{{- range $k, $v := dict "__PROBE_ENV_OPEN__" $probeOpen "__PROBE_ENV_CLOSE__" $probeClose "__ENV_OPTIONS__" (join "," $options) }}
+{{- $_ := set $jsonStr $k (toJson $v | trimPrefix "\"" | trimSuffix "\"") }}
 {{- end }}
 apiVersion: v1
 kind: ConfigMap
@@ -22,7 +64,10 @@ metadata:
     mapcolonies.io/grafana-dashboards-folder: {{ $dashboards.folder | default "Status Page" | quote }}
 data:
 {{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
-{{- $json := $.Files.Get $path | replace "__DATASOURCE_UID__" $dsUid | replace "\"__NAMESPACE_TEXT__\"" (toJson $nsCurrent.text) | replace "\"__NAMESPACE_VALUE__\"" (toJson $nsCurrent.value) }}
+{{- $json := $.Files.Get $path | replace "__DATASOURCE_UID__" $dsUid | replace "\"__ENV_TEXT__\"" (toJson $envDefault) | replace "\"__ENV_VALUE__\"" (toJson (get $nsByEnv $envDefault)) }}
+{{- range $k, $v := $jsonStr }}
+{{- $json = replace $k $v $json }}
+{{- end }}
 {{- if hasKey (fromJson $json) "Error" }}
 {{- fail (printf "%s: invalid JSON" $path) }}
 {{- end }}

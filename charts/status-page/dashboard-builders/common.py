@@ -23,17 +23,32 @@ TEAM_UID = "status-team"
 
 # Blackbox probes: a probe belongs to a team by its job, blackbox-exporter-<team>[-<suffix>]. The TCP
 # job probes core infrastructure, not a team's endpoints. A probe target may carry a `criticality`
-# label (scrape config); probes without it count as customer. A probe target with a `namespace`
-# label follows the Namespace filter; probes without one always count.
+# label (scrape config); probes without it count as customer.
 TCP_JOB = "blackbox-exporter-tcp"
 PROBE_TEAM_RE = "blackbox-exporter-([a-z0-9]+).*"
-PROBE_NS = 'namespace=~"$Namespace|"'
 PROBE_CRIT = {None: "", "customer": ', criticality!="internal"', "internal": ', criticality="internal"'}
+
+# Environment filter: a workload belongs to the environment that lists its namespace (the variable's
+# value is the namespaces regex). A probe has no namespace: the chart fills in the placeholders with
+# label_replace calls that give each probe an `environment` label from its target
+# (dashboards.environments[].probeTargets), and in_env keeps the selected environment's probes.
+ENV_NS = 'namespace=~"$environment"'
+
+
+def in_env(expr):
+    """The probe series of expr (with their `instance`) that belong to the selected environment."""
+    return (f'(__PROBE_ENV_OPEN__{expr}__PROBE_ENV_CLOSE__ and on (environment) '
+            f'label_replace(vector(1), "environment", "${{environment:text}}", "", ""))')
+
+
+def probe_selector(job_regex, crit=None, metric="probe_success"):
+    """Selector of a team's probes (job_regex) of a criticality (None = all), of every environment."""
+    return f'{metric}{{job=~"{job_regex}", job!="{TCP_JOB}"{PROBE_CRIT[crit]}}}'
 
 
 def probes(job_regex, crit=None, metric="probe_success"):
-    """Selector of a team's probes (job_regex) of a criticality (None = all)."""
-    return f'{metric}{{job=~"{job_regex}", job!="{TCP_JOB}", {PROBE_NS}{PROBE_CRIT[crit]}}}'
+    """A team's probes of a criticality in the selected environment."""
+    return in_env(probe_selector(job_regex, crit, metric))
 
 
 def probe_team(expr, label):
@@ -183,12 +198,12 @@ def query_var(name, label, expr, multi=True, regex=""):
     return v.all_value(".*").current(dm.VariableOption(text=["All"], value=["$__all"])) if multi else v
 
 
-def namespace_var(expr):
-    """Namespace filter. Its default comes from the chart value dashboards.defaultNamespaces (the
-    chart replaces the placeholders): empty = All (a site with only production), or a list of
-    namespaces (a cluster that runs dev and prod side by side)."""
-    return query_var("Namespace", "Namespace", expr).current(
-        dm.VariableOption(text="__NAMESPACE_TEXT__", value="__NAMESPACE_VALUE__"))
+def environment_var():
+    """Environment filter, one environment at a time. The chart fills in the options (name : namespaces
+    regex, from dashboards.environments) and the default (dashboards.defaultEnvironment)."""
+    return (gd.CustomVariable("environment").label("Environment").values("__ENV_OPTIONS__")
+            .current(dm.VariableOption(text="__ENV_TEXT__", value="__ENV_VALUE__"))
+            .multi(False).include_all(False).allow_custom_value(False))
 
 
 def dashboard(uid, title, description, tags, panels, variables, links):
@@ -201,7 +216,7 @@ def dashboard(uid, title, description, tags, panels, variables, links):
 
 
 def dashboard_link(title, uid):
-    """A link between the overview and the team dashboard; time and Namespace carry over."""
+    """A link between the overview and the team dashboard; time and Environment carry over."""
     return (gd.DashboardLink(title).type(dm.DashboardLinkType.LINK).url(f"/d/{uid}").icon("dashboard")
             .keep_time(True).include_vars(True).target_blank(False))
 
@@ -215,5 +230,5 @@ TEAM_LINK = dashboard_link("Team status", TEAM_UID)
 
 
 def team_url(team_expr):
-    """URL of the team dashboard for a team (a Grafana link expression), keeping time and namespaces."""
-    return f"/d/{TEAM_UID}?var-team={team_expr}&${{Namespace:queryparam}}&${{__url_time_range}}"
+    """URL of the team dashboard for a team (a Grafana link expression), keeping time and environment."""
+    return f"/d/{TEAM_UID}?var-team={team_expr}&${{environment:queryparam}}&${{__url_time_range}}"

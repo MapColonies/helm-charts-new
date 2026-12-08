@@ -8,13 +8,13 @@ from grafana_foundation_sdk.models import text as tm
 
 from common import (COMP, CRIT, DAYS_LEFT_THRESHOLDS, DS, OVERVIEW_UID, OWN, PART, STATUS_MAPPINGS,
                     STATUS_THRESHOLDS, SVC, TCP_JOB, TEAM_LINK, UPDOWN_MAPPINGS, UPTIME_THRESHOLDS,
-                    data_link, dashboard, namespace_var, null_mapping, probe_team, probes, prop, query,
+                    ENV_NS, data_link, dashboard, environment_var, in_env, null_mapping, probe_team, probes, prop, query,
                     row, stat_panel, svc_up, team_status, team_url, thresholds, transform, valid,
                     value_mappings)
 from failing_probes import failing_probes_panel
 
 # Every team is a mclabels owner; a tile opens the team dashboard with that team selected.
-NS = 'namespace=~"$Namespace"'
+NS = ENV_NS
 UPSEL = f'up{{{OWN}!="", {NS}}}'
 # namespace is part of a service's identity (see common.svc_up)
 BY = f"{OWN}, namespace, {CRIT}, {PART}, {COMP}, {SVC}"
@@ -34,9 +34,10 @@ STATUS = team_status(OWN, svc, probe, valid(UPSEL, UPSEL, BY))
 UPTIME = f"avg by ({OWN}, {CRIT}) (avg_over_time({svc_up(UPSEL, BY)}[$__range:$__interval])) * 100"
 PROBES = f"min by (team) ({probe_team(probes(PROBE_JOBS, 'customer'), 'team')})"
 TCP = f'probe_success{{job="{TCP_JOB}"}}'
-CERTS = ('min by (host) (label_replace((probe_ssl_earliest_cert_expiry - time()) / 86400, '
+CERTS = (f'min by (host) (label_replace(({in_env("probe_ssl_earliest_cert_expiry")} - time()) / 86400, '
          '"host", "$1", "instance", "https?://([^/:?]+).*"))')
-FIRING = 'ALERTS{alertstate="firing"}'
+# alerts without a namespace show in every environment
+FIRING = 'ALERTS{alertstate="firing", namespace=~"$environment|"}'
 ALERTS_BY_SEV = f'count by (severity) ({FIRING})'
 ALERTS_TABLE = (f'max by (alertname, severity, alert_team, namespace) '
                 f'(ALERTS_FOR_STATE and ignoring (alertstate) {FIRING}) * 1000')
@@ -59,7 +60,9 @@ LEGEND = """**Team status** (from `up` + mclabels, click a tile to open the team
 
 **Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet.
 
-A service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down. A team with no such service and no probe has no tile. A service that disappears counts as down for 10 minutes. Probes with a `namespace` label follow the Namespace filter.
+A service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down. A team with no such service and no probe has no tile. A service that disappears counts as down for 10 minutes.
+
+**Environment**: services by namespace, probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.
 
 **Firing alerts**: *Active since* is when the alert's condition first became true, including its pending (`for:`) period."""
 
@@ -137,4 +140,4 @@ DASH = dashboard(
     OVERVIEW_UID, "MapColonies Status",
     "Central status page: one tile per team (mclabels owner), infrastructure, alerts. MAPCO-5786.",
     ["status-page", "mclabels"], panels,
-    [namespace_var(f'label_values(up{{{OWN}!=""}}, namespace)')], [TEAM_LINK])
+    [environment_var()], [TEAM_LINK])

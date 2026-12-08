@@ -64,7 +64,7 @@ done
 #    hardcoded team), and it links to the overview.
 file=status-team.json; json=$(dashboard_json "$file" <<<"$out")
 e=$(exprs <<<"$json")
-ups=$(up_selectors <<<"$e" | grep -vF 'up{mapcolonies_io_owner!=""}' || true)
+ups=$(up_selectors <<<"$e" | grep -vF 'up{mapcolonies_io_owner!="", namespace=~"$environment"}' || true)
 [ -n "$ups" ] || fail "$file: no up selector"
 [ -z "$(grep -vF 'mapcolonies_io_owner="${team}"' <<<"$ups" || true)" ] || fail "$file: an up selector without owner=\${team}"
 bare=$(sed 's/count by (namespace) (up)//g' <<<"$e" | grep -oE '(^|[^a-z_])up([^a-z_{]|$)' || true)
@@ -73,7 +73,7 @@ probes=$(grep -v '^query_result(' <<<"$e" | grep -oE 'probe_[a-z_]+\{([^{}]|\$\{
 [ -z "$(grep -vF 'job=~"blackbox-exporter-${team}(-.*)?"' <<<"$probes" || true)" ] || fail "$file: a probe selector without the team's jobs"
 [ -z "$(grep -oE 'mapcolonies_io_owner="[^"]*"' <<<"$e" | grep -vF 'mapcolonies_io_owner="${team}"' || true)" ] || fail "$file: a hardcoded team"
 jq -e '.templating.list[] | select(.name == "team") | .type == "query" and .multi == false
-  and (.definition | startswith("query_result(group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\"}) or ")
+  and (.definition | startswith("query_result(group by (mapcolonies_io_owner) (up{mapcolonies_io_owner!=\"\", namespace=~\"$environment\"}) or ")
        and contains("probe_success{job=~\"blackbox-exporter-.*\""))
   and .regex == "/mapcolonies_io_owner=\"([^\"]+)\"/"' <<<"$json" >/dev/null \
   || fail "$file: the team variable must list the mclabels owners and the probe teams"
@@ -84,30 +84,45 @@ jq -e '[.panels[] | select(.title == "Services with downtime") | .fieldConfig.de
   | length == 1 and all' <<<"$json" >/dev/null || fail "$file: Services with downtime must read No services with downtime when empty"
 jq -e '[.links[] | select(.url? == "/d/status-overview")] | length == 1' <<<"$json" >/dev/null || fail "$file: no link to the overview"
 
-# 4. the overview: every up selector filters on the Namespace variable; team tiles, endpoints and the
-#    uptime table open the team dashboard with the team, namespaces and time range
+# 4. the overview: every up selector filters on the Environment variable; team tiles, endpoints and the
+#    uptime table open the team dashboard with the team, environment and time range
 json=$(dashboard_json status-overview.json <<<"$out")
 e=$(exprs <<<"$json")
-[ -z "$(up_selectors <<<"$e" | grep -vF 'namespace=~"$Namespace"' | grep -vF 'up{mapcolonies_io_owner!=""}' || true)" ] \
-  || fail "overview: an up selector without the Namespace filter"
+[ -z "$(up_selectors <<<"$e" | grep -vF 'namespace=~"$environment"' || true)" ] \
+  || fail "overview: an up selector without the Environment filter"
 jq -e '[.. | objects | .url? | strings | select(startswith("/d/status-team?var-team=$")
-  and contains("${Namespace:queryparam}") and contains("${__url_time_range}"))] | length >= 3' <<<"$json" >/dev/null \
+  and contains("${environment:queryparam}") and contains("${__url_time_range}"))] | length >= 3' <<<"$json" >/dev/null \
   || fail "overview: team tiles, endpoints and the uptime table must link to the team dashboard"
 jq -e '[.. | objects | .url? | strings | select(startswith("/d/") and (startswith("/d/status-team") | not))] | length == 0' <<<"$json" >/dev/null \
   || fail "overview: unexpected dashboard link"
 
-# 4b. the Namespace variable defaults to All; dashboards.defaultNamespaces sets the default on both
-#     dashboards; a value that isn't a list fails
-ns_current() { dashboard_json "$1" <<<"$2" | jq -c '.templating.list[] | select(.name == "Namespace") | .current'; }
+# 4b. the Environment variable: without dashboards.environments one "All" environment with every
+#     namespace and probe; with them, one option per environment (name : namespaces regex), the default
+#     from dashboards.defaultEnvironment (else the first), and every probe gets an environment from its
+#     target (the last environment without probeTargets otherwise). Bad values fail.
+env_var() { dashboard_json "$1" <<<"$2" | jq -c '.templating.list[] | select(.name == "environment") | {type, query, current, multi, includeAll}'; }
+probe_env() { dashboard_json "$1" <<<"$2" | jq -r '[.panels[] | .targets[]?.expr | select(contains("probe_success{job=~"))][0]'; }
 for f in status-overview.json status-team.json; do
-  [ "$(ns_current $f "$out")" = '{"text":["All"],"value":["$__all"]}' ] || fail "$f: Namespace must default to All"
+  [ "$(env_var $f "$out")" = '{"type":"custom","query":"All : .*","current":{"text":"All","value":".*"},"multi":false,"includeAll":false}' ] \
+    || fail "$f: without dashboards.environments the Environment must be All"
+  grep -qF 'label_replace(probe_success{' <<<"$(probe_env $f "$out")" && grep -qF ', "environment", "All", "", "")' <<<"$(probe_env $f "$out")" \
+    || fail "$f: without dashboards.environments every probe must be in All"
 done
-out_ns=$(render --set 'dashboards.defaultNamespaces={prod,infra-services}')
+envs=(--set-json 'dashboards.environments=[{"name":"prod","namespaces":["prod","infra-services"]},{"name":"dev","namespaces":["infra-dev","raster-dev"],"probeTargets":".*-dev([.:/].*)?"}]')
+out_env=$(render "${envs[@]}" --set dashboards.defaultEnvironment=dev)
 for f in status-overview.json status-team.json; do
-  [ "$(ns_current $f "$out_ns")" = '{"text":["prod","infra-services"],"value":["prod","infra-services"]}' ] \
-    || fail "$f: dashboards.defaultNamespaces must set the Namespace default"
+  [ "$(env_var $f "$out_env")" = '{"type":"custom","query":"prod : prod|infra-services,dev : infra-dev|raster-dev","current":{"text":"dev","value":"infra-dev|raster-dev"},"multi":false,"includeAll":false}' ] \
+    || fail "$f: dashboards.environments must set the Environment options and default"
+  grep -qF 'label_replace(label_replace(probe_success{' <<<"$(probe_env $f "$out_env")" \
+    && grep -qF ', "environment", "prod", "", ""), "environment", "dev", "instance", ".*-dev([.:/].*)?")' <<<"$(probe_env $f "$out_env")" \
+    || fail "$f: probes must get their environment from their target"
 done
-if render --set dashboards.defaultNamespaces=prod >/dev/null 2>&1; then fail "a dashboards.defaultNamespaces string must fail"; fi
+[ "$(env_var status-team.json "$(render "${envs[@]}")" | jq -r .current.text)" = prod ] || fail "the first environment must be the default"
+for bad in 'dashboards.environments=prod' 'dashboards.defaultEnvironment=qa' 'dashboards.environments[0].namespaces=null' \
+           'dashboards.environments[0].name=pr od' 'dashboards.environments[1].name=prod' 'dashboards.environments[0].namespaces[0]=a\,b'; do
+  if render "${envs[@]}" --set "$bad" >/dev/null 2>&1; then fail "$bad must fail"; fi
+done
+if render "${envs[@]}" --set-json 'dashboards.environments[1].probeTargets="a\\.b"' >/dev/null 2>&1; then fail "a backslash in probeTargets must fail"; fi
 
 # 5. a missing dashboards map uses the defaults (no nil pointer)
 out=$(render --set dashboards=null) || fail "dashboards=null must render"

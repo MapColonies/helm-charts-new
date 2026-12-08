@@ -5,8 +5,8 @@ mclabels (`mapcolonies_io_owner`, `_part_of`, `_component`, `_criticality` on `u
 `blackbox-exporter-<team>` probes. MAPCO-5786.
 
 Nothing in the chart names a team, service or namespace. Teams are the `mapcolonies_io_owner` values
-on `up`, namespaces are read from `up` too, and the datasource is a value, so a new team, service or
-site (air-gapped included) needs no chart change. The dashboards use only core Grafana panels and
+on `up`, the environments and the datasource are values, so a new team, service or site (air-gapped
+included) needs no chart change. The dashboards use only core Grafana panels and
 relative links.
 
 ## Dashboards
@@ -21,14 +21,31 @@ into the `dashboards.folder` folder (default `Status Page`).
 | `dashboards.folder` | `Status Page` | Grafana folder |
 | `dashboards.namespace` | release namespace | Namespace of the ConfigMap (one the sidecar watches) |
 | `dashboards.prometheusDatasourceUid` | `prometheus` | Prometheus datasource UID, required |
-| `dashboards.defaultNamespaces` | `[]` | Namespaces the status and uptime cover by default (the Namespace variable's default). Empty = all, for a site that runs only production. On a cluster that also runs dev, list the production namespaces |
+| `dashboards.environments` | `[]` | The Environment variable's options: `name`, `namespaces` (its workloads) and optional `probeTargets` (a regex on the probe target). Empty = one `All` environment, for a site that runs only production |
+| `dashboards.defaultEnvironment` | first environment | The selected environment by default |
+
+```yaml
+dashboards:
+  environments:
+    - name: prod
+      namespaces: [prod, infra-services]
+    - name: dev
+      namespaces: [infra-dev, raster-dev, 3d-dev, dem-dev, vector-dev]
+      probeTargets: '.*-dev([.:/].*)?'
+  defaultEnvironment: prod
+```
 
 | Dashboard | UID | Shows |
 | --- | --- | --- |
 | MapColonies Status | `status-overview` | One status tile per team (click opens the team dashboard), customer endpoints, failing probes, uptime by team and criticality, core infrastructure (TCP probes, a table of TLS certificate days left), firing alerts |
 | Team Status | `status-team` | The selected team's status, customer/internal uptime, endpoint probes, failing probes, and a row per `partOf` with uptime per component and a status history of the services with downtime |
 
-Both dashboards have a **Namespace** variable (default: `dashboards.defaultNamespaces`). The team
+Both dashboards have an **Environment** variable, one environment at a time. A service belongs to the
+environment that lists its namespace; a service in a namespace no environment lists isn't shown. A
+probe has no namespace: it belongs to the first environment whose `probeTargets` matches its target
+(`instance`), else to the last environment without `probeTargets`. TLS certificates follow their
+probe; alerts follow their namespace, and alerts without one show in every environment. The core
+infrastructure (TCP) probes are shared and always show. The team
 dashboard has a **Team** variable listing every `mapcolonies_io_owner` and every team with
 `blackbox-exporter-<team>` probes; a team's page is `/d/status-team?var-team=<owner>`. A new owner
 gets a tile and a team page as soon as its services carry the label. A team with only probes shows
@@ -37,9 +54,7 @@ its probe uptime.
 **Status** (4 states): Operational (1, green), Degraded (0.5, orange: a replica or a service without
 criticality is down), Internal Outage (0.25, purple: an `internal` service or probe is down), Customer
 Outage (0, red: a `customer` service or probe is down). A probe target labelled `criticality: "internal"` in the
-Prometheus scrape config counts as internal; any other probe counts as customer. A probe target with
-a `namespace` label follows the Namespace variable; probes without one always count, so label the
-probe targets of a dev environment that shares a Prometheus with production. A team with no
+Prometheus scrape config counts as internal; any other probe counts as customer. A team with no
 probe and no service that was up in the last 7 days has no usable signal: it gets no status (no
 tile on the overview, no value on its page) instead of Operational.
 
