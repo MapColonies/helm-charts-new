@@ -27,5 +27,6 @@
     "charts/blackbox-exporter": "0.1.0",
     "charts/cert-exporter": "1.1.0",
     "charts/kube-state-metrics": "1.0.0",
-    "charts/status-page": "1.0.0"
+    "charts/status-page": "1.0.0",
+    "charts/core-stack": "1.0.0"
 }
