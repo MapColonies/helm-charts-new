@@ -1,0 +1,1508 @@
+{
+  "schemaVersion": 42,
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "environment",
+        "label": "Environment",
+        "skipUrlSync": false,
+        "query": "__ENV_OPTIONS__",
+        "current": {
+          "text": "__ENV_TEXT__",
+          "value": "__ENV_VALUE__"
+        },
+        "multi": false,
+        "allowCustomValue": false,
+        "includeAll": false,
+        "auto": false,
+        "auto_min": "10s",
+        "auto_count": 30
+      },
+      {
+        "type": "query",
+        "name": "team",
+        "label": "Team",
+        "skipUrlSync": false,
+        "query": {
+          "query": "query_result(group by (mapcolonies_io_owner) ((__SVC_ENV_OPEN__up{mapcolonies_io_owner!=\"\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\"))) or group by (mapcolonies_io_owner) (label_replace((__PROBE_ENV_OPEN__probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"}__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")), \"mapcolonies_io_owner\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\")))",
+          "refId": "team-q",
+          "qryType": 3
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "__DATASOURCE_UID__"
+        },
+        "multi": false,
+        "allowCustomValue": true,
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": false,
+        "regex": "/mapcolonies_io_owner=\"([^\"]+)\"/",
+        "auto": false,
+        "auto_min": "10s",
+        "auto_count": 30,
+        "definition": "query_result(group by (mapcolonies_io_owner) ((__SVC_ENV_OPEN__up{mapcolonies_io_owner!=\"\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\"))) or group by (mapcolonies_io_owner) (label_replace((__PROBE_ENV_OPEN__probe_success{job=~\"blackbox-exporter-.*\", job!=\"blackbox-exporter-tcp\"}__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")), \"mapcolonies_io_owner\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\")))"
+      },
+      {
+        "type": "query",
+        "name": "part_of",
+        "label": "Part of",
+        "skipUrlSync": false,
+        "query": {
+          "query": "query_result(group by (mapcolonies_io_part_of) ((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\"))))",
+          "refId": "part_of-q",
+          "qryType": 3
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "__DATASOURCE_UID__"
+        },
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "multi": true,
+        "allowCustomValue": true,
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "regex": "/mapcolonies_io_part_of=\"([^\"]+)\"/",
+        "auto": false,
+        "auto_min": "10s",
+        "auto_count": 30,
+        "definition": "query_result(group by (mapcolonies_io_part_of) ((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\"))))"
+      }
+    ]
+  },
+  "annotations": {},
+  "uid": "status-team",
+  "title": "Team Status",
+  "description": "Status of one team's services and endpoints (pick the team at the top), from mclabels (owner) and the blackbox-exporter-<team> probes. MAPCO-5786.",
+  "tags": [
+    "status-page",
+    "mclabels"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "fiscalYearStartMonth": 0,
+  "refresh": "1m",
+  "panels": [
+    {
+      "type": "row",
+      "collapsed": false,
+      "id": 1,
+      "panels": [],
+      "title": "Overview",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "type": "stat",
+      "id": 2,
+      "targets": [
+        {
+          "expr": "min by () ((round((0 + 0.3 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) > bool 0) + 0.7 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) >= bool 0.5)) or (0.1 + 0.3 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) > bool 0) + 0.6 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) >= bool 0.5)), 0.01) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0)) or ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") and on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) or ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) + 0.1 * ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) < bool 1))))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Status",
+      "description": "Current state. Customer > Internal > Degraded > Operational.",
+      "transparent": false,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 7,
+        "x": 0,
+        "y": 1
+      },
+      "repeatDirection": "h",
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 0.05,
+                "result": {
+                  "text": "Major outage · customers",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.05,
+                "to": 0.2,
+                "result": {
+                  "text": "Major outage · internal",
+                  "color": "orange",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.2,
+                "to": 0.35,
+                "result": {
+                  "text": "Partial outage · customers",
+                  "color": "orange",
+                  "index": 2
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.35,
+                "to": 0.5,
+                "result": {
+                  "text": "Partial outage · internal",
+                  "color": "yellow",
+                  "index": 3
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.5,
+                "to": 0.65,
+                "result": {
+                  "text": "Degraded performance · customers",
+                  "color": "yellow",
+                  "index": 4
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.65,
+                "to": 0.93,
+                "result": {
+                  "text": "Degraded performance · internal",
+                  "color": "yellow",
+                  "index": 5
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.93,
+                "to": 0.99,
+                "result": {
+                  "text": "Operational · replicas down",
+                  "color": "blue",
+                  "index": 6
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.99,
+                "to": 1,
+                "result": {
+                  "text": "Operational",
+                  "color": "green",
+                  "index": 7
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 0.05,
+                "color": "orange"
+              },
+              {
+                "value": 0.2,
+                "color": "orange"
+              },
+              {
+                "value": 0.35,
+                "color": "yellow"
+              },
+              {
+                "value": 0.5,
+                "color": "yellow"
+              },
+              {
+                "value": 0.65,
+                "color": "yellow"
+              },
+              {
+                "value": 0.93,
+                "color": "blue"
+              },
+              {
+                "value": 0.99,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "id": 3,
+      "targets": [
+        {
+          "expr": "(avg by (mapcolonies_io_criticality) ((avg_over_time((max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0))))[$__range:$__interval]) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0))) * 100) or on () avg by (mapcolonies_io_criticality) (label_replace(label_replace((__PROBE_ENV_OPEN__avg_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[$__range])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 100, \"criticality\", \"customer\", \"criticality\", \"\"), \"mapcolonies_io_criticality\", \"$1 (probes)\", \"criticality\", \"(.+)\"))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "instant": true,
+          "legendFormat": "{{mapcolonies_io_criticality}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Uptime",
+      "description": "Customer-facing and internal uptime % over the dashboard time range (probe uptime for a team with no services).",
+      "transparent": false,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 7,
+        "y": 1
+      },
+      "repeatDirection": "h",
+      "maxDataPoints": 1440,
+      "interval": "1m",
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No services",
+                  "color": "transparent",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 95,
+                "color": "orange"
+              },
+              {
+                "value": 99.5,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "text",
+      "id": 4,
+      "title": "Status Legend",
+      "transparent": false,
+      "gridPos": {
+        "h": 7,
+        "w": 7,
+        "x": 17,
+        "y": 1
+      },
+      "repeatDirection": "h",
+      "options": {
+        "mode": "markdown",
+        "content": "#### Status (as users notice it; the worst of the team's services and endpoints)\n- **Major outage** – a service has no replica up, or an endpoint probe fails (🔴 customers, 🟠 internal)\n- **Partial outage** – a service has fewer than half its replicas up (🟠 customers, 🟡 internal)\n- 🟡 **Degraded performance** – an endpoint answers slower than 2s\n- 🟢 **Operational** – replicas may be down while the others serve (see Service issues)\n- · *customers* / · *internal* – who is affected (criticality; unassigned counts as internal); red means customers are hit\n- **No data** – the team has no probe and no service that was up in the last 7d\n\nA failure counts after 2m.\n\n#### Criticality (`mclabels.criticality`)\n- `customer` – external users notice within minutes if it is down\n- `internal` – blocks our teams/pipelines, customers not directly affected\n\n#### Uptime %\nPer service (any replica up = up), averaged over the selected time range, split by `criticality`.\n**unassigned** = services whose chart does not set `mclabels.criticality` yet.\nOnly services with `prometheus.enabled: true` appear, and only if one of their replicas was scraped\nsuccessfully in the last 7d (a scrape target that never worked is not counted as down).\nA service that disappears (pods deleted or not ready) counts as down for 10m, in the status and the uptime.\nA team with only probes shows its probe uptime instead.\nProbes without a `criticality` label count as customer.\n\n#### Environment\nServices belong to an environment by namespace (or by release, where the site sets release patterns),\nprobes by their target. A service is one release (`app.kubernetes.io/instance`) of an app in a namespace."
+      }
+    },
+    {
+      "type": "stat",
+      "id": 8,
+      "targets": [
+        {
+          "expr": "label_replace(label_replace((__PROBE_ENV_OPEN__probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")), \"url\", \"$1\", \"instance\", \"https?://([^?]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\")",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "instant": true,
+          "legendFormat": "{{url}} ({{criticality}})",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Endpoints (blackbox probes)",
+      "description": "URLs probed by blackbox-exporter-${team}. Down on a customer probe = Customer Outage, on an internal probe = Internal Outage. Probes without a criticality label count as customer.",
+      "transparent": false,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "repeatDirection": "h",
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 11,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Up",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "Down",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "id": 10,
+      "targets": [
+        {
+          "expr": "(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance, reason) (group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance, reason) ((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) * on (namespace, instance) group_left (reason) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) and on (namespace, instance) (min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\")) == 1)), \"reason\", \"pod ready, metrics endpoint not answering\", \"\", \"\") or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) and on (namespace, instance) (min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\")) == 0)), \"reason\", \"pod not ready\", \"\", \"\") or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) ((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\"))), \"reason\", \"scrape failing (no pod details)\", \"\", \"\") or label_replace(((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)), \"reason\", \"no pods (deleted or not ready)\", \"\", \"\")) * on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) group_left () ((round((0 + 0.3 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) > bool 0) + 0.65 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) >= bool 0.5) + 0.05 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) >= bool 1)) or (0.1 + 0.3 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) > bool 0) + 0.55 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) >= bool 0.5) + 0.05 * ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_criticality!=\"customer\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) >= bool 1)), 0.01) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0)) < 0.99))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "expr": "(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance, reason) (group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance, reason) ((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) * on (namespace, instance) group_left (reason) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) and on (namespace, instance) (min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\")) == 1)), \"reason\", \"pod ready, metrics endpoint not answering\", \"\", \"\") or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) and on (namespace, instance) (min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\")) == 0)), \"reason\", \"pod not ready\", \"\", \"\") or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) ((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\"))), \"reason\", \"scrape failing (no pod details)\", \"\", \"\") or label_replace(((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)), \"reason\", \"no pods (deleted or not ready)\", \"\", \"\")) * on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) group_left () ((sum by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)))) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0)))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "expr": "(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance, reason) (group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance, reason) ((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) * on (namespace, instance) group_left (reason) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) and on (namespace, instance) (min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\")) == 1)), \"reason\", \"pod ready, metrics endpoint not answering\", \"\", \"\") or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) and on (namespace, instance) (min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\")) == 0)), \"reason\", \"pod not ready\", \"\", \"\") or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) ((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\"))), \"reason\", \"scrape failing (no pod details)\", \"\", \"\") or label_replace(((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)), \"reason\", \"no pods (deleted or not ready)\", \"\", \"\")) * on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) group_left () ((count by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) count by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\"))) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0)))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "C"
+        },
+        {
+          "expr": "(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance, reason) (group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance, reason) ((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) * on (namespace, instance) group_left (reason) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) and on (namespace, instance) (min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\")) == 1)), \"reason\", \"pod ready, metrics endpoint not answering\", \"\", \"\") or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) max by (namespace, instance, reason) (label_replace(kube_pod_container_status_waiting_reason > 0, \"instance\", \"$1\", \"pod\", \"(.+)\"))) and on (namespace, instance) (min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\")) == 0)), \"reason\", \"pod not ready\", \"\", \"\") or label_replace(group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) ((label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[2m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\") == 0) unless on (namespace, instance) min by (namespace, instance) (label_replace(kube_pod_container_status_ready, \"instance\", \"$1\", \"pod\", \"(.+)\"))), \"reason\", \"scrape failing (no pod details)\", \"\", \"\") or label_replace(((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0)), \"reason\", \"no pods (deleted or not ready)\", \"\", \"\")) * on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) group_left () ((max_over_time(timestamp((min by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) == 1))[$__range:$__interval]) * 1000) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0)))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "D"
+        }
+      ],
+      "title": "Service issues",
+      "description": "Services with a replica down now (for over 2m): status, replicas up, the last time all replicas were up, and the reason from the pod (kube-state-metrics, where it watches the namespace).",
+      "transparent": false,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "repeatDirection": "h",
+      "maxDataPoints": 1440,
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "namespace",
+                "app_kubernetes_io_name",
+                "app_kubernetes_io_instance",
+                "mapcolonies_io_criticality",
+                "reason",
+                "Value #A",
+                "Value #B",
+                "Value #C",
+                "Value #D"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "namespace": 0,
+              "app_kubernetes_io_name": 1,
+              "app_kubernetes_io_instance": 2,
+              "mapcolonies_io_criticality": 3,
+              "reason": 4,
+              "Value #A": 5,
+              "Value #B": 6,
+              "Value #C": 7,
+              "Value #D": 8
+            },
+            "renameByName": {
+              "namespace": "Namespace",
+              "app_kubernetes_io_name": "Service",
+              "app_kubernetes_io_instance": "Release",
+              "mapcolonies_io_criticality": "Criticality",
+              "reason": "Reason",
+              "Value #A": "Status",
+              "Value #B": "Replicas up",
+              "Value #C": "Replicas",
+              "Value #D": "Last fully up"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Status",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ],
+      "interval": "5m",
+      "options": {
+        "frameIndex": 0,
+        "showHeader": true,
+        "showTypeIcons": false,
+        "sortBy": [
+          {
+            "displayName": "Status",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": false,
+          "reducer": [],
+          "countRows": false
+        },
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "✅ All services fully up",
+          "custom": {
+            "align": "left",
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 0.05,
+                      "result": {
+                        "text": "Major outage · customers",
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.05,
+                      "to": 0.2,
+                      "result": {
+                        "text": "Major outage · internal",
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.2,
+                      "to": 0.35,
+                      "result": {
+                        "text": "Partial outage · customers",
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.35,
+                      "to": 0.5,
+                      "result": {
+                        "text": "Partial outage · internal",
+                        "color": "yellow",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.5,
+                      "to": 0.65,
+                      "result": {
+                        "text": "Degraded performance · customers",
+                        "color": "yellow",
+                        "index": 4
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.65,
+                      "to": 0.93,
+                      "result": {
+                        "text": "Degraded performance · internal",
+                        "color": "yellow",
+                        "index": 5
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.93,
+                      "to": 0.99,
+                      "result": {
+                        "text": "Operational · replicas down",
+                        "color": "blue",
+                        "index": 6
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.99,
+                      "to": 1,
+                      "result": {
+                        "text": "Operational",
+                        "color": "green",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 250
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last fully up"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              },
+              {
+                "id": "noValue",
+                "value": "not in time range"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Replicas up"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Replicas"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "table",
+      "id": 9,
+      "targets": [
+        {
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") and on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) or ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) + 0.1 * ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) < bool 1))) < 1), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace(((__PROBE_ENV_OPEN__probe_http_status_code{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\"))) and on (instance, job) (((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") and on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) or ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) + 0.1 * ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) < bool 1))) < 1), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace(((__PROBE_ENV_OPEN__probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\"))) and on (instance, job) (((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") and on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) or ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) + 0.1 * ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) < bool 1))) < 1), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "C"
+        },
+        {
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace(((__PROBE_ENV_OPEN__(1 - avg_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[$__range])) * 100__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\"))) and on (instance, job) (((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") and on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) or ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) + 0.1 * ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) < bool 1))) < 1), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "D"
+        },
+        {
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace((max_over_time(timestamp((__PROBE_ENV_OPEN__probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) == 1)[$__range:$__interval]) * 1000) and on (instance, job) (((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") and on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) or ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) + 0.1 * ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) < bool 1))) < 1), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "E"
+        },
+        {
+          "expr": "max by (team, criticality, instance, job) (label_replace(label_replace(((__PROBE_ENV_OPEN__probe_failed_due_to_regex{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\"))) and on (instance, job) (((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") and on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) or ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) + 0.1 * ((label_replace((0.6 * ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) + 0.4 * (((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) > bool 0) * (((__PROBE_ENV_OPEN__min_over_time(probe_duration_seconds{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) <= bool 2) or ((__PROBE_ENV_OPEN__max_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[2m])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 0 + 1)))), \"criticality\", \"customer\", \"criticality\", \"\") unless on (criticality) label_replace(vector(1), \"criticality\", \"customer\", \"\", \"\")) < bool 1))) < 1), \"team\", \"$1\", \"job\", \"blackbox-exporter-([a-z0-9]+).*\"), \"criticality\", \"customer\", \"criticality\", \"\"))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "F"
+        }
+      ],
+      "title": "Endpoint issues",
+      "description": "Blackbox probes failing or slow right now, with their status. Empty = all probes pass.",
+      "transparent": false,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "repeatDirection": "h",
+      "maxDataPoints": 1440,
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "environment": true
+            },
+            "indexByName": {
+              "team": 0,
+              "criticality": 1,
+              "instance": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #E": 5,
+              "Value #D": 6,
+              "Value #C": 7,
+              "Value #F": 8,
+              "job": 9
+            },
+            "renameByName": {
+              "team": "Team",
+              "criticality": "Criticality",
+              "instance": "URL",
+              "job": "Probe job",
+              "Value #A": "Status",
+              "Value #B": "HTTP status",
+              "Value #C": "Probe duration",
+              "Value #D": "Failed % (time range)",
+              "Value #E": "Last success",
+              "Value #F": "Body check failed"
+            }
+          }
+        }
+      ],
+      "interval": "1m",
+      "options": {
+        "frameIndex": 0,
+        "showHeader": true,
+        "showTypeIcons": false,
+        "sortBy": [
+          {
+            "displayName": "Team",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": false,
+          "reducer": [],
+          "countRows": false
+        },
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "✅ All endpoints up",
+          "custom": {
+            "align": "left",
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 0.05,
+                      "result": {
+                        "text": "Major outage · customers",
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.05,
+                      "to": 0.2,
+                      "result": {
+                        "text": "Major outage · internal",
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.2,
+                      "to": 0.35,
+                      "result": {
+                        "text": "Partial outage · customers",
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.35,
+                      "to": 0.5,
+                      "result": {
+                        "text": "Partial outage · internal",
+                        "color": "yellow",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.5,
+                      "to": 0.65,
+                      "result": {
+                        "text": "Degraded performance · customers",
+                        "color": "yellow",
+                        "index": 4
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.65,
+                      "to": 0.93,
+                      "result": {
+                        "text": "Degraded performance · internal",
+                        "color": "yellow",
+                        "index": 5
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.93,
+                      "to": 0.99,
+                      "result": {
+                        "text": "Operational · replicas down",
+                        "color": "blue",
+                        "index": 6
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.99,
+                      "to": 1,
+                      "result": {
+                        "text": "Operational",
+                        "color": "green",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 250
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "HTTP status"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No response (timeout / refused)",
+                        "index": 0
+                      },
+                      "401": {
+                        "text": "401 Unauthorized",
+                        "index": 1
+                      },
+                      "403": {
+                        "text": "403 Forbidden",
+                        "index": 2
+                      },
+                      "404": {
+                        "text": "404 Not Found",
+                        "index": 3
+                      },
+                      "500": {
+                        "text": "500 Server Error",
+                        "index": 4
+                      },
+                      "502": {
+                        "text": "502 Bad Gateway",
+                        "index": 5
+                      },
+                      "503": {
+                        "text": "503 Unavailable",
+                        "index": 6
+                      },
+                      "504": {
+                        "text": "504 Gateway Timeout",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Probe duration"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed % (time range)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last success"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              },
+              {
+                "id": "noValue",
+                "value": "not in time range"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Body check failed"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "no",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "yes",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "URL"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 330
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Team"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Criticality"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "row",
+      "collapsed": false,
+      "id": 5,
+      "panels": [],
+      "title": "$part_of",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "repeat": "part_of"
+    },
+    {
+      "type": "stat",
+      "id": 6,
+      "targets": [
+        {
+          "expr": "avg by (mapcolonies_io_component, mapcolonies_io_criticality) ((avg_over_time((max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_part_of=~\"$part_of\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_part_of=~\"$part_of\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0))))[$__range:$__interval]) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_part_of=~\"$part_of\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0))) * 100",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "instant": true,
+          "legendFormat": "{{mapcolonies_io_component}} ({{mapcolonies_io_criticality}})",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Uptime by component",
+      "transparent": false,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 27
+      },
+      "repeatDirection": "h",
+      "maxDataPoints": 1440,
+      "interval": "1m",
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No services",
+                  "color": "transparent",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 95,
+                "color": "orange"
+              },
+              {
+                "value": 99.5,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "status-history",
+      "id": 7,
+      "targets": [
+        {
+          "expr": "avg by (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__avg_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_part_of=~\"$part_of\"}[$__interval])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_part_of=~\"$part_of\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0))) and on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) (min_over_time(avg by (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) ((avg by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__avg_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_part_of=~\"$part_of\"}[$__interval])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\", mapcolonies_io_part_of=~\"$part_of\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0)))[$__range:$__interval] @ end()) < 1)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "instant": false,
+          "legendFormat": "{{app_kubernetes_io_name}} ({{app_kubernetes_io_instance}}, {{namespace}})",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Services with downtime",
+      "description": "Share of replicas up per service, for the services that weren't fully up at some point of the time range. Orange = some replicas down.",
+      "transparent": false,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 27
+      },
+      "repeatDirection": "h",
+      "maxDataPoints": 120,
+      "interval": "1m",
+      "options": {
+        "rowHeight": 0.9,
+        "showValue": "never",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "colWidth": 0.9,
+        "perPage": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 0.01,
+                "color": "orange"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No services with downtime",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 80
+          }
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "title": "MapColonies Status",
+      "type": "link",
+      "icon": "dashboard",
+      "tooltip": "",
+      "tags": [],
+      "asDropdown": false,
+      "targetBlank": false,
+      "includeVars": true,
+      "keepTime": true,
+      "url": "/d/status-overview",
+      "placement": "inControlsMenu"
+    }
+  ]
+}
