@@ -19,7 +19,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: sum by (cluster, namespace, job, component_path, component_id) (rate(alloy_component_evaluation_slow_seconds[10m])) > 0
+              expr: 'sum by (cluster, namespace, job, component_path, component_id) (rate(alloy_component_evaluation_slow_seconds{namespace="__ALLOY_NAMESPACE__"}[10m])) > 0'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -73,7 +73,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: 'sum by (cluster, namespace, job) (alloy_component_controller_running_components{health_type!="healthy"}) > 0'
+              expr: 'sum by (cluster, namespace, job) (alloy_component_controller_running_components{namespace="__ALLOY_NAMESPACE__", health_type!="healthy"}) > 0'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200

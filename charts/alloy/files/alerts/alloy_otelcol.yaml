@@ -19,7 +19,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: "(1 - (sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_spans_total[1m])) / sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_spans_total[1m]) + rate(otelcol_receiver_accepted_spans_total[1m])))) < 0.95"
+              expr: '(1 - (sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_spans_total{namespace="__ALLOY_NAMESPACE__"}[1m])) / sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_spans_total{namespace="__ALLOY_NAMESPACE__"}[1m]) + rate(otelcol_receiver_accepted_spans_total{namespace="__ALLOY_NAMESPACE__"}[1m])))) < 0.95'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -73,7 +73,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: "(1 - (sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_metric_points_total[1m])) / sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_metric_points_total[1m]) + rate(otelcol_receiver_accepted_metric_points_total[1m])))) < 0.95"
+              expr: '(1 - (sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_metric_points_total{namespace="__ALLOY_NAMESPACE__"}[1m])) / sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_metric_points_total{namespace="__ALLOY_NAMESPACE__"}[1m]) + rate(otelcol_receiver_accepted_metric_points_total{namespace="__ALLOY_NAMESPACE__"}[1m])))) < 0.95'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -127,7 +127,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: "(1 - (sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_log_records_total[1m])) / sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_log_records_total[1m]) + rate(otelcol_receiver_accepted_log_records_total[1m])))) < 0.95"
+              expr: '(1 - (sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_log_records_total{namespace="__ALLOY_NAMESPACE__"}[1m])) / sum by (cluster, namespace, job) (rate(otelcol_receiver_refused_log_records_total{namespace="__ALLOY_NAMESPACE__"}[1m]) + rate(otelcol_receiver_accepted_log_records_total{namespace="__ALLOY_NAMESPACE__"}[1m])))) < 0.95'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -181,7 +181,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: "(1 - (sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_spans_total[1m])) / sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_spans_total[1m]) + rate(otelcol_exporter_sent_spans_total[1m])))) < 0.95"
+              expr: '(1 - (sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_spans_total{namespace="__ALLOY_NAMESPACE__"}[1m])) / sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_spans_total{namespace="__ALLOY_NAMESPACE__"}[1m]) + rate(otelcol_exporter_sent_spans_total{namespace="__ALLOY_NAMESPACE__"}[1m])))) < 0.95'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -235,7 +235,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: "(1 - (sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_metric_points_total[1m])) / sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_metric_points_total[1m]) + rate(otelcol_exporter_sent_metric_points_total[1m])))) < 0.95"
+              expr: '(1 - (sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_metric_points_total{namespace="__ALLOY_NAMESPACE__"}[1m])) / sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_metric_points_total{namespace="__ALLOY_NAMESPACE__"}[1m]) + rate(otelcol_exporter_sent_metric_points_total{namespace="__ALLOY_NAMESPACE__"}[1m])))) < 0.95'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -289,7 +289,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: "(1 - (sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_log_records_total[1m])) / sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_log_records_total[1m]) + rate(otelcol_exporter_sent_log_records_total[1m])))) < 0.95"
+              expr: '(1 - (sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_log_records_total{namespace="__ALLOY_NAMESPACE__"}[1m])) / sum by (cluster, namespace, job) (rate(otelcol_exporter_send_failed_log_records_total{namespace="__ALLOY_NAMESPACE__"}[1m]) + rate(otelcol_exporter_sent_log_records_total{namespace="__ALLOY_NAMESPACE__"}[1m])))) < 0.95'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
