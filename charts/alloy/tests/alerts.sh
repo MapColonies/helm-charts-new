@@ -14,7 +14,11 @@ rules=$(grep -c '__ALERT_TEAM__' files/alerts/*.yaml | awk -F: '{n+=$2} END{prin
 out=$(render)
 [ "$(grep -c '^        folder: "infra/Alloy"$' <<<"$out")" = "$files" ] || fail "each of the $files files must be in folder infra/Alloy"
 [ "$(grep -c '^              alert_team: "infra"$' <<<"$out")" = "$rules" ] || fail "each of the $rules rules must have alert_team \"infra\""
-grep -q '__ALERT_TEAM__\|__FOLDER__' <<<"$out" && fail "a placeholder was not replaced"
+grep -q '__ALERT_TEAM__\|__FOLDER__\|__ALLOY_NAMESPACE__' <<<"$out" && fail "a placeholder was not replaced"
+# every query selects only the release namespace's series
+exprs=$(grep -c '^ *expr: ' <<<"$out")
+[ "$(render --namespace infra-dev | grep '^ *expr: ' | grep -c 'namespace="infra-dev"')" = "$exprs" ] \
+  || fail "each of the $exprs queries must select namespace=\"infra-dev\" when released there"
 
 # 2. Grafana templates are passed through, not rendered by Helm
 [ "$(grep -c '{{ *\$labels' <<<"$out")" = "$(cat files/alerts/*.yaml | grep -c '{{ *\$labels')" ] \

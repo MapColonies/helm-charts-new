@@ -177,3 +177,30 @@ tests:
         alertname: AlloyPodLogsDown
         exp_alerts:
           - exp_labels: {namespace: infra-services, statefulset: alloy-alloy-logs}
+
+  # Another environment's Alloy, as dev's Prometheus also scrapes prod's: the rules are rendered
+  # for infra-services, so a broken Alloy in infra-dev (same StatefulSet name) must not fire them
+  - interval: 1m
+    input_series:
+      - series: 'kube_statefulset_replicas{job="kube-state-metrics",namespace="infra-dev",statefulset="alloy-alloy-logs"}'
+        values: '1x10'
+      - series: 'kube_statefulset_status_replicas_ready{job="kube-state-metrics",namespace="infra-dev",statefulset="alloy-alloy-logs"}'
+        values: '0x10'
+      - series: 'cluster_node_gossip_health_score{job="k8s-scrape",namespace="infra-dev",instance="deployment-0"}'
+        values: '1x30'
+      - series: 'alloy_component_controller_running_components{job="k8s-scrape",namespace="infra-dev",instance="deployment-0",health_type="unhealthy"}'
+        values: '1x30'
+      - series: 'kube_statefulset_replicas{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+        values: '1x10'
+      - series: 'kube_statefulset_status_replicas_ready{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: AlloyPodLogsDown
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: ClusterNodeUnhealthy
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: UnhealthyComponents
+        exp_alerts: []

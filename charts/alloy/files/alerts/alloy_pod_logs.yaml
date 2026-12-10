@@ -20,7 +20,7 @@ groups:
                 uid: prometheus
               editorMode: code
               # The StatefulSet's name is filled in when the chart renders (templates/alerts.yaml)
-              expr: sum by (cluster, namespace, statefulset) (kube_statefulset_replicas{statefulset="__ALLOY_LOGS_STATEFULSET__"} - kube_statefulset_status_replicas_ready{statefulset="__ALLOY_LOGS_STATEFULSET__"}) > 0
+              expr: 'sum by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace="__ALLOY_NAMESPACE__", statefulset="__ALLOY_LOGS_STATEFULSET__"} - kube_statefulset_status_replicas_ready{namespace="__ALLOY_NAMESPACE__", statefulset="__ALLOY_LOGS_STATEFULSET__"}) > 0'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -76,7 +76,7 @@ groups:
               editorMode: code
               # increase() misses the drop that creates the series, so a new series counts too. Gated on
               # 5+ unready minutes (keep near maxLogAge): hourly reopens and rollouts drop only re-sends.
-              expr: '(sum by (cluster, namespace, job) (increase(loki_process_dropped_lines_total{component_id="loki.process.limit_time", reason="too_old"}[10m])) > 0 or sum by (cluster, namespace, job) (loki_process_dropped_lines_total{component_id="loki.process.limit_time", reason="too_old"} unless loki_process_dropped_lines_total{component_id="loki.process.limit_time", reason="too_old"} offset 10m) > 0) and on (namespace) (sum_over_time((sum by (namespace) (kube_statefulset_replicas{statefulset="__ALLOY_LOGS_STATEFULSET__"} - kube_statefulset_status_replicas_ready{statefulset="__ALLOY_LOGS_STATEFULSET__"}) > bool 0)[15m:1m]) >= 5)'
+              expr: '(sum by (cluster, namespace, job) (increase(loki_process_dropped_lines_total{namespace="__ALLOY_NAMESPACE__", component_id="loki.process.limit_time", reason="too_old"}[10m])) > 0 or sum by (cluster, namespace, job) (loki_process_dropped_lines_total{namespace="__ALLOY_NAMESPACE__", component_id="loki.process.limit_time", reason="too_old"} unless loki_process_dropped_lines_total{namespace="__ALLOY_NAMESPACE__", component_id="loki.process.limit_time", reason="too_old"} offset 10m) > 0) and on (namespace) (sum_over_time((sum by (namespace) (kube_statefulset_replicas{namespace="__ALLOY_NAMESPACE__", statefulset="__ALLOY_LOGS_STATEFULSET__"} - kube_statefulset_status_replicas_ready{namespace="__ALLOY_NAMESPACE__", statefulset="__ALLOY_LOGS_STATEFULSET__"}) > bool 0)[15m:1m]) >= 5)'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
