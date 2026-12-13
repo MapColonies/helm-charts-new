@@ -52,12 +52,12 @@ out=$(render "${on[@]}" "${teams[@]}")
 
 # 3. webhooks: exactly one optional secretKeyRef per team (digit rule), never a literal URL
 cron='one("CronJob")["spec"]["jobTemplate"]["spec"]["template"]'
-[ "$(json "$out" "[e['name'] for e in $cron['spec']['containers'][0]['env'] if 'valueFrom' in e]")" = \
+[ "$(json "$out" "[e['name'] for e in ${cron}['spec']['containers'][0]['env'] if 'valueFrom' in e]")" = \
   '["RASTER_WEBHOOK", "VECTOR_WEBHOOK", "TEAM_3D_WEBHOOK", "INFRA_WEBHOOK", "APP_WEBHOOK"]' ] \
   || fail "webhook env must be one per team plus defaultTeam"
-[ "$(json "$out" "sorted({json.dumps(e['valueFrom']['secretKeyRef']['optional']) + e['valueFrom']['secretKeyRef']['name'] + str(e['valueFrom']['secretKeyRef']['key'] == e['name']) for e in $cron['spec']['containers'][0]['env'] if 'valueFrom' in e})")" = \
+[ "$(json "$out" "sorted({json.dumps(e['valueFrom']['secretKeyRef']['optional']) + e['valueFrom']['secretKeyRef']['name'] + str(e['valueFrom']['secretKeyRef']['key'] == e['name']) for e in ${cron}['spec']['containers'][0]['env'] if 'valueFrom' in e})")" = \
   '["truegrafana-webhooks-externalTrue"]' ] || fail "webhooks must be optional secretKeyRefs on webhooksSecret, key = env name"
-[ "$(json "$out" "[e['name'] for e in $cron['spec']['containers'][0]['env'] if 'WEBHOOK' in e['name'] and 'value' in e]")" = '[]' ] \
+[ "$(json "$out" "[e['name'] for e in ${cron}['spec']['containers'][0]['env'] if 'WEBHOOK' in e['name'] and 'value' in e]")" = '[]' ] \
   || fail "a webhook env var has a literal value"
 grep -qi 'hooks.slack.com' <<<"$out" && fail "rendered output contains a Slack webhook URL"
 
@@ -77,17 +77,17 @@ templates_rule() {
   || fail "constrainttemplates must be get-only and limited to constraintKinds by resourceNames"
 
 # 5. the job Pod: CPU limit = 4x request, hardened, read-only root, python -I
-[ "$(json "$out" "[c['resources'] for c in $cron['spec']['containers']][0]['limits']['cpu']")" = 200m ] || fail "cpu limit"
-[ "$(json "$out" "[c['resources'] for c in $cron['spec']['containers']][0]['requests']['cpu']")" = 50m ] || fail "cpu request"
+[ "$(json "$out" "[c['resources'] for c in ${cron}['spec']['containers']][0]['limits']['cpu']")" = 200m ] || fail "cpu limit"
+[ "$(json "$out" "[c['resources'] for c in ${cron}['spec']['containers']][0]['requests']['cpu']")" = 50m ] || fail "cpu request"
 cpu_ratio_ok() {
-  json "$1" "all(int(c['resources']['limits']['cpu'].rstrip('m')) == 4 * int(c['resources']['requests']['cpu'].rstrip('m')) for c in $cron['spec']['containers'])"
+  json "$1" "all(int(c['resources']['limits']['cpu'].rstrip('m')) == 4 * int(c['resources']['requests']['cpu'].rstrip('m')) for c in ${cron}['spec']['containers'])"
 }
 [ "$(cpu_ratio_ok "$out")" = true ] || fail "job CPU limit must be 4x the request"
-[ "$(json "$out" "$cron['spec']['containers'][0]['securityContext']")" = \
+[ "$(json "$out" "${cron}['spec']['containers'][0]['securityContext']")" = \
   '{"allowPrivilegeEscalation": false, "capabilities": {"drop": ["ALL"]}, "readOnlyRootFilesystem": true, "runAsNonRoot": true}' ] \
   || fail "container securityContext"
-[ "$(json "$out" "$cron['spec']['securityContext']['seccompProfile']['type']")" = RuntimeDefault ] || fail "seccomp"
-[ "$(json "$out" "$cron['spec']['containers'][0]['command'][:3]")" = '["python3", "-I", "-B"]' ] || fail "python3 -I"
+[ "$(json "$out" "${cron}['spec']['securityContext']['seccompProfile']['type']")" = RuntimeDefault ] || fail "seccomp"
+[ "$(json "$out" "${cron}['spec']['containers'][0]['command'][:3]")" = '["python3", "-I", "-B"]' ] || fail "python3 -I"
 [ "$(json "$out" 'one("CronJob")["spec"]["schedule"] + " " + one("CronJob")["spec"]["concurrencyPolicy"]')" = '30 7 * * 0-4 Forbid' ] \
   || fail "default schedule must be Sun-Thu 07:30 UTC, Forbid"
 [ "$(json "$out" 'one("CronJob")["spec"]["jobTemplate"]["spec"]["backoffLimit"]')" = 0 ] || fail "backoffLimit must be 0"
@@ -136,11 +136,11 @@ out3=$(render "${on[@]}" --set dailyReport.dryRun=true --set dailyReport.postWhe
   --set dailyReport.dashboardUrl=https://grafana.invalid/d/custom --set dailyReport.readmeUrl=https://readme.invalid/x \
   --set dailyReport.schedule='15 6 * * 1-5' --set 'dailyReport.constraintKinds={K8sWorkloadCpuRatio}' \
   --set dailyReport.loki.job=other-job --set dailyReport.webhooksSecret=other-secret)
-[ "$(json "$out3" "{e['name']: e['value'] for e in $cron['spec']['containers'][0]['env'] if 'value' in e and e['name'] not in ('HOME', 'TMPDIR') and not e['name'].startswith('GATOR_')}")" = \
+[ "$(json "$out3" "{e['name']: e['value'] for e in ${cron}['spec']['containers'][0]['env'] if 'value' in e and e['name'] not in ('HOME', 'TMPDIR') and not e['name'].startswith('GATOR_')}")" = \
   '{"CONSTRAINT_KINDS": "K8sWorkloadCpuRatio", "DASHBOARD_URL": "https://grafana.invalid/d/custom", "DRY_RUN": "true", "LOKI_JOB": "other-job", "LOKI_URL": "http://infra-loki-gateway.infra-dev/loki/api/v1/push", "MAX_CHARS": "2000", "MAX_NAMES": "7", "POST_WHEN_CLEAN": "true", "README_URL": "https://readme.invalid/x", "SCHEDULE": "15 6 * * 1-5"}' ] \
   || fail "dailyReport values must reach the job env"
 [ "$(json "$out3" 'one("CronJob")["spec"]["schedule"]')" = '15 6 * * 1-5' ] || fail "schedule must reach the CronJob"
-[ "$(json "$out3" "sorted({e['valueFrom']['secretKeyRef']['name'] for e in $cron['spec']['containers'][0]['env'] if 'valueFrom' in e})")" = \
+[ "$(json "$out3" "sorted({e['valueFrom']['secretKeyRef']['name'] for e in ${cron}['spec']['containers'][0]['env'] if 'valueFrom' in e})")" = \
   '["other-secret"]' ] || fail "webhooksSecret must name every webhook secretKeyRef"
 [ "$(json "$out3" 'sorted({x for r in one("ClusterRole")["rules"] for x in r["resources"] + r.get("resourceNames", []) if x.startswith("k8s")})')" = \
   '["k8sworkloadcpuratio"]' ] || fail "ClusterRole must follow constraintKinds"
@@ -160,15 +160,15 @@ assert len(read) > 10 and read <= rendered, sorted(read - rendered)
 ' "$tmp/in.jsonl" || fail "an env var report.py reads is not rendered"
 
 # 8. gator: one version everywhere (values, Makefile, wrapped Gatekeeper), pinned sha256
-version=$(json "$out" "[e['value'] for e in $cron['spec']['containers'][0]['env'] if e['name'] == 'GATOR_VERSION'][0]")
-url=$(json "$out" "[e['value'] for e in $cron['spec']['containers'][0]['env'] if e['name'] == 'GATOR_URL'][0]")
+version=$(json "$out" "[e['value'] for e in ${cron}['spec']['containers'][0]['env'] if e['name'] == 'GATOR_VERSION'][0]")
+url=$(json "$out" "[e['value'] for e in ${cron}['spec']['containers'][0]['env'] if e['name'] == 'GATOR_URL'][0]")
 make_version=$(sed -n 's/^GATOR_VERSION ?= //p' Makefile)
 chart_version=v$(awk '/- name: gatekeeper/{getline; print $2}' Chart.yaml)
 [ "$version" = "$make_version" ] || fail "dailyReport.gator.version $version != Makefile GATOR_VERSION $make_version"
 [ "$version" = "$chart_version" ] || fail "dailyReport.gator.version $version != wrapped Gatekeeper $chart_version"
 [ "$url" = "https://github.com/open-policy-agent/gatekeeper/releases/download/$version/gator-$version-linux-amd64.tar.gz" ] \
   || fail "gator url must be the $version linux-amd64 release tarball"
-[ "$(json "$out" "[e['value'] for e in $cron['spec']['containers'][0]['env'] if e['name'] == 'GATOR_SHA256'][0]")" = \
+[ "$(json "$out" "[e['value'] for e in ${cron}['spec']['containers'][0]['env'] if e['name'] == 'GATOR_SHA256'][0]")" = \
   45ba8c54a22261473bddf6f4f18b154058d45b0c64f3e7a67b2fa781f0791800 ] || fail "gator sha256 pin changed"
 
 # 9. Grafana rules: the dead-man (Loki runs AND Prometheus time gate) and the failed-run rule
@@ -223,7 +223,7 @@ default_team_webhook() {  # <expected team> <render args...>
   shift
   env=$(tr '[:lower:]' '[:upper:]' <<<"$team")_WEBHOOK
   o=$(render "${on[@]}" "$@")
-  [ "$(json "$o" "[e['name'] for e in $cron['spec']['containers'][0]['env'] if e['name'] == '$env' and 'valueFrom' in e]")" = "[\"$env\"]" ] \
+  [ "$(json "$o" "[e['name'] for e in ${cron}['spec']['containers'][0]['env'] if e['name'] == '$env' and 'valueFrom' in e]")" = "[\"$env\"]" ] \
     || fail "defaultTeam $team needs $env"
   [ "$(json "$o" "(lambda t: t['defaultTeam'] == '$team' and '$team' in t['teams'])(json.loads([d for d in docs if d['kind'] == 'ConfigMap' and 'teams.json' in d['data']][0]['data']['teams.json']))")" = true ] \
     || fail "teams.json must name defaultTeam $team in teams"
