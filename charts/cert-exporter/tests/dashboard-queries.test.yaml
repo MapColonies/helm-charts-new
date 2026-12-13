@@ -96,18 +96,19 @@ tests:
         eval_time: 6m
         exp_samples: []
 
-  # Expiration stat and table: a certificate reported by two exporter pods (polled at different times)
-  # shows once with the lower value; the table lists only certificates under 30 days, in days
+  # Expiration stat and table (they read not_after_timestamp): a certificate reported by two exporter
+  # pods shows once with the lower value; the table lists only certificates under 30 days, in days.
+  # None of these expire on a Friday or Saturday, so no day is subtracted.
   - interval: 1m
     input_series:
-      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="soon", key_name="tls.crt", issuer="ca"}'
-        values: '864000x10'
-      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="b", secret_namespace="s", secret_name="soon", key_name="tls.crt", issuer="ca"}'
-        values: '867600x10'
-      - series: 'cert_exporter_secret_expires_in_seconds{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="later", key_name="tls.crt", issuer="ca"}'
-        values: '5184000x10'
-      - series: 'cert_exporter_secret_expires_in_seconds{namespace="other-ns", instance="c", secret_namespace="s", secret_name="other", key_name="tls.crt", issuer="ca"}'
-        values: '86400x10'
+      - series: 'cert_exporter_secret_not_after_timestamp{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="soon", key_name="tls.crt", issuer="ca"}'
+        values: '864300x10'
+      - series: 'cert_exporter_secret_not_after_timestamp{namespace="cert-ns", instance="b", secret_namespace="s", secret_name="soon", key_name="tls.crt", issuer="ca"}'
+        values: '867900x10'
+      - series: 'cert_exporter_secret_not_after_timestamp{namespace="cert-ns", instance="a", secret_namespace="s", secret_name="later", key_name="tls.crt", issuer="ca"}'
+        values: '5184300x10'
+      - series: 'cert_exporter_secret_not_after_timestamp{namespace="other-ns", instance="c", secret_namespace="s", secret_name="other", key_name="tls.crt", issuer="ca"}'
+        values: '86700x10'
     promql_expr_test:
       - expr: __STAT__
         eval_time: 5m
