@@ -15,10 +15,19 @@ out=$(render)
 [ "$(grep -c '^        folder: "infra/Alloy"$' <<<"$out")" = "$files" ] || fail "each of the $files files must be in folder infra/Alloy"
 [ "$(grep -c '^              alert_team: "infra"$' <<<"$out")" = "$rules" ] || fail "each of the $rules rules must have alert_team \"infra\""
 grep -q '__ALERT_TEAM__\|__FOLDER__\|__ALLOY_NAMESPACE__' <<<"$out" && fail "a placeholder was not replaced"
-# every query selects only the release namespace's series
-exprs=$(grep -c '^ *expr: ' <<<"$out")
-[ "$(render --namespace infra-dev | grep '^ *expr: ' | grep -c 'namespace="infra-dev"')" = "$exprs" ] \
-  || fail "each of the $exprs queries must select namespace=\"infra-dev\" when released there"
+# every metric selector selects only the release namespace's series: namespace= on Alloy's own metrics, and
+# exported_namespace= on kube-state-metrics' (there namespace is kube-state-metrics' own). No metric without a selector.
+exprs=$(render --namespace infra-dev | sed -nE "s/^ *expr: '(.*)'$/\1/p")
+[ "$(wc -l <<<"$exprs" | tr -d ' ')" = "$(grep -c '^ *expr: ' <<<"$out")" ] || fail "each expr must be one single-quoted line"
+selectors=$(grep -oE '[a-zA-Z_:][a-zA-Z0-9_:]*[{][^}]*[}]' <<<"$exprs")
+while IFS= read -r selector; do
+  case $selector in kube_*) label=exported_namespace ;; *) label=namespace ;; esac
+  grep -qE "[{ ,]$label=\"infra-dev\"[,}]" <<<"$selector" || fail "selector must have $label=\"infra-dev\": $selector"
+done <<<"$selectors"
+bare=$(sed -E 's/[a-zA-Z_:][a-zA-Z0-9_:]*[{][^}]*[}]//g; s/"[^"]*"//g; s/[[][^]]*[]]//g; s/(^|[^a-zA-Z0-9_])(by|without|on|ignoring|group_left|group_right) *\([^)]*\)/\1/g' <<<"$exprs" \
+  | grep -oE '(^|[^a-zA-Z0-9_:])[a-zA-Z_:][a-zA-Z0-9_:]* *[(]?' | sed -E 's/^[^a-zA-Z_:]//' \
+  | grep -vE '[(]$|^(and|or|unless|bool|offset|group_left|group_right) *$' || true)
+[ -z "$bare" ] || fail "metrics without a namespace selector: $(xargs <<<"$bare")"
 
 # 2. Grafana templates are passed through, not rendered by Helm
 [ "$(grep -c '{{ *\$labels' <<<"$out")" = "$(cat files/alerts/*.yaml | grep -c '{{ *\$labels')" ] \
