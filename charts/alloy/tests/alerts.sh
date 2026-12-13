@@ -48,6 +48,14 @@ for args in "--set alerts.team=Infra" "--set alerts.team=" "--set alerts.compone
   # shellcheck disable=SC2086
   if render $args >/dev/null 2>&1; then fail "render must fail with $args"; fi
 done
+# a workload outside the release namespace would go unwatched by the rules; overriding to the release namespace is fine
+for workload in alloy alloy-logs; do
+  if render --namespace infra-services --set "$workload.namespaceOverride=shippers" >/dev/null 2>&1; then
+    fail "render must fail with $workload.namespaceOverride outside the release namespace"
+  fi
+  render --namespace infra-services --set "$workload.namespaceOverride=infra-services" >/dev/null \
+    || fail "$workload.namespaceOverride equal to the release namespace must render"
+done
 # the component is written inside a quoted YAML string, so a quote or other symbol must fail the render.
 # A leading or trailing space would make a second folder that looks like the first one.
 for component in 'My "Alloy"' 'a:b' ' Alloy' 'Alloy '; do
