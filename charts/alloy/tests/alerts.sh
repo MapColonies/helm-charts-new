@@ -14,7 +14,20 @@ rules=$(grep -c '__ALERT_TEAM__' files/alerts/*.yaml | awk -F: '{n+=$2} END{prin
 out=$(render)
 [ "$(grep -c '^        folder: "infra/Alloy"$' <<<"$out")" = "$files" ] || fail "each of the $files files must be in folder infra/Alloy"
 [ "$(grep -c '^              alert_team: "infra"$' <<<"$out")" = "$rules" ] || fail "each of the $rules rules must have alert_team \"infra\""
-grep -q '__ALERT_TEAM__\|__FOLDER__' <<<"$out" && fail "a placeholder was not replaced"
+grep -q '__ALERT_TEAM__\|__FOLDER__\|__ALLOY_NAMESPACE__' <<<"$out" && fail "a placeholder was not replaced"
+# every metric selector selects only the release namespace's series: namespace= on Alloy's own metrics, and
+# exported_namespace= on kube-state-metrics' (there namespace is kube-state-metrics' own). No metric without a selector.
+exprs=$(render --namespace infra-dev | sed -nE "s/^ *expr: '(.*)'$/\1/p")
+[ "$(wc -l <<<"$exprs" | tr -d ' ')" = "$(grep -c '^ *expr: ' <<<"$out")" ] || fail "each expr must be one single-quoted line"
+selectors=$(grep -oE '[a-zA-Z_:][a-zA-Z0-9_:]*[{][^}]*[}]' <<<"$exprs")
+while IFS= read -r selector; do
+  case $selector in kube_*) label=exported_namespace ;; *) label=namespace ;; esac
+  grep -qE "[{ ,]$label=\"infra-dev\"[,}]" <<<"$selector" || fail "selector must have $label=\"infra-dev\": $selector"
+done <<<"$selectors"
+bare=$(sed -E 's/[a-zA-Z_:][a-zA-Z0-9_:]*[{][^}]*[}]//g; s/"[^"]*"//g; s/[[][^]]*[]]//g; s/(^|[^a-zA-Z0-9_])(by|without|on|ignoring|group_left|group_right) *\([^)]*\)/\1/g' <<<"$exprs" \
+  | grep -oE '(^|[^a-zA-Z0-9_:])[a-zA-Z_:][a-zA-Z0-9_:]* *[(]?' | sed -E 's/^[^a-zA-Z_:]//' \
+  | grep -vE '[(]$|^(and|or|unless|bool|offset|group_left|group_right) *$' || true)
+[ -z "$bare" ] || fail "metrics without a namespace selector: $(xargs <<<"$bare")"
 
 # 2. Grafana templates are passed through, not rendered by Helm
 [ "$(grep -c '{{ *\$labels' <<<"$out")" = "$(cat files/alerts/*.yaml | grep -c '{{ *\$labels')" ] \
@@ -34,6 +47,14 @@ render --set alerts.team=3d | grep -q '^              alert_team: "3d"$' || fail
 for args in "--set alerts.team=Infra" "--set alerts.team=" "--set alerts.component=" "--set alerts.component=a/b"; do
   # shellcheck disable=SC2086
   if render $args >/dev/null 2>&1; then fail "render must fail with $args"; fi
+done
+# a workload outside the release namespace would go unwatched by the rules; overriding to the release namespace is fine
+for workload in alloy alloy-logs; do
+  if render --namespace infra-services --set "$workload.namespaceOverride=shippers" >/dev/null 2>&1; then
+    fail "render must fail with $workload.namespaceOverride outside the release namespace"
+  fi
+  render --namespace infra-services --set "$workload.namespaceOverride=infra-services" >/dev/null \
+    || fail "$workload.namespaceOverride equal to the release namespace must render"
 done
 # the component is written inside a quoted YAML string, so a quote or other symbol must fail the render.
 # A leading or trailing space would make a second folder that looks like the first one.

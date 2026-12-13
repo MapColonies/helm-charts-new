@@ -3,6 +3,9 @@ Grafana alert rules for Alloy, loaded by Grafana's alerts sidecar (label mapcolo
 The rule files use Grafana's own {{ }} templates, so they are not run through tpl. Instead the
 placeholders __ALERT_TEAM__ and __FOLDER__ are replaced with alerts.team and <alerts.team>/<alerts.component>,
 and __ALLOY_LOGS_STATEFULSET__ with the pod logs StatefulSet's rendered name.
+__ALLOY_NAMESPACE__ becomes the release namespace: every query selects only its own Alloy's
+series, so a Prometheus that also scrapes another environment's Alloy (dev's sees prod's) doesn't
+make this Grafana alert about it.
 */}}
 {{- $team := toString .Values.alerts.team }}
 {{- if not (regexMatch "^[a-z0-9_-]+$" $team) }}
@@ -23,5 +26,5 @@ metadata:
 data:
 {{- range $path, $_ := .Files.Glob "files/alerts/*.yaml" }}
   {{ base $path }}: |
-{{ $.Files.Get $path | replace "__ALERT_TEAM__" $team | replace "__FOLDER__" $folder | replace "__ALLOY_LOGS_STATEFULSET__" (include "alloy-wrapper.podLogsStatefulSet" $) | indent 4 }}
+{{ $.Files.Get $path | replace "__ALERT_TEAM__" $team | replace "__FOLDER__" $folder | replace "__ALLOY_LOGS_STATEFULSET__" (include "alloy-wrapper.podLogsStatefulSet" $) | replace "__ALLOY_NAMESPACE__" $.Release.Namespace | indent 4 }}
 {{- end }}

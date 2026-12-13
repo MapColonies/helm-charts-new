@@ -96,3 +96,17 @@ would leave it pulling from docker.io and quay.io.
 {{- fail (printf "alloy-logs would pull its images from other registries than alloy:\n  alloy:\n%s\n  alloy-logs:\n%s\nSet the registry and pull secrets under the top-level global.image, which both use, instead of alloy.global.image." ($deployment | indent 4) ($statefulset | indent 4)) }}
 {{- end }}
 {{- end }}
+
+{{/*
+Fails the render when alloy or alloy-logs would run outside the release namespace. The alert rules select the release
+namespace's series, so a workload elsewhere would go unwatched, and alloy-logs reaches the alloy Service by its bare
+name, which resolves only in its own namespace.
+*/}}
+{{- define "alloy-wrapper.validateNamespaces" -}}
+{{- range $workload := list "alloy" "alloy-logs" }}
+{{- $override := dig "namespaceOverride" "" (index $.Values $workload) }}
+{{- if and $override (ne $override $.Release.Namespace) }}
+{{- fail (printf "%s.namespaceOverride is %q, but both Alloy workloads must run in the release namespace %q: the alert rules select only its series, and alloy-logs sends pod logs to the alloy Service by its bare name." $workload $override $.Release.Namespace) }}
+{{- end }}
+{{- end }}
+{{- end }}
