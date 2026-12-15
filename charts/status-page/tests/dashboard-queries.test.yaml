@@ -651,3 +651,48 @@ tests:
       - expr: __ISSUES_DEV__
         eval_time: 5m
         exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="internal", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="opa-dev", reason="scrape failing (no pod details)"}', value: 0.1}]
+
+  # Firing alerts: one row per firing alert of the environment (or without a namespace), with
+  # how long it has fired (B) and since when (A, ms), and the details labels joined without a stray
+  # separator; a pending alert and another environment's alert are left out
+  - interval: 1m
+    input_series:
+      - series: 'ALERTS{alertname="Minio", alertstate="firing", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO"}'
+        values: '60x10'
+      - series: 'ALERTS{alertname="LokiRingUnhealthyMember", alertstate="firing", severity="critical", namespace="infra-services", name="ingester"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester"}'
+        values: '120x10'
+      - series: 'ALERTS{alertname="KubePodCrashLooping", alertstate="firing", severity="warning", namespace="prod", pod="api-1"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1"}'
+        values: '240x10'
+      - series: 'ALERTS{alertname="HighLatency", alertstate="pending", severity="warning", namespace="prod"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="HighLatency", severity="warning", namespace="prod"}'
+        values: '200x10'
+      - series: 'ALERTS{alertname="DevDown", alertstate="firing", severity="critical", namespace="infra-dev"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="DevDown", severity="critical", namespace="infra-dev"}'
+        values: '30x10'
+    promql_expr_test:
+      - expr: __ALERT_FOR_PROD__
+        eval_time: 5m
+        exp_samples:
+          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", details="Storage · MinIO"}'
+            value: 240
+          - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", details="ingester"}'
+            value: 180
+          - labels: '{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1"}'
+            value: 60
+      - expr: __ALERT_SINCE_PROD__
+        eval_time: 5m
+        exp_samples:
+          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", details="Storage · MinIO"}'
+            value: 60000
+          - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", details="ingester"}'
+            value: 120000
+          - labels: '{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1"}'
+            value: 240000
