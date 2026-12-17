@@ -63,7 +63,7 @@ A service counts only if one of its replicas was scraped successfully in the las
 
 **Environment**: services by namespace (or by release, where the site sets release patterns), probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.
 
-**Firing alerts**: each firing alert with its team, namespace, service, release and target, and how long it has fired, from when its condition first became true (pending `for:` period included): orange after a day, red after a week. Click an alert for its rule's summary and description."""
+**Firing alerts**: each firing alert with its impact (what it breaks, from the rule's `impact` label), team, namespace, service, release and target, and how long it has fired, from when its condition first became true (pending `for:` period included): orange after a day, red after a week. Click an alert for its rule's summary and description."""
 
 SEVERITY_COLORS = {"critical": "red", "warning": "orange", "info": "blue"}
 

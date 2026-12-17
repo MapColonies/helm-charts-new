@@ -277,7 +277,7 @@
       "repeatDirection": "h",
       "options": {
         "mode": "markdown",
-        "content": "**Team status**: the worst status of the team's services and endpoints, as users notice it (click a tile for the team page)\n**Major outage**: a service has no replica up, or an endpoint probe fails — 🔴 customers, 🟠 internal\n**Partial outage**: a service has fewer than half its replicas up — 🟠 customers, 🟡 internal\n🟡 **Degraded performance**: an endpoint answers slower than 2s\n🔵 **Operational · replicas down** (issues table only): replicas down, the others still serve\n🟢 **Operational**\n· *customers* / · *internal*: who is affected (`mclabels.criticality`; unassigned counts as internal); red means customers are hit. A failure counts after 2m.\n\n**Service issues** / **Endpoint issues**: what is not fully up now, since when, and why.\n\n**Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.\n\n**Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet.\n\nA service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down. A team with no such service and no probe has no tile. A service that disappears counts as down for 10 minutes.\n\n**Environment**: services by namespace (or by release, where the site sets release patterns), probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.\n\n**Firing alerts**: each firing alert with its team, namespace, service, release and target, and how long it has fired, from when its condition first became true (pending `for:` period included): orange after a day, red after a week. Click an alert for its rule's summary and description."
+        "content": "**Team status**: the worst status of the team's services and endpoints, as users notice it (click a tile for the team page)\n**Major outage**: a service has no replica up, or an endpoint probe fails — 🔴 customers, 🟠 internal\n**Partial outage**: a service has fewer than half its replicas up — 🟠 customers, 🟡 internal\n🟡 **Degraded performance**: an endpoint answers slower than 2s\n🔵 **Operational · replicas down** (issues table only): replicas down, the others still serve\n🟢 **Operational**\n· *customers* / · *internal*: who is affected (`mclabels.criticality`; unassigned counts as internal); red means customers are hit. A failure counts after 2m.\n\n**Service issues** / **Endpoint issues**: what is not fully up now, since when, and why.\n\n**Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.\n\n**Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet.\n\nA service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down. A team with no such service and no probe has no tile. A service that disappears counts as down for 10 minutes.\n\n**Environment**: services by namespace (or by release, where the site sets release patterns), probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.\n\n**Firing alerts**: each firing alert with its impact (what it breaks, from the rule's `impact` label), team, namespace, service, release and target, and how long it has fired, from when its condition first became true (pending `for:` period included): orange after a day, red after a week. Click an alert for its rule's summary and description."
       }
     },
     {
@@ -1279,11 +1279,7 @@
                 "color": "red"
               },
               {
-                "value": 95,
-                "color": "orange"
-              },
-              {
-                "value": 99.5,
+                "value": 99,
                 "color": "green"
               }
             ]
@@ -1708,7 +1704,7 @@
         }
       ],
       "title": "Firing alerts",
-      "description": "One row per firing alert: the team, the service and target it fires on, and for how long (orange after a day, red after a week). Click an alert for its rule: summary, description and query.",
+      "description": "One row per firing alert: what it breaks (the rule's impact label), the team, the service and target it fires on, and for how long (orange after a day, red after a week). Click an alert for its rule: summary, description and query.",
       "transparent": false,
       "datasource": {
         "type": "prometheus",
@@ -1733,6 +1729,7 @@
               "names": [
                 "severity",
                 "alertname",
+                "impact",
                 "alert_team",
                 "namespace",
                 "app_kubernetes_io_name",
@@ -1751,6 +1748,7 @@
             "renameByName": {
               "severity": "Severity",
               "alertname": "Alert",
+              "impact": "Impact",
               "alert_team": "Team",
               "namespace": "Namespace",
               "app_kubernetes_io_name": "Service",
@@ -1763,14 +1761,15 @@
             "indexByName": {
               "severity": 0,
               "alertname": 1,
-              "alert_team": 2,
-              "namespace": 3,
-              "app_kubernetes_io_name": 4,
-              "app_kubernetes_io_instance": 5,
-              "instance": 6,
-              "details": 7,
-              "Value #B": 8,
-              "Value #A": 9
+              "impact": 2,
+              "alert_team": 3,
+              "namespace": 4,
+              "app_kubernetes_io_name": 5,
+              "app_kubernetes_io_instance": 6,
+              "instance": 7,
+              "details": 8,
+              "Value #B": 9,
+              "Value #A": 10
             }
           }
         },
@@ -1865,6 +1864,25 @@
                     "url": "/alerting/list?search=${__value.raw}"
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Impact"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 280
               }
             ]
           },

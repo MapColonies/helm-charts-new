@@ -657,9 +657,9 @@ tests:
   # separator; a pending alert and another environment's alert are left out
   - interval: 1m
     input_series:
-      - series: 'ALERTS{alertname="Minio", alertstate="firing", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO"}'
+      - series: 'ALERTS{alertname="Minio", alertstate="firing", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail"}'
         values: '1x10'
-      - series: 'ALERTS_FOR_STATE{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO"}'
+      - series: 'ALERTS_FOR_STATE{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail"}'
         values: '60x10'
       - series: 'ALERTS{alertname="LokiRingUnhealthyMember", alertstate="firing", severity="critical", namespace="infra-services", name="ingester"}'
         values: '1x10'
@@ -681,7 +681,7 @@ tests:
       - expr: __ALERT_FOR_PROD__
         eval_time: 5m
         exp_samples:
-          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", details="Storage · MinIO"}'
+          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail", details="Storage · MinIO"}'
             value: 240
           - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", details="ingester"}'
             value: 180
@@ -690,7 +690,7 @@ tests:
       - expr: __ALERT_SINCE_PROD__
         eval_time: 5m
         exp_samples:
-          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", details="Storage · MinIO"}'
+          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail", details="Storage · MinIO"}'
             value: 60000
           - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", details="ingester"}'
             value: 120000

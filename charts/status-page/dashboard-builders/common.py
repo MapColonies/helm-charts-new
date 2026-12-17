@@ -256,7 +256,8 @@ STATUS_MAPPINGS = [dm.RangeMap(options=dm.DashboardRangeMapOptions(
     for i, (lo, hi, text, color) in enumerate(STATUS_LEVELS)]
 STATUS_THRESHOLDS = thresholds("red", *((round(lo, 2), color) for lo, _, _, color in STATUS_LEVELS[1:]))
 UPDOWN_MAPPINGS = value_mappings({"1": ("Up", "green"), "0": ("Down", "red")})
-UPTIME_THRESHOLDS = thresholds("red", (95, "orange"), (99.5, "green"))
+# red only below 99%: a component that is up (99% and over) stays green
+UPTIME_THRESHOLDS = thresholds("red", (99, "green"))
 DAYS_LEFT_THRESHOLDS = thresholds("red", (14, "orange"), (30, "green"))
 
 

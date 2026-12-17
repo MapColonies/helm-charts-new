@@ -33,7 +33,7 @@ SINCE = with_details(f'ALERTS_FOR_STATE * 1000 and ignoring (alertstate) {FIRING
 FOR = with_details(f'time() - ALERTS_FOR_STATE and ignoring (alertstate) {FIRING}')
 
 # (field, column title), in order; fields an alert doesn't have stay empty
-COLUMNS = [("severity", "Severity"), ("alertname", "Alert"), ("alert_team", "Team"),
+COLUMNS = [("severity", "Severity"), ("alertname", "Alert"), ("impact", "Impact"), ("alert_team", "Team"),
            ("namespace", "Namespace"), (SVC, "Service"), (INST, "Release"), ("instance", "Target"),
            ("details", "Details"), ("Value #B", "Firing for"), ("Value #A", "Since")]
 
@@ -41,9 +41,9 @@ COLUMNS = [("severity", "Severity"), ("alertname", "Alert"), ("alert_team", "Tea
 def firing_alerts_panel(pid, grid_pos, severity_colors):
     return (
         gt.Panel().id(pid).title("Firing alerts").datasource(DS).grid_pos(dm.GridPos(**grid_pos))
-        .description("One row per firing alert: the team, the service and target it fires on, and for how "
-                     "long (orange after a day, red after a week). Click an alert for its rule: summary, "
-                     "description and query.")
+        .description("One row per firing alert: what it breaks (the rule's impact label), the team, the service "
+                     "and target it fires on, and for how long (orange after a day, red after a week). Click an "
+                     "alert for its rule: summary, description and query.")
         .targets([query(SINCE, ref="A", table=True), query(FOR, ref="B", table=True)])
         .transformations([
             transform("merge", {}),
@@ -60,6 +60,8 @@ def firing_alerts_panel(pid, grid_pos, severity_colors):
             prop("custom.width", 220),
             prop("links", [{"title": "Open the alert rule (summary, description, query)",
                             "url": "/alerting/list?search=${__value.raw}"}])])
+        .override_by_name("Impact", [
+            prop("custom.cellOptions", cm.TableAutoCellOptions(wrap_text=True)), prop("custom.minWidth", 280)])
         .override_by_name("Target", [prop("custom.cellOptions", cm.TableAutoCellOptions(wrap_text=True))])
         .override_by_name("Details", [prop("custom.cellOptions", cm.TableAutoCellOptions(wrap_text=True))])
         .override_by_name("Firing for", [
