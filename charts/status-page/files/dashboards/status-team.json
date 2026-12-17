@@ -378,11 +378,7 @@
                 "color": "red"
               },
               {
-                "value": 95,
-                "color": "orange"
-              },
-              {
-                "value": 99.5,
+                "value": 99,
                 "color": "green"
               }
             ]
@@ -1390,11 +1386,7 @@
                 "color": "red"
               },
               {
-                "value": 95,
-                "color": "orange"
-              },
-              {
-                "value": 99.5,
+                "value": 99,
                 "color": "green"
               }
             ]

@@ -57,6 +57,8 @@ declare -A q=(
   [ISSUES_UP]="status-team.json|Service issues||B"
   [ISSUES_REPLICAS]="status-team.json|Service issues||C"
   [FAILING_STATUS]="status-overview.json|Endpoint issues||B"
+  [ALERT_SINCE_PROD]="status-overview.json|Firing alerts|prod|A"
+  [ALERT_FOR_PROD]="status-overview.json|Firing alerts|prod|B"
 )
 cp tests/dashboard-queries.test.yaml "$work/test.yaml"
 for k in "${!q[@]}"; do

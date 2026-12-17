@@ -11,6 +11,7 @@ from common import (COMP, CRIT, DAYS_LEFT_THRESHOLDS, DS, ENV_NS, INST, OVERVIEW
                     UPDOWN_MAPPINGS, UPTIME_THRESHOLDS, by_audience, data_link, dashboard, environment_var,
                     in_env, null_mapping, probe_severity, probe_team, probes, prop, query, row, stat_panel,
                     svc_status, svc_uptime, team_status, team_url, thresholds, transform, value_mappings)
+from alerts import firing_alerts_panel
 from failing_probes import failing_probes_panel
 from issues import service_issues_panel
 
@@ -32,8 +33,6 @@ CERTS = (f'min by (host) (label_replace(({in_env("probe_ssl_earliest_cert_expiry
 # alerts without a namespace show in every environment
 FIRING = 'ALERTS{alertstate="firing", namespace=~"$environment|"}'
 ALERTS_BY_SEV = f'count by (severity) ({FIRING})'
-ALERTS_TABLE = (f'max by (alertname, severity, alert_team, namespace) '
-                f'(ALERTS_FOR_STATE and ignoring (alertstate) {FIRING}) * 1000')
 
 
 def tiles(pid, title, grid_pos, expr, legend):
@@ -64,12 +63,12 @@ A service counts only if one of its replicas was scraped successfully in the las
 
 **Environment**: services by namespace (or by release, where the site sets release patterns), probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.
 
-**Firing alerts**: *Active since* is when the alert's condition first became true, including its pending (`for:`) period."""
+**Firing alerts**: each firing alert with its impact (what it breaks, from the rule's `impact` label), team, namespace, service, release and target, and how long it has fired, from when its condition first became true (pending `for:` period included): orange after a day, red after a week. Click an alert for its rule's summary and description."""
 
 SEVERITY_COLORS = {"critical": "red", "warning": "orange", "info": "blue"}
 
 alerts_by_severity = (
-    tiles(10, "Firing alerts by severity", {"h": 8, "w": 6, "x": 0, "y": 44}, ALERTS_BY_SEV, "{{severity}}")
+    tiles(10, "Firing alerts by severity", {"h": 4, "w": 24, "x": 0, "y": 44}, ALERTS_BY_SEV, "{{severity}}")
     .thresholds(thresholds("blue")).description("Currently firing Prometheus alerts by severity."))
 for severity, color in SEVERITY_COLORS.items():
     alerts_by_severity.override_by_name(severity, [prop("color", {"mode": "fixed", "fixedColor": color})])
@@ -121,21 +120,7 @@ panels = [
     .show_header(True).cell_height(cm.TableCellHeight.SM),
     row(9, "Alerts", 43),
     alerts_by_severity,
-    gt.Panel().id(11).title("Firing alerts").datasource(DS).grid_pos(dm.GridPos(h=8, w=18, x=6, y=44))
-    .with_target(query(ALERTS_TABLE, table=True))
-    .transformations([
-        transform("organize", {
-            "excludeByName": {"Time": True},
-            "renameByName": {"alertname": "Alert", "severity": "Severity", "alert_team": "Team",
-                             "namespace": "Namespace", "Value": "Active since"},
-            "indexByName": {"Severity": 0, "alertname": 1, "alert_team": 2, "namespace": 3, "Value": 4}}),
-        transform("sortBy", {"sort": [{"field": "Active since", "desc": True}]})])
-    .align(cm.FieldTextAlignment.LEFT).filterable(True)
-    .override_by_name("Active since", [prop("unit", "dateTimeFromNow")])
-    .override_by_name("Severity", [
-        prop("custom.cellOptions", cm.TableColorTextCellOptions()),
-        prop("mappings", value_mappings({s: (None, c) for s, c in SEVERITY_COLORS.items()}))])
-    .show_header(True).cell_height(cm.TableCellHeight.SM),
+    firing_alerts_panel(11, {"h": 10, "w": 24, "x": 0, "y": 48}, SEVERITY_COLORS),
 ]
 DASH = dashboard(
     OVERVIEW_UID, "MapColonies Status",

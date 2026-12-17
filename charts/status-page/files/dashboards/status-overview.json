@@ -277,7 +277,7 @@
       "repeatDirection": "h",
       "options": {
         "mode": "markdown",
-        "content": "**Team status**: the worst status of the team's services and endpoints, as users notice it (click a tile for the team page)\n**Major outage**: a service has no replica up, or an endpoint probe fails — 🔴 customers, 🟠 internal\n**Partial outage**: a service has fewer than half its replicas up — 🟠 customers, 🟡 internal\n🟡 **Degraded performance**: an endpoint answers slower than 2s\n🔵 **Operational · replicas down** (issues table only): replicas down, the others still serve\n🟢 **Operational**\n· *customers* / · *internal*: who is affected (`mclabels.criticality`; unassigned counts as internal); red means customers are hit. A failure counts after 2m.\n\n**Service issues** / **Endpoint issues**: what is not fully up now, since when, and why.\n\n**Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.\n\n**Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet.\n\nA service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down. A team with no such service and no probe has no tile. A service that disappears counts as down for 10 minutes.\n\n**Environment**: services by namespace (or by release, where the site sets release patterns), probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.\n\n**Firing alerts**: *Active since* is when the alert's condition first became true, including its pending (`for:`) period."
+        "content": "**Team status**: the worst status of the team's services and endpoints, as users notice it (click a tile for the team page)\n**Major outage**: a service has no replica up, or an endpoint probe fails — 🔴 customers, 🟠 internal\n**Partial outage**: a service has fewer than half its replicas up — 🟠 customers, 🟡 internal\n🟡 **Degraded performance**: an endpoint answers slower than 2s\n🔵 **Operational · replicas down** (issues table only): replicas down, the others still serve\n🟢 **Operational**\n· *customers* / · *internal*: who is affected (`mclabels.criticality`; unassigned counts as internal); red means customers are hit. A failure counts after 2m.\n\n**Service issues** / **Endpoint issues**: what is not fully up now, since when, and why.\n\n**Customer endpoints**: blackbox HTTP probes per team (public URLs and in-cluster liveness checks) (min = any URL failing → Down). Probes labelled `criticality: internal` are left out here and count as internal in the team status.\n\n**Uptime by team**: per service, averaged over the time range, split by `mclabels.criticality`. *unassigned* = criticality not set yet.\n\nA service counts only if one of its replicas was scraped successfully in the last 7 days: a scrape target that never worked is not shown as down. A team with no such service and no probe has no tile. A service that disappears counts as down for 10 minutes.\n\n**Environment**: services by namespace (or by release, where the site sets release patterns), probes and certificates by their target. Alerts without a namespace show in every environment; the core infrastructure (TCP) is shared.\n\n**Firing alerts**: each firing alert with its impact (what it breaks, from the rule's `impact` label), team, namespace, service, release and target, and how long it has fired, from when its condition first became true (pending `for:` period included): orange after a day, red after a week. Click an alert for its rule's summary and description."
       }
     },
     {
@@ -1279,11 +1279,7 @@
                 "color": "red"
               },
               {
-                "value": 95,
-                "color": "orange"
-              },
-              {
-                "value": 99.5,
+                "value": 99,
                 "color": "green"
               }
             ]
@@ -1589,8 +1585,8 @@
         "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
-        "h": 8,
-        "w": 6,
+        "h": 4,
+        "w": 24,
         "x": 0,
         "y": 44
       },
@@ -1681,7 +1677,7 @@
       "id": 11,
       "targets": [
         {
-          "expr": "max by (alertname, severity, alert_team, namespace) (ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate=\"firing\", namespace=~\"$environment|\"}) * 1000",
+          "expr": "label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(ALERTS_FOR_STATE * 1000 and ignoring (alertstate) ALERTS{alertstate=\"firing\", namespace=~\"$environment|\"}, \"shown_service\", \";\", \"app_kubernetes_io_name\", \"service\"), \"shown_service\", \"$1\", \"shown_service\", \";*([^;]*).*\"), \"shown_target\", \";\", \"instance\", \"pod\"), \"shown_target\", \"$1\", \"shown_target\", \";*([^;]*).*\"), \"details\", \" · \", \"details\", \"scope\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"target_name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"component_id\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"reason\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\")",
           "datasource": {
             "type": "prometheus",
             "uid": "__DATASOURCE_UID__"
@@ -1692,41 +1688,88 @@
           "legendFormat": "",
           "range": false,
           "refId": "A"
+        },
+        {
+          "expr": "label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(time() - ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate=\"firing\", namespace=~\"$environment|\"}, \"shown_service\", \";\", \"app_kubernetes_io_name\", \"service\"), \"shown_service\", \"$1\", \"shown_service\", \";*([^;]*).*\"), \"shown_target\", \";\", \"instance\", \"pod\"), \"shown_target\", \"$1\", \"shown_target\", \";*([^;]*).*\"), \"details\", \" · \", \"details\", \"scope\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"target_name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"component_id\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"reason\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\")",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "B"
         }
       ],
       "title": "Firing alerts",
+      "description": "One row per firing alert: what it breaks (the rule's impact label), the team, the service and target it fires on, and for how long (orange after a day, red after a week). Click an alert for its rule: summary, description and query.",
       "transparent": false,
       "datasource": {
         "type": "prometheus",
         "uid": "__DATASOURCE_UID__"
       },
       "gridPos": {
-        "h": 8,
-        "w": 18,
-        "x": 6,
-        "y": 44
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 48
       },
       "repeatDirection": "h",
       "transformations": [
         {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "severity",
+                "alertname",
+                "impact",
+                "alert_team",
+                "namespace",
+                "shown_service",
+                "app_kubernetes_io_instance",
+                "shown_target",
+                "details",
+                "Value #B",
+                "Value #A"
+              ]
+            }
+          }
+        },
+        {
           "id": "organize",
           "options": {
-            "excludeByName": {
-              "Time": true
-            },
             "renameByName": {
-              "alertname": "Alert",
               "severity": "Severity",
+              "alertname": "Alert",
+              "impact": "Impact",
               "alert_team": "Team",
               "namespace": "Namespace",
-              "Value": "Active since"
+              "shown_service": "Service",
+              "app_kubernetes_io_instance": "Release",
+              "shown_target": "Target",
+              "details": "Details",
+              "Value #B": "Firing for",
+              "Value #A": "Since"
             },
             "indexByName": {
-              "Severity": 0,
+              "severity": 0,
               "alertname": 1,
-              "alert_team": 2,
-              "namespace": 3,
-              "Value": 4
+              "impact": 2,
+              "alert_team": 3,
+              "namespace": 4,
+              "shown_service": 5,
+              "app_kubernetes_io_instance": 6,
+              "shown_target": 7,
+              "details": 8,
+              "Value #B": 9,
+              "Value #A": 10
             }
           }
         },
@@ -1735,7 +1778,7 @@
           "options": {
             "sort": [
               {
-                "field": "Active since",
+                "field": "Firing for",
                 "desc": true
               }
             ]
@@ -1755,6 +1798,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "noValue": "No firing alerts",
           "custom": {
             "align": "left",
             "inspect": false,
@@ -1764,13 +1808,13 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byName",
-              "options": "Active since"
+              "id": "byType",
+              "options": "string"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "dateTimeFromNow"
+                "id": "noValue",
+                "value": "—"
               }
             ]
           },
@@ -1785,6 +1829,10 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
               },
               {
                 "id": "mappings",
@@ -1807,6 +1855,135 @@
                     }
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Alert"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the alert rule (summary, description, query)",
+                    "url": "/alerting/list?search=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Impact"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 280
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Target"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Details"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Firing for"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 86400,
+                      "color": "orange"
+                    },
+                    {
+                      "value": 604800,
+                      "color": "red"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Since"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocalNoDateIfToday"
+              },
+              {
+                "id": "custom.width",
+                "value": 150
               }
             ]
           }
