@@ -95,6 +95,9 @@ left, so a rollout that changes its labels (e.g. its criticality) is not an outa
 `up` series in the service's namespace (Prometheus down, or the namespace shut down as a whole) is
 not counted as downtime. Uptime is green from 99% and red below it.
 
+**Firing alerts**: the Impact column is the alert rule's `impact` label (what stops working and for whom).
+Each team adds it to its own rules in site-values; see `infra/prometheus/README.md` there for how to write it.
+
 **Firing alerts**: *Active since* comes from `ALERTS_FOR_STATE`, so it is when the alert's condition
 first became true, including its pending (`for:`) period.
 
