@@ -1677,7 +1677,7 @@
       "id": 11,
       "targets": [
         {
-          "expr": "label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(ALERTS_FOR_STATE * 1000 and ignoring (alertstate) ALERTS{alertstate=\"firing\", namespace=~\"$environment|\"}, \"details\", \" · \", \"details\", \"scope\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"target_name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"component_id\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"reason\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\")",
+          "expr": "label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(ALERTS_FOR_STATE * 1000 and ignoring (alertstate) ALERTS{alertstate=\"firing\", namespace=~\"$environment|\"}, \"shown_service\", \";\", \"app_kubernetes_io_name\", \"service\"), \"shown_service\", \"$1\", \"shown_service\", \";*([^;]*).*\"), \"shown_target\", \";\", \"instance\", \"pod\"), \"shown_target\", \"$1\", \"shown_target\", \";*([^;]*).*\"), \"details\", \" · \", \"details\", \"scope\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"target_name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"component_id\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"reason\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\")",
           "datasource": {
             "type": "prometheus",
             "uid": "__DATASOURCE_UID__"
@@ -1690,7 +1690,7 @@
           "refId": "A"
         },
         {
-          "expr": "label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(time() - ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate=\"firing\", namespace=~\"$environment|\"}, \"details\", \" · \", \"details\", \"scope\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"target_name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"component_id\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"reason\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\")",
+          "expr": "label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(label_replace(label_join(time() - ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate=\"firing\", namespace=~\"$environment|\"}, \"shown_service\", \";\", \"app_kubernetes_io_name\", \"service\"), \"shown_service\", \"$1\", \"shown_service\", \";*([^;]*).*\"), \"shown_target\", \";\", \"instance\", \"pod\"), \"shown_target\", \"$1\", \"shown_target\", \";*([^;]*).*\"), \"details\", \" · \", \"details\", \"scope\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"target_name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"name\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"component_id\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\"), \"details\", \" · \", \"details\", \"reason\"), \"details\", \"$1\", \"details\", \"(?: · )?(.*?)(?: · )?\")",
           "datasource": {
             "type": "prometheus",
             "uid": "__DATASOURCE_UID__"
@@ -1732,9 +1732,9 @@
                 "impact",
                 "alert_team",
                 "namespace",
-                "app_kubernetes_io_name",
+                "shown_service",
                 "app_kubernetes_io_instance",
-                "instance",
+                "shown_target",
                 "details",
                 "Value #B",
                 "Value #A"
@@ -1751,9 +1751,9 @@
               "impact": "Impact",
               "alert_team": "Team",
               "namespace": "Namespace",
-              "app_kubernetes_io_name": "Service",
+              "shown_service": "Service",
               "app_kubernetes_io_instance": "Release",
-              "instance": "Target",
+              "shown_target": "Target",
               "details": "Details",
               "Value #B": "Firing for",
               "Value #A": "Since"
@@ -1764,9 +1764,9 @@
               "impact": 2,
               "alert_team": 3,
               "namespace": 4,
-              "app_kubernetes_io_name": 5,
+              "shown_service": 5,
               "app_kubernetes_io_instance": 6,
-              "instance": 7,
+              "shown_target": 7,
               "details": 8,
               "Value #B": 9,
               "Value #A": 10
@@ -1806,6 +1806,18 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "string"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "—"
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",

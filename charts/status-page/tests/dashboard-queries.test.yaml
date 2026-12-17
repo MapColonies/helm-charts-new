@@ -654,20 +654,21 @@ tests:
 
   # Firing alerts: one row per firing alert of the environment (or without a namespace), with
   # how long it has fired (B) and since when (A, ms), and the details labels joined without a stray
-  # separator; a pending alert and another environment's alert are left out
+  # separator; Service is the mclabels name, else the rule's service label, and Target the instance,
+  # else the pod; a pending alert and another environment's alert are left out
   - interval: 1m
     input_series:
       - series: 'ALERTS{alertname="Minio", alertstate="firing", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail"}'
         values: '1x10'
       - series: 'ALERTS_FOR_STATE{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail"}'
         values: '60x10'
-      - series: 'ALERTS{alertname="LokiRingUnhealthyMember", alertstate="firing", severity="critical", namespace="infra-services", name="ingester"}'
+      - series: 'ALERTS{alertname="LokiRingUnhealthyMember", alertstate="firing", severity="critical", namespace="infra-services", name="ingester", service="Loki"}'
         values: '1x10'
-      - series: 'ALERTS_FOR_STATE{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester"}'
+      - series: 'ALERTS_FOR_STATE{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", service="Loki"}'
         values: '120x10'
-      - series: 'ALERTS{alertname="KubePodCrashLooping", alertstate="firing", severity="warning", namespace="prod", pod="api-1"}'
+      - series: 'ALERTS{alertname="KubePodCrashLooping", alertstate="firing", severity="warning", namespace="prod", pod="api-1", app_kubernetes_io_name="api", service="Infra"}'
         values: '1x10'
-      - series: 'ALERTS_FOR_STATE{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1"}'
+      - series: 'ALERTS_FOR_STATE{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1", app_kubernetes_io_name="api", service="Infra"}'
         values: '240x10'
       - series: 'ALERTS{alertname="HighLatency", alertstate="pending", severity="warning", namespace="prod"}'
         values: '1x10'
@@ -681,18 +682,18 @@ tests:
       - expr: __ALERT_FOR_PROD__
         eval_time: 5m
         exp_samples:
-          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail", details="Storage · MinIO"}'
+          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail", details="Storage · MinIO", shown_target="10.8.0.9:9000"}'
             value: 240
-          - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", details="ingester"}'
+          - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", service="Loki", details="ingester", shown_service="Loki"}'
             value: 180
-          - labels: '{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1"}'
+          - labels: '{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1", app_kubernetes_io_name="api", service="Infra", shown_service="api", shown_target="api-1"}'
             value: 60
       - expr: __ALERT_SINCE_PROD__
         eval_time: 5m
         exp_samples:
-          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail", details="Storage · MinIO"}'
+          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail", details="Storage · MinIO", shown_target="10.8.0.9:9000"}'
             value: 60000
-          - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", details="ingester"}'
+          - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", service="Loki", details="ingester", shown_service="Loki"}'
             value: 120000
-          - labels: '{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1"}'
+          - labels: '{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1", app_kubernetes_io_name="api", service="Infra", shown_service="api", shown_target="api-1"}'
             value: 240000
