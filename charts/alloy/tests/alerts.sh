@@ -46,8 +46,13 @@ done
 out=$(render --set alerts.system=mapcolonies --set alerts.region=eastus)
 [ "$(grep -c '^              system: "mapcolonies"$' <<<"$out")" = "$rules" ] || fail "each rule must have system \"mapcolonies\""
 [ "$(grep -c '^              region: "eastus"$' <<<"$out")" = "$rules" ] || fail "each rule must have region \"eastus\""
-out=$(render --set global.alerting.system=mapcolonies --set global.alerting.region=westeu --set alerts.region=eastus)
+# only global.alerting set, as site-values passes it: both labels come from there
+out=$(render --set global.alerting.system=mapcolonies --set global.alerting.region=eastus)
 [ "$(grep -c '^              system: "mapcolonies"$' <<<"$out")" = "$rules" ] || fail "system must fall back to global.alerting.system"
+[ "$(grep -c '^              region: "eastus"$' <<<"$out")" = "$rules" ] || fail "region must fall back to global.alerting.region"
+# alerts.* wins over global.alerting
+out=$(render --set global.alerting.system=other --set global.alerting.region=westeu --set alerts.system=mapcolonies --set alerts.region=eastus)
+[ "$(grep -c '^              system: "mapcolonies"$' <<<"$out")" = "$rules" ] || fail "alerts.system must win over global.alerting.system"
 [ "$(grep -c '^              region: "eastus"$' <<<"$out")" = "$rules" ] || fail "alerts.region must win over global.alerting.region"
 grep -q '^              effect: "Belongs to Raster"$' <<<"$(render --set alerts.team=raster)" || fail "teamTitle must default to the team with a capital"
 out=$(render --set alerts.team=3d --set alerts.teamTitle=3D)
