@@ -143,10 +143,13 @@ blackbox:
 | --- | --- | --- |
 | `blackbox.alerts.enabled` | `false` | Render the alert rules. |
 | `blackbox.alerts.team` | `mclabels.owner` | Team the alerts go to (`alert_team` label). Defaults to the chart's `mclabels.owner`, then `global.mclabels.owner`; the render fails if none is set. |
+| `blackbox.alerts.teamTitle` | `<team>` with a capital | The team's name for people: the `team` annotation and `effect` (`Belongs to <teamTitle>`). Set it when the capital first letter is wrong, e.g. `3D`. |
+| `blackbox.alerts.system` | `global.alerting.system` | `system` label for the external alerting system. Empty: no label. Letters, digits, `.`, `-` and `_`. |
+| `blackbox.alerts.region` | `global.alerting.region` | `region` label for the external alerting system. Empty: no label. Same characters as `system`. |
 | `blackbox.alerts.folder` | `<team>/<service>` | Grafana folder of the rules: the team's folder, then one folder per Service (e.g. `raster/raster-catalog`). A `/` makes a nested folder. |
 | `blackbox.alerts.interval` | `1m` | Evaluation interval of the rule group. |
 | `blackbox.alerts.datasourceUid` | `prometheus` | Grafana data source UID of the Prometheus that scrapes the probes. |
-| `blackbox.alerts.extraLabels` | `{}` | Labels added to every rule. `service`, `namespace`, `alert_team` and `severity` are reserved. |
+| `blackbox.alerts.extraLabels` | `{}` | Labels added to every rule. `service`, `namespace`, `alert_team`, `severity`, `system` and `region` are reserved. |
 | `blackbox.alerts.extraAnnotations` | `{}` | Annotations added to every rule, for example `summary_he`. They do not replace `summary` and `description`. |
 | `blackbox.alerts.rules.availability` | on | The probe fails for `downDuration` (`1m`). With `customExporter.enabled` it also fires when the team's exporter cannot run the probe at all (`up == 0`). An outage of the central exporter does not page app teams; infra alerts on that. `severity`: `critical`. `enabled: false` turns it off. |
 | `blackbox.alerts.rules.latency` | off | `probe_duration_seconds > maxSeconds` (`1`) for `forDuration` (`5m`), while the probe succeeds (a failing probe is the availability alert, so one outage gives one alert). `severity`: `warning`. |
@@ -156,7 +159,9 @@ Severities are `critical`, `warning` or `info`; durations look like `1m` or `1h3
 `warningDays` also accept numeric strings, so `--set blackbox.alerts.rules.latency.maxSeconds=0.5` works.
 
 Each rule queries only the app's own probes, `{namespace="<release namespace>", service="<service>"}`, and is
-labeled `alert_team`, `severity`, `service` and `namespace`. Rule UIDs are `bb-` plus a hash of namespace, service
+labeled `alert_team`, `severity`, `service` and `namespace`, plus `system` and `region` when they are set. Besides
+`summary` and `description`, each rule has the annotations the external alerting system reads: `team`, `effect`
+(`Belongs to <teamTitle>`), `event` (a copy of `description`) and `message` (a copy of `summary`). Rule UIDs are `bb-` plus a hash of namespace, service
 and rule (40 characters). `noDataState` is `OK`, so a new or removed probe does not alert; `execErrState` is
 `KeepLast`, so a failing Prometheus query keeps the last state instead of raising a `DatasourceError` for every
 team (Prometheus health is infra's to alert on).

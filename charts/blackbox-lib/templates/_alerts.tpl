@@ -38,9 +38,19 @@ Usage: include "blackbox-lib.positiveNumber" (dict "value" $v "key" "latency.max
   {{- $mclabels := $ctx.Values.mclabels | default dict -}}
   {{- $globalMclabels := ($ctx.Values.global | default dict).mclabels | default dict -}}
   {{- $team := $alerts.team | default $mclabels.owner | default $globalMclabels.owner | default "" -}}
+  {{- /* Fields for the external alerting system: system and region labels (left out while empty), and
+         the team, effect, event and message annotations. */ -}}
+  {{- $globalAlerting := ($ctx.Values.global | default dict).alerting | default dict -}}
+  {{- $external := dict "system" (toString ($alerts.system | default $globalAlerting.system | default ""))
+        "region" (toString ($alerts.region | default $globalAlerting.region | default "")) -}}
+  {{- range $key, $value := $external -}}
+    {{- if not (regexMatch "^[A-Za-z0-9._-]*$" $value) -}}
+      {{- fail (printf "blackbox.alerts.%s must be letters, digits, ., - and _ only, got %q" $key $value) -}}
+    {{- end -}}
+  {{- end -}}
   {{- $extraLabels := $alerts.extraLabels | default dict -}}
   {{- $extraAnnotations := $alerts.extraAnnotations | default dict -}}
-  {{- range $key := list "service" "namespace" "alert_team" "severity" -}}
+  {{- range $key := list "service" "namespace" "alert_team" "severity" "system" "region" -}}
     {{- if hasKey $extraLabels $key -}}
       {{- fail (printf "blackbox.alerts.extraLabels.%s is reserved: the alert sets it itself" $key) -}}
     {{- end -}}
@@ -108,6 +118,7 @@ Usage: include "blackbox-lib.positiveNumber" (dict "value" $v "key" "latency.max
       {{- fail (printf "blackbox.alerts.team must be lowercase letters, digits and \"-\", got %q" $team) -}}
     {{- end -}}
   {{- end -}}
+  {{- $teamTitle := toString ($alerts.teamTitle | default (title $team)) -}}
   {{- $grafanaRules := list -}}
     {{- range $out -}}
       {{- if not (has .severity (list "critical" "warning" "info")) -}}
@@ -117,7 +128,11 @@ Usage: include "blackbox-lib.positiveNumber" (dict "value" $v "key" "latency.max
         {{- fail (printf "blackbox.alerts.rules.%s must be a duration like 1m or 1h30m, got %q" .forKey (toString .for)) -}}
       {{- end -}}
       {{- $labels := merge (dict "alert_team" $team "severity" .severity "service" $service "namespace" $ns) $extraLabels -}}
-      {{- $annotations := merge (dict "summary" .summary "description" .description) $extraAnnotations -}}
+      {{- range $key, $value := $external -}}
+        {{- if $value -}}{{- $_ := set $labels $key $value -}}{{- end -}}
+      {{- end -}}
+      {{- $annotations := merge (dict "summary" .summary "description" .description
+            "team" $teamTitle "effect" (printf "Belongs to %s" $teamTitle) "event" .description "message" .summary) $extraAnnotations -}}
       {{- $query := dict "refId" "A" "relativeTimeRange" (dict "from" 600 "to" 0) "datasourceUid" $datasource
             "model" (dict "refId" "A" "expr" .expr "instant" true "intervalMs" 1000 "maxDataPoints" 43200
                           "datasource" (dict "type" "prometheus" "uid" $datasource)) -}}

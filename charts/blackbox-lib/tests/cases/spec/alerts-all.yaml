@@ -1,9 +1,17 @@
-# every rule with custom thresholds, severities, folder and extra labels/annotations
+# every rule with custom thresholds, severities, folder and extra labels/annotations, and the external
+# alerting fields set under blackbox.alerts (they win over global.alerting)
+global:
+  alerting:
+    system: other
+    region: other
 blackbox:
   enabled: true
   alerts:
     enabled: true
     team: raster
+    teamTitle: Raster Team
+    system: mapcolonies
+    region: eastus
     folder: Raster probes
     extraLabels:
       process: payments
