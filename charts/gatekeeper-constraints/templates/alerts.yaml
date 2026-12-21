@@ -6,6 +6,7 @@
 {{- $dashboardLine := "" }}
 {{- with .Values.dailyReport.dashboardUrl }}{{ $dashboardLine = printf "\\nDashboard: %s" (toJson . | trimPrefix "\"" | trimSuffix "\"") }}{{ end }}
 {{- $base := .Files.Get "files/alerts/gatekeeper-deploy.yaml" | replace "__NAMESPACE_REGEX__" $scopeRegex | replace "__DASHBOARD_LINE__" $dashboardLine }}
+{{- $base = include "gatekeeper-constraints.fillExternalLabels" (dict "text" $base "external" (include "gatekeeper-constraints.externalLabels" . | fromYaml)) }}
 {{- $rules := list }}
 {{- $earlier := list }}{{- /* namespace regexes of the entries before this one */}}
 {{- range $i, $e := $entries }}
@@ -13,14 +14,14 @@
 {{- if $e.team }}
 {{- $filters := include "gatekeeper-constraints.deployAlertNsFilter" (dict "op" "=~" "regex" $mine) }}
 {{- if $earlier }}{{ $filters = print $filters (include "gatekeeper-constraints.deployAlertNsFilter" (dict "op" "!~" "regex" (join "|" $earlier))) }}{{ end }}
-{{- $rules = append $rules (include "gatekeeper-constraints.deployAlertRule" (dict "base" $base "filters" $filters "uid" (printf "gk-deploy-%s-%d" $e.team $i) "title" (printf "WorkloadPolicyViolationOnDeploy-%s-%d" $e.team $i) "team" $e.team)) }}
+{{- $rules = append $rules (include "gatekeeper-constraints.deployAlertRule" (dict "base" $base "filters" $filters "uid" (printf "gk-deploy-%s-%d" $e.team $i) "title" (printf "WorkloadPolicyViolationOnDeploy-%s-%d" $e.team $i) "team" $e.team "ctx" $)) }}
 {{- end }}
 {{- $earlier = append $earlier $mine }}
 {{- end }}
 {{- /* Namespaces no entry matches go to the default team. */}}
 {{- $filters := "" }}
 {{- if $earlier }}{{ $filters = include "gatekeeper-constraints.deployAlertNsFilter" (dict "op" "!~" "regex" (join "|" $earlier)) }}{{ end }}
-{{- $rules = append $rules (include "gatekeeper-constraints.deployAlertRule" (dict "base" $base "filters" $filters "uid" "gk-deploy-violation" "title" "WorkloadPolicyViolationOnDeploy" "team" $defaultTeam)) }}
+{{- $rules = append $rules (include "gatekeeper-constraints.deployAlertRule" (dict "base" $base "filters" $filters "uid" "gk-deploy-violation" "title" "WorkloadPolicyViolationOnDeploy" "team" $defaultTeam "ctx" $)) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
