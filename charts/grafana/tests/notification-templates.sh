@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Render assertions for the readable no-resolve and digest notifications: the notification
-# templates are provisioned, and only the <team>-alerts-no-resolve / <team>-alerts-digest
-# contact points use them.
+# Render assertions for the notification layouts: the notification templates are provisioned,
+# <team>-alerts uses team_notification, <team>-alerts-no-resolve and <team>-alerts-digest their own.
 # Run from charts/grafana: tests/notification-templates.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,7 +21,7 @@ grep -qF '{{ define "digest_notification.message" -}}' <<<"$out" || fail "digest
 
 # 1c. Digest: title and lines from the digest_* annotations (with fallbacks), at most 25
 #     lines with a "showing the first 25 of N" note, footer once, one Silence link.
-dg=$(sed -n '/digest_notification.title/,$p' files/notification-templates.yaml)
+dg=$(sed -n '/digest_notification.title/,/name: team_notification/p' files/notification-templates.yaml)
 grep -qF 'or .Annotations.digest_title .Labels.alertname' <<<"$dg" || fail "digest title must come from digest_title, else alertname"
 grep -qF '{{ end }} ({{ len $alerts }})' <<<"$dg" || fail "digest title must show the alert count"
 grep -qF 'or $a.Annotations.digest_line $a.Annotations.summary' <<<"$dg" || fail "digest lines must come from digest_line, else summary"
@@ -32,9 +31,11 @@ grep -qF 'with index $alerts 0 }}{{ with .Annotations.digest_footer' <<<"$dg" ||
 [ "$(grep -c 'Silence:' <<<"$dg")" = 1 ] || fail "digest must have exactly one Silence link"
 # the per-alert layout does not print the digest_* annotations
 grep -qF '(not (match "^digest_" .Name))' files/notification-templates.yaml || fail "no-resolve message must skip digest_* annotations"
+# nor the external alerting system's fields, which repeat the channel, summary and description
+grep -qF '(not (match "^(team|effect|event|message)$" .Name))' files/notification-templates.yaml || fail "no-resolve message must skip team, effect, event and message"
 
 # 1a. The template stays generic (rule wording is cleaned in the rule) and keeps the silence link.
-tpl=$(sed -n '/no_resolve_notification.message/,$p' files/notification-templates.yaml)
+tpl=$(sed -n '/no_resolve_notification.message/,/name: digest_notification/p' files/notification-templates.yaml)
 grep -qF 'SilenceURL' <<<"$tpl" || fail "message must keep the Silence link"
 sed '/^ *#/d' files/notification-templates.yaml | grep -qi 'gatekeeper' && fail "template must not mention Gatekeeper wording; clean it in the rule"
 
@@ -50,7 +51,17 @@ dg=$(cp_block infra-alerts-digest "$out")
 grep -qF 'title: "{{ template \"digest_notification.title\" . }}"' <<<"$dg" || fail "slack digest: title missing"
 grep -qF 'text: "{{ template \"digest_notification.message\" . }}"' <<<"$dg" || fail "slack digest: text missing"
 plain=$(cp_block infra-alerts "$out")
-grep -qE '^ +(title|text|message):' <<<"$plain" && fail "the regular contact point must keep Grafana's default message"
+grep -qF 'title: "{{ template \"team_notification.title\" . }}"' <<<"$plain" || fail "slack regular: title must be team_notification"
+grep -qF 'text: "{{ template \"team_notification.message\" . }}"' <<<"$plain" || fail "slack regular: text must be team_notification"
+# team_notification is Grafana's default message minus the external alerting fields
+tm=$(sed -n '/name: team_notification/,$p' files/notification-templates.yaml)
+grep -qF '{{ define "team_notification.message" }}' <<<"$tm" || fail "team_notification.message missing"
+grep -qF '{{ define "team_notification.title" }}' <<<"$tm" || fail "team_notification.title missing"
+grep -qF '.Remove (stringSlice "system" "region" "service")' <<<"$tm" || fail "team_notification.title must drop system, region and service"
+grep -qF ', RESOLVED:{{ .Alerts.Resolved | len }}' <<<"$tm" || fail "team_notification.title must keep the RESOLVED count like Grafana's __subject"
+grep -qF 'if not (match "^(system|region|service)$" .Name)' <<<"$tm" || fail "team_notification must skip system, region and service labels"
+grep -qF 'if not (match "^(team|effect|event|message)$" .Name)' <<<"$tm" || fail "team_notification must skip team, effect, event and message"
+for k in GeneratorURL SilenceURL DashboardURL PanelURL __text_values_list; do grep -qF "$k" <<<"$tm" || fail "team_notification must keep $k like Grafana's default"; done
 
 # 3. Teams uses message instead of text.
 out=$(render --set grafana.alertingReceiverType=teams)
@@ -60,11 +71,17 @@ grep -qE '^ +text:' <<<"$nr" && fail "teams no-resolve: must not set text"
 dg=$(cp_block infra-alerts-digest "$out")
 grep -qF 'message: "{{ template \"digest_notification.message\" . }}"' <<<"$dg" || fail "teams digest: message missing"
 grep -qE '^ +text:' <<<"$dg" && fail "teams digest: must not set text"
+plain=$(cp_block infra-alerts "$out")
+grep -qF 'message: "{{ template \"team_notification.message\" . }}"' <<<"$plain" || fail "teams regular: message must be team_notification"
+grep -qF 'title: "{{ template \"team_notification.title\" . }}"' <<<"$plain" || fail "teams regular: title must be team_notification"
+grep -qE '^ +text:' <<<"$plain" && fail "teams regular: must not set text"
 
 # 4. Any other receiver type is left alone.
 out=$(render --set grafana.alertingReceiverType=webhook)
 nr=$(cp_block infra-alerts-no-resolve "$out")
 grep -qE '^ +(title|text|message):' <<<"$nr" && fail "unknown receiver type must not get message settings"
+plain=$(cp_block infra-alerts "$out")
+grep -qE '^ +(title|text|message):' <<<"$plain" && fail "unknown receiver type must keep Grafana's default message"
 dg=$(cp_block infra-alerts-digest "$out")
 grep -qE '^ +(title|text|message):' <<<"$dg" && fail "unknown receiver type must not get digest settings"
 
