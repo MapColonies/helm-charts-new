@@ -65,9 +65,13 @@ templates:
     # (default.message and __text_alert_list in grafana/alerting templates/default_template.go),
     # except that the external alerting system's fields are left out: the labels system, region
     # and service, and the annotations team, effect, event and message. They are for that system,
-    # and event and message repeat description and summary. Everything else, and the title
-    # (default.title), stays as Grafana writes it. Not run through Helm tpl: the braces are Grafana's.
+    # and event and message repeat description and summary. Everything else stays as Grafana
+    # writes it. The title is Grafana's default.title (__subject in the same file), whose
+    # "(...)" lists the common labels that aren't group labels, minus the same three labels.
+    # Not run through Helm tpl: the braces are Grafana's.
     template: |
+      {{ define "team_notification.title" }}[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ if gt (.Alerts.Resolved | len) 0 }}, RESOLVED:{{ .Alerts.Resolved | len }}{{ end }}{{ end }}] {{ .GroupLabels.SortedPairs.Values | join " " }} {{ with (.CommonLabels.Remove .GroupLabels.Names).Remove (stringSlice "system" "region" "service") }}{{ if . }}({{ .Values | join " " }}){{ end }}{{ end }}{{ end }}
+
       {{ define "team_notification.message" }}{{ if gt (len .Alerts.Firing) 0 }}**Firing**
       {{ template "team_notification.alert_list" .Alerts.Firing }}{{ if gt (len .Alerts.Resolved) 0 }}
 

@@ -51,11 +51,14 @@ dg=$(cp_block infra-alerts-digest "$out")
 grep -qF 'title: "{{ template \"digest_notification.title\" . }}"' <<<"$dg" || fail "slack digest: title missing"
 grep -qF 'text: "{{ template \"digest_notification.message\" . }}"' <<<"$dg" || fail "slack digest: text missing"
 plain=$(cp_block infra-alerts "$out")
-grep -qF 'title: "{{ template \"default.title\" . }}"' <<<"$plain" || fail "slack regular: title must stay Grafana's default"
+grep -qF 'title: "{{ template \"team_notification.title\" . }}"' <<<"$plain" || fail "slack regular: title must be team_notification"
 grep -qF 'text: "{{ template \"team_notification.message\" . }}"' <<<"$plain" || fail "slack regular: text must be team_notification"
 # team_notification is Grafana's default message minus the external alerting fields
 tm=$(sed -n '/name: team_notification/,$p' files/notification-templates.yaml)
 grep -qF '{{ define "team_notification.message" }}' <<<"$tm" || fail "team_notification.message missing"
+grep -qF '{{ define "team_notification.title" }}' <<<"$tm" || fail "team_notification.title missing"
+grep -qF '.Remove (stringSlice "system" "region" "service")' <<<"$tm" || fail "team_notification.title must drop system, region and service"
+grep -qF ', RESOLVED:{{ .Alerts.Resolved | len }}' <<<"$tm" || fail "team_notification.title must keep the RESOLVED count like Grafana's __subject"
 grep -qF 'if not (match "^(system|region|service)$" .Name)' <<<"$tm" || fail "team_notification must skip system, region and service labels"
 grep -qF 'if not (match "^(team|effect|event|message)$" .Name)' <<<"$tm" || fail "team_notification must skip team, effect, event and message"
 for k in GeneratorURL SilenceURL DashboardURL PanelURL __text_values_list; do grep -qF "$k" <<<"$tm" || fail "team_notification must keep $k like Grafana's default"; done
@@ -70,6 +73,7 @@ grep -qF 'message: "{{ template \"digest_notification.message\" . }}"' <<<"$dg" 
 grep -qE '^ +text:' <<<"$dg" && fail "teams digest: must not set text"
 plain=$(cp_block infra-alerts "$out")
 grep -qF 'message: "{{ template \"team_notification.message\" . }}"' <<<"$plain" || fail "teams regular: message must be team_notification"
+grep -qF 'title: "{{ template \"team_notification.title\" . }}"' <<<"$plain" || fail "teams regular: title must be team_notification"
 grep -qE '^ +text:' <<<"$plain" && fail "teams regular: must not set text"
 
 # 4. Any other receiver type is left alone.

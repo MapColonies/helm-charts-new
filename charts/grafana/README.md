@@ -18,7 +18,7 @@ Message layouts (`files/notification-templates.yaml`, set on Slack and Teams rec
 
 - `team_notification`: Grafana's default message, minus the fields for the external alerting
   system (labels `system`, `region`, `service`; annotations `team`, `effect`, `event`,
-  `message`). The title is Grafana's default.
+  `message`), and Grafana's default title without those three labels.
 - `no_resolve_notification`: per alert, `description`, then every other annotation as
   `Name: value` (except `digest_*` and `team`, `effect`, `event`, `message`), and its Silence link.
 - `digest_notification`: title from the first alert's `digest_title` annotation (else its

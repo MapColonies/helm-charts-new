@@ -11,10 +11,10 @@ contactPoints:
           url: {{ printf "${%s}" (include "grafana.webhookEnv" .team) | quote }}
           {{- /* Grafana's default layout without the external alerting fields (files/notification-templates.yaml). */}}
           {{- if eq $.Values.grafana.alertingReceiverType "slack" }}
-          title: {{ `{{ template "default.title" . }}` | quote }}
+          title: {{ `{{ template "team_notification.title" . }}` | quote }}
           text: {{ `{{ template "team_notification.message" . }}` | quote }}
           {{- else if eq $.Values.grafana.alertingReceiverType "teams" }}
-          title: {{ `{{ template "default.title" . }}` | quote }}
+          title: {{ `{{ template "team_notification.title" . }}` | quote }}
           message: {{ `{{ template "team_notification.message" . }}` | quote }}
           {{- end }}
         disableResolveMessage: false
