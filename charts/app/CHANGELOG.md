@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.3](https://github.com/MapColonies/helm-charts-new/compare/app-v2.3.2...app-v2.3.3) (2026-12-21)
+
+
+### Helm Chart Updates
+
+* **app:** bump app version - basemaps management ([#275](https://github.com/MapColonies/helm-charts-new/issues/275)) ([09eced1](https://github.com/MapColonies/helm-charts-new/commit/09eced1f7324a3fc746c3c0ae297a3fb6dfd1c72))
+
 ## [2.3.2](https://github.com/MapColonies/helm-charts-new/compare/app-v2.3.1...app-v2.3.2) (2026-11-24)
 
 
