@@ -57,9 +57,16 @@ groups:
         labels:
           severity: critical
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Pod logs are not being collected.
           description: "StatefulSet __ALLOY_LOGS_STATEFULSET__ has had a replica not ready for 1m, so pod logs aren't tailed, and lines older than maxLogAge by the time it's back are lost. If its pod is stuck Terminating on a failed node, fence the node or force-delete the pod (oc delete pod --force --grace-period=0) so it's recreated elsewhere."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "StatefulSet __ALLOY_LOGS_STATEFULSET__ has had a replica not ready for 1m, so pod logs aren't tailed, and lines older than maxLogAge by the time it's back are lost. If its pod is stuck Terminating on a failed node, fence the node or force-delete the pod (oc delete pod --force --grace-period=0) so it's recreated elsewhere."
+          message: Pod logs are not being collected.
 
       - uid: alloy-pod-logs-too-old
         title: AlloyPodLogsTooOld
@@ -113,6 +120,13 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Pod log lines were lost after a collection outage.
           description: "StatefulSet __ALLOY_LOGS_STATEFULSET__ was not ready for 5m or more in the last 15m, and pod log lines older than maxLogAge were dropped since: the oldest lines of the outage's backlog are lost."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "StatefulSet __ALLOY_LOGS_STATEFULSET__ was not ready for 5m or more in the last 15m, and pod log lines older than maxLogAge were dropped since: the oldest lines of the outage's backlog are lost."
+          message: Pod log lines were lost after a collection outage.

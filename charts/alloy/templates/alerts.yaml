@@ -3,6 +3,11 @@ Grafana alert rules for Alloy, loaded by Grafana's alerts sidecar (label mapcolo
 The rule files use Grafana's own {{ }} templates, so they are not run through tpl. Instead the
 placeholders __ALERT_TEAM__ and __FOLDER__ are replaced with alerts.team and <alerts.team>/<alerts.component>,
 and __ALLOY_LOGS_STATEFULSET__ with the pod logs StatefulSet's rendered name.
+The fields the external alerting system reads come from values too: the service label from
+alerts.component, the system and region labels from alerts.system and alerts.region, else
+global.alerting.system and global.alerting.region (a rule gets no such label while the value is empty), and the team annotation and effect "Belongs to <team>" from
+alerts.teamTitle. event and message are written in the rule files as copies of description and
+summary (tests/alerts.sh checks they match).
 __ALLOY_NAMESPACE__ becomes the release namespace: every query selects only its own Alloy's
 series, so a Prometheus that also scrapes another environment's Alloy (dev's sees prod's) doesn't
 make this Grafana alert about it.
@@ -16,6 +21,17 @@ make this Grafana alert about it.
 {{- fail (printf "alerts.component must be a folder name like \"Alloy\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $component) }}
 {{- end }}
 {{- $folder := printf "%s/%s" $team $component }}
+{{- $teamTitle := toString (.Values.alerts.teamTitle | default (title $team)) }}
+{{- if not (regexMatch "^[A-Za-z0-9]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $teamTitle) }}
+{{- fail (printf "alerts.teamTitle must be a team name like \"Infra\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $teamTitle) }}
+{{- end }}
+{{- $globalAlerting := (.Values.global | default dict).alerting | default dict }}
+{{- $external := dict "__SYSTEM__" (toString (.Values.alerts.system | default $globalAlerting.system | default "")) "__REGION__" (toString (.Values.alerts.region | default $globalAlerting.region | default "")) }}
+{{- range $placeholder, $value := $external }}
+{{- if not (regexMatch "^[A-Za-z0-9._-]*$" $value) }}
+{{- fail (printf "alerts.%s must be letters, digits, ., - and _ only, got %q" (lower (trimAll "_" $placeholder)) $value) }}
+{{- end }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -26,5 +42,13 @@ metadata:
 data:
 {{- range $path, $_ := .Files.Glob "files/alerts/*.yaml" }}
   {{ base $path }}: |
-{{ $.Files.Get $path | replace "__ALERT_TEAM__" $team | replace "__FOLDER__" $folder | replace "__ALLOY_LOGS_STATEFULSET__" (include "alloy-wrapper.podLogsStatefulSet" $) | replace "__ALLOY_NAMESPACE__" $.Release.Namespace | indent 4 }}
+{{- $rules := $.Files.Get $path | replace "__ALERT_TEAM__" $team | replace "__FOLDER__" $folder | replace "__ALLOY_LOGS_STATEFULSET__" (include "alloy-wrapper.podLogsStatefulSet" $) | replace "__ALLOY_NAMESPACE__" $.Release.Namespace | replace "__SERVICE__" $component | replace "__TEAM_TITLE__" $teamTitle }}
+{{- range $placeholder, $value := $external }}
+{{- if $value }}
+{{- $rules = replace $placeholder $value $rules }}
+{{- else }}
+{{- $rules = regexReplaceAll (printf "(?m)^ *[a-z]+: \"%s\"\n" $placeholder) $rules "" }}
+{{- end }}
+{{- end }}
+{{ $rules | indent 4 }}
 {{- end }}

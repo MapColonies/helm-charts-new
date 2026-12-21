@@ -55,9 +55,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Cluster is not converging.
           description: "Cluster is not converging: nodes report different number of peers in the cluster. Job is {{ $labels.job }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Cluster is not converging: nodes report different number of peers in the cluster. Job is {{ $labels.job }}"
+          message: Cluster is not converging.
 
       - uid: mx-nd-cnt
         title: ClusterNodeCountMismatch
@@ -109,9 +116,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Nodes report different number of peers vs. the count of observed Alloy metrics.
           description: "Nodes report different number of peers vs. the count of observed Alloy metrics. Some Alloy metrics may be missing or the cluster is in a split brain state. Job is {{ $labels.job }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Nodes report different number of peers vs. the count of observed Alloy metrics. Some Alloy metrics may be missing or the cluster is in a split brain state. Job is {{ $labels.job }}"
+          message: Nodes report different number of peers vs. the count of observed Alloy metrics.
 
       - uid: mx-nd-heal
         title: ClusterNodeUnhealthy
@@ -163,9 +177,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Cluster unhealthy.
           description: "Cluster node is reporting a gossip protocol health score > 0. Job is {{ $labels.job }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Cluster node is reporting a gossip protocol health score > 0. Job is {{ $labels.job }}"
+          message: Cluster unhealthy.
 
       - uid: mx-nd-cnfl
         title: ClusterNodeNameConflict
@@ -217,9 +238,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Cluster Node Name Conflict.
           description: "A node tried to join the cluster with a name conflicting with an existing peer. Job is {{ $labels.job }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "A node tried to join the cluster with a name conflicting with an existing peer. Job is {{ $labels.job }}"
+          message: Cluster Node Name Conflict.
 
       - uid: mx-nd-term
         title: ClusterNodeStuckTerminating
@@ -271,9 +299,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Cluster node stuck in Terminating state.
           description: "There is a node within the cluster that is stuck in Terminating state. Job is {{ $labels.job }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "There is a node within the cluster that is stuck in Terminating state. Job is {{ $labels.job }}"
+          message: Cluster node stuck in Terminating state.
 
       - uid: mx-cl-drft
         title: ClusterConfigurationDrift
@@ -325,6 +360,13 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Cluster configuration drifting.
           description: "Cluster nodes are not using the same configuration file. Job is {{ $labels.job }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Cluster nodes are not using the same configuration file. Job is {{ $labels.job }}"
+          message: Cluster configuration drifting.
