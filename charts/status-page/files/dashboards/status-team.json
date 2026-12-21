@@ -321,7 +321,7 @@
         }
       ],
       "title": "Uptime",
-      "description": "Customer-facing and internal uptime % over the dashboard time range (probe uptime for a team with no services).",
+      "description": "Average uptime of the team's services per criticality over the dashboard time range (probe uptime for a team with no services). Every service is in Uptime by service below.",
       "transparent": false,
       "datasource": {
         "type": "prometheus",
@@ -387,7 +387,92 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "customer"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Customer-facing"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "internal"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Internal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unassigned"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No criticality set"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "customer (probes)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Customer-facing (probes)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "internal (probes)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Internal (probes)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "customer (probe)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Customer-facing (probe)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "internal (probe)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Internal (probe)"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -404,7 +489,210 @@
       "repeatDirection": "h",
       "options": {
         "mode": "markdown",
-        "content": "#### Status (as users notice it; the worst of the team's services and endpoints)\n- **Major outage** – a service has no replica up, or an endpoint probe fails (🔴 customers, 🟠 internal)\n- **Partial outage** – a service has fewer than half its replicas up (🟠 customers, 🟡 internal)\n- 🟡 **Degraded performance** – an endpoint answers slower than 2s\n- 🟢 **Operational** – replicas may be down while the others serve (see Service issues)\n- · *customers* / · *internal* – who is affected (criticality; unassigned counts as internal); red means customers are hit\n- **No data** – the team has no probe and no service that was up in the last 7d\n\nA failure counts after 2m.\n\n#### Criticality (`mclabels.criticality`)\n- `customer` – external users notice within minutes if it is down\n- `internal` – blocks our teams/pipelines, customers not directly affected\n\n#### Uptime %\nPer service (any replica up = up), averaged over the selected time range, split by `criticality`.\n**unassigned** = services whose chart does not set `mclabels.criticality` yet.\nOnly services with `prometheus.enabled: true` appear, and only if one of their replicas was scraped\nsuccessfully in the last 7d (a scrape target that never worked is not counted as down).\nA service that disappears (pods deleted or not ready) counts as down for 10m, in the status and the uptime.\nA team with only probes shows its probe uptime instead.\nProbes without a `criticality` label count as customer.\n\n#### Environment\nServices belong to an environment by namespace (or by release, where the site sets release patterns),\nprobes by their target. A service is one release (`app.kubernetes.io/instance`) of an app in a namespace."
+        "content": "#### Status (as users notice it; the worst of the team's services and endpoints)\n- **Major outage** – a service has no replica up, or an endpoint probe fails (🔴 customers, 🟠 internal)\n- **Partial outage** – a service has fewer than half its replicas up (🟠 customers, 🟡 internal)\n- 🟡 **Degraded performance** – an endpoint answers slower than 2s\n- 🟢 **Operational** – replicas may be down while the others serve (see Service issues)\n- · *customers* / · *internal* – who is affected (criticality; unassigned counts as internal); red means customers are hit\n- **No data** – the team has no probe and no service that was up in the last 7d\n\nA failure counts after 2m.\n\n#### Criticality (`mclabels.criticality`)\n- `customer` – external users notice within minutes if it is down\n- `internal` – blocks our teams/pipelines, customers not directly affected\n\n#### Uptime (selected time range)\n**Uptime**: the average of the team's services per criticality (**No criticality set** = the chart does not\nset `mclabels.criticality` yet). **Uptime by service**: every service with its criticality and uptime,\nlowest first. A service is up while any of its replicas is up.\nOnly services with `prometheus.enabled: true` appear, and only if one of their replicas was scraped\nsuccessfully in the last 7d (a scrape target that never worked is not counted as down).\nA service that disappears (pods deleted or not ready) counts as down for 10m, in the status and the uptime.\nA team with only probes shows its probe uptime instead (per URL in Uptime by service).\nProbes without a `criticality` label count as customer.\n\n#### Environment\nServices belong to an environment by namespace (or by release, where the site sets release patterns),\nprobes by their target. A service is one release (`app.kubernetes.io/instance`) of an app in a namespace."
+      }
+    },
+    {
+      "type": "table",
+      "id": 11,
+      "targets": [
+        {
+          "expr": "((avg_over_time((max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) or on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (0 * ((group by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__last_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[10m])__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) unless on (namespace, app_kubernetes_io_name, app_kubernetes_io_instance) label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) and on (namespace) (count by (namespace) (up) > 0))))[$__range:$__interval]) and on (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (max by (namespace, mapcolonies_io_criticality, mapcolonies_io_part_of, mapcolonies_io_component, app_kubernetes_io_name, app_kubernetes_io_instance) (label_replace(label_join(label_replace(label_replace(label_replace(label_join((__SVC_ENV_OPEN__max_over_time(up{mapcolonies_io_owner=\"${team}\", namespace=~\"__ENV_NAMESPACES__\"}[7d] @ end())__SVC_ENV_CLOSE__ and on (status_env) label_replace(vector(1), \"status_env\", \"${environment:text}\", \"\", \"\")), \"svc_app\", \";\", \"app_kubernetes_io_name\", \"app\"), \"app_kubernetes_io_name\", \"$1\", \"svc_app\", \";(.+)\"), \"app_kubernetes_io_name\", \"unnamed\", \"app_kubernetes_io_name\", \"\"), \"mapcolonies_io_criticality\", \"unassigned\", \"mapcolonies_io_criticality\", \"\"), \"svc_inst\", \";\", \"app_kubernetes_io_instance\", \"app_kubernetes_io_name\"), \"app_kubernetes_io_instance\", \"$1\", \"svc_inst\", \";(.+)\")) > 0)) * 100) or on () label_replace(label_replace(label_replace((__PROBE_ENV_OPEN__avg_over_time(probe_success{job=~\"blackbox-exporter-${team}(-.*)?\", job!=\"blackbox-exporter-tcp\"}[$__range])__PROBE_ENV_CLOSE__ and on (environment) label_replace(vector(1), \"environment\", \"${environment:text}\", \"\", \"\")) * 100, \"criticality\", \"customer\", \"criticality\", \"\"), \"mapcolonies_io_criticality\", \"$1 (probe)\", \"criticality\", \"(.+)\"), \"app_kubernetes_io_name\", \"$1\", \"instance\", \"https?://([^?]+).*\")",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Uptime by service",
+      "description": "Every service of the team with its criticality and its uptime over the dashboard time range, lowest first (click a column header to sort). A service is up while any of its replicas is up. A team with no services lists its probed URLs.",
+      "transparent": false,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "repeatDirection": "h",
+      "maxDataPoints": 1440,
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "app_kubernetes_io_name",
+                "app_kubernetes_io_instance",
+                "namespace",
+                "mapcolonies_io_part_of",
+                "mapcolonies_io_criticality",
+                "Value"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "app_kubernetes_io_name": 0,
+              "app_kubernetes_io_instance": 1,
+              "namespace": 2,
+              "mapcolonies_io_part_of": 3,
+              "mapcolonies_io_criticality": 4,
+              "Value": 5
+            },
+            "renameByName": {
+              "app_kubernetes_io_name": "Service",
+              "app_kubernetes_io_instance": "Release",
+              "namespace": "Namespace",
+              "mapcolonies_io_part_of": "Part of",
+              "mapcolonies_io_criticality": "Criticality",
+              "Value": "Uptime"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Uptime",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ],
+      "interval": "1m",
+      "options": {
+        "frameIndex": 0,
+        "showHeader": true,
+        "showTypeIcons": false,
+        "footer": {
+          "show": false,
+          "reducer": [],
+          "countRows": false
+        },
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No services",
+          "custom": {
+            "align": "auto",
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Criticality"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "customer": {
+                        "text": "Customer-facing",
+                        "index": 0
+                      },
+                      "internal": {
+                        "text": "Internal",
+                        "index": 1
+                      },
+                      "unassigned": {
+                        "text": "No criticality set",
+                        "index": 2
+                      },
+                      "customer (probes)": {
+                        "text": "Customer-facing (probes)",
+                        "index": 3
+                      },
+                      "internal (probes)": {
+                        "text": "Internal (probes)",
+                        "index": 4
+                      },
+                      "customer (probe)": {
+                        "text": "Customer-facing (probe)",
+                        "index": 5
+                      },
+                      "internal (probe)": {
+                        "text": "Internal (probe)",
+                        "index": 6
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uptime"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "red"
+                    },
+                    {
+                      "value": 99,
+                      "color": "green"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -435,7 +723,7 @@
         "h": 5,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 18
       },
       "repeatDirection": "h",
       "options": {
@@ -562,7 +850,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 19
+        "y": 29
       },
       "repeatDirection": "h",
       "maxDataPoints": 1440,
@@ -913,7 +1201,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 23
       },
       "repeatDirection": "h",
       "maxDataPoints": 1440,
@@ -1308,7 +1596,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 26
+        "y": 36
       },
       "repeat": "part_of"
     },
@@ -1339,7 +1627,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 27
+        "y": 37
       },
       "repeatDirection": "h",
       "maxDataPoints": 1440,
@@ -1426,7 +1714,7 @@
         "h": 8,
         "w": 16,
         "x": 8,
-        "y": 27
+        "y": 37
       },
       "repeatDirection": "h",
       "maxDataPoints": 120,

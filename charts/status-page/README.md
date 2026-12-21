@@ -40,8 +40,8 @@ dashboards:
 
 | Dashboard | UID | Shows |
 | --- | --- | --- |
-| MapColonies Status | `status-overview` | One status tile per team (click opens the team dashboard), customer endpoints, service issues, endpoint issues, uptime by team and criticality, core infrastructure (TCP probes, a table of TLS certificate days left), firing alerts with their impact (the rule's `impact` label), team, service and target |
-| Team Status | `status-team` | The selected team's status, customer/internal uptime, endpoint probes, endpoint issues, service issues, and a row per `partOf` with uptime per component and a status history of the services with downtime |
+| MapColonies Status | `status-overview` | The current state only (no time picker; uptime and history are on the team dashboard): one status tile per team (click opens the team dashboard), customer endpoints, service issues, endpoint issues, core infrastructure (TCP probes, a table of TLS certificate days left), firing alerts with their impact (the rule's `impact` label), team, service and target |
+| Team Status | `status-team` | The selected team's status, uptime per criticality, uptime by service (every service with its criticality, lowest uptime first), endpoint probes, endpoint issues, service issues, and a row per `partOf` with uptime per component and a status history of the services with downtime |
 
 Both dashboards have an **Environment** variable, one environment at a time. A service belongs to the
 environment that lists its namespace, unless its release matches an environment's `releases` (then

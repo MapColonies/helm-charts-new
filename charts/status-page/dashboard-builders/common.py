@@ -142,8 +142,13 @@ def svc_uptime(selector, by, group, present=None):
     """Uptime % per `group`: per service (svc_up) averaged over the time range (subquery step
     $__interval: 1m at 24h, ~30m at 30d with interval 1m / maxDataPoints 1440), then over the group's
     services. The services never up in EVER_UP_WINDOW are left out after the subquery, so it runs once."""
-    per_service = counted(f"avg_over_time({svc_up(selector, by, present)}[$__range:$__interval])", selector, by)
-    return f"avg by ({group}) ({per_service}) * 100"
+    return f"avg by ({group}) ({svc_uptime_per_service(selector, by, present)}) * 100"
+
+
+def svc_uptime_per_service(selector, by, present=None):
+    """Uptime (0-1) per service (grouped by `by`) over the time range, of the services that were up in
+    EVER_UP_WINDOW (see svc_uptime)."""
+    return counted(f"avg_over_time({svc_up(selector, by, present)}[$__range:$__interval])", selector, by)
 
 
 # Status, as on public status pages (Atlassian Statuspage, GitHub): from what users notice, worst
@@ -306,10 +311,14 @@ def environment_var():
             .multi(False).include_all(False).allow_custom_value(False))
 
 
-def dashboard(uid, title, description, tags, panels, variables, links):
+def dashboard(uid, title, description, tags, panels, variables, links, live=False):
+    """live: the dashboard shows the current state only, so the time picker is hidden (the time range
+    stays the last 24h, the look-back of "since" and "last fully up")."""
     d = (gd.Dashboard(title).uid(uid).description(description).tags(tags).timezone("browser")
          .readonly().refresh("1m").time("now-24h", "now").tooltip(dm.DashboardCursorSync.CROSSHAIR)
          .variables(variables).links(links))
+    if live:
+        d = d.timepicker(gd.TimePicker().hidden(True))
     for p in panels:
         d = d.with_row(p) if isinstance(p, gd.Row) else d.with_panel(p)
     return d
