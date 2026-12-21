@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/MapColonies/helm-charts-new/compare/alloy-v1.5.1...alloy-v1.6.0) (2026-12-21)
+
+
+### 🎉 Features
+
+* **alloy:** add the external alerting fields to the alert rules ([#271](https://github.com/MapColonies/helm-charts-new/issues/271)) ([8447665](https://github.com/MapColonies/helm-charts-new/commit/84476652f24f5354657dad224006556cb1534f31))
+
 ## [1.5.1](https://github.com/MapColonies/helm-charts-new/compare/alloy-v1.5.0...alloy-v1.5.1) (2026-12-13)
 
 
