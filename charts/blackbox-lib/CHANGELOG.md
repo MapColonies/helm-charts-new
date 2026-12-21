@@ -7,6 +7,11 @@
 
 * **blackbox-lib:** add the external alerting fields to the alert rules ([#272](https://github.com/MapColonies/helm-charts-new/issues/272)) ([2f754e4](https://github.com/MapColonies/helm-charts-new/commit/2f754e409e1f5665803d7b6f7efa5d43aa0f2c0f))
 
+
+### 🔧 Miscellaneous Chores
+
+* **master:** release blackbox-lib 0.3.0 ([#277](https://github.com/MapColonies/helm-charts-new/issues/277)) ([4326f5c](https://github.com/MapColonies/helm-charts-new/commit/4326f5c781bce504b8f3b13c5f1d79e8114d067c))
+
 ## [0.2.0](https://github.com/MapColonies/helm-charts-new/compare/blackbox-lib-v0.1.0...blackbox-lib-v0.2.0) (2026-11-25)
 
 
