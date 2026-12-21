@@ -55,9 +55,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: The receiver pushing spans to the pipeline success rate is below 95%.
           description: "The receiver could not push some spans to the pipeline under job {{ $labels.job }}. This could be due to reaching a limit such as the ones imposed by otelcol.processor.memory_limiter."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The receiver could not push some spans to the pipeline under job {{ $labels.job }}. This could be due to reaching a limit such as the ones imposed by otelcol.processor.memory_limiter."
+          message: The receiver pushing spans to the pipeline success rate is below 95%.
 
       - uid: mx-orc-met
         title: OtelcolReceiverRefusedMetrics
@@ -109,9 +116,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: The receiver pushing metrics to the pipeline success rate is below 95%.
           description: "The receiver could not push some metric points to the pipeline under job {{ $labels.job }}. This could be due to reaching a limit such as the ones imposed by otelcol.processor.memory_limiter."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The receiver could not push some metric points to the pipeline under job {{ $labels.job }}. This could be due to reaching a limit such as the ones imposed by otelcol.processor.memory_limiter."
+          message: The receiver pushing metrics to the pipeline success rate is below 95%.
 
       - uid: mx-orc-log
         title: OtelcolReceiverRefusedLogs
@@ -163,9 +177,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: The receiver pushing logs to the pipeline success rate is below 95%.
           description: "The receiver could not push some log records to the pipeline under job {{ $labels.job }}. This could be due to reaching a limit such as the ones imposed by otelcol.processor.memory_limiter."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The receiver could not push some log records to the pipeline under job {{ $labels.job }}. This could be due to reaching a limit such as the ones imposed by otelcol.processor.memory_limiter."
+          message: The receiver pushing logs to the pipeline success rate is below 95%.
 
       - uid: mx-oex-spn
         title: OtelcolExporterFailedSpans
@@ -217,9 +238,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: The exporter sending spans success rate is below 95%.
           description: "The exporter failed to send spans to their destination under job {{ $labels.job }}. There could be an issue with the payload or with the destination endpoint."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The exporter failed to send spans to their destination under job {{ $labels.job }}. There could be an issue with the payload or with the destination endpoint."
+          message: The exporter sending spans success rate is below 95%.
 
       - uid: mx-oex-met
         title: OtelcolExporterFailedMetrics
@@ -271,9 +299,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: The exporter sending metrics success rate is below 95%.
           description: "The exporter failed to send metric points to their destination under job {{ $labels.job }}. There could be an issue with the payload or with the destination endpoint."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The exporter failed to send metric points to their destination under job {{ $labels.job }}. There could be an issue with the payload or with the destination endpoint."
+          message: The exporter sending metrics success rate is below 95%.
 
       - uid: mx-oex-log
         title: OtelcolExporterFailedLogs
@@ -325,6 +360,13 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: The exporter sending logs success rate is below 95%.
           description: "The exporter failed to send log records to their destination under job {{ $labels.job }}. There could be an issue with the payload or with the destination endpoint."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The exporter failed to send log records to their destination under job {{ $labels.job }}. There could be an issue with the payload or with the destination endpoint."
+          message: The exporter sending logs success rate is below 95%.

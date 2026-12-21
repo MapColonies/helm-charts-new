@@ -55,9 +55,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Component evaluations are taking too long.
           description: "Component evaluations are taking too long under job {{ $labels.job }}, component_path {{ $labels.component_path }}, component_id {{ $labels.component_id }}."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Component evaluations are taking too long under job {{ $labels.job }}, component_path {{ $labels.component_path }}, component_id {{ $labels.component_id }}."
+          message: Component evaluations are taking too long.
 
       - uid: mx-unhlthy
         title: UnhealthyComponents
@@ -109,6 +116,13 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Unhealthy components detected.
           description: "Unhealthy components detected under job {{ $labels.job }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Unhealthy components detected under job {{ $labels.job }}"
+          message: Unhealthy components detected.
