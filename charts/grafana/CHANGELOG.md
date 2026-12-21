@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.2.0...grafana-v2.3.0) (2026-12-21)
+
+
+### 🎉 Features
+
+* **grafana:** leave the external alerting fields out of Slack and Teams messages ([#274](https://github.com/MapColonies/helm-charts-new/issues/274)) ([4df1ea4](https://github.com/MapColonies/helm-charts-new/commit/4df1ea406199367b5804fdf619a811f426e7a7e9))
+
 ## [2.2.0](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.1.0...grafana-v2.2.0) (2026-12-02)
 
 
