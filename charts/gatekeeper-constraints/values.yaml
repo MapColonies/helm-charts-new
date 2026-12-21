@@ -68,6 +68,18 @@ deployAlerts:
   # alert_team of namespaces that namespaceTeams does not mention.
   defaultTeam: infra
 
+# Fields for the external alerting system, on every alert rule this chart ships (deploy alerts
+# and daily report): the service label is Gatekeeper; system and region labels; team and effect
+# ("Belongs to <team>") annotations; event and message, copies of description and summary.
+alerts:
+  # Empty = global.alerting.system / global.alerting.region; no label if those are empty too.
+  # Letters, digits, ., - and _ only.
+  system: ""
+  region: ""
+  # The team's name for people, by alert_team, e.g. {"3d": "3D"}. A team not listed gets a
+  # capital first letter (infra -> Infra).
+  teamTitles: {}
+
 # Which team owns which namespace. Used by deployAlerts to set alert_team, and meant
 # to be shared with other consumers (e.g. the daily violation report). Entries:
 #   - namespace: raster-dev   # exact name or glob (* and ?)

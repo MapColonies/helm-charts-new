@@ -60,6 +60,10 @@
   labels:
     severity: warning
     alert_team: __TEAM__
+    # Fields for the external alerting system (README). system and region lines are dropped while empty.
+    service: Gatekeeper
+    system: "__SYSTEM__"
+    region: "__REGION__"
     notify_resolved: "false"
     # Groups the burst of one deploy into a single digest per team (grafana chart
     # <team>-alerts-digest). Without that route the alerts go out one by one as before.
@@ -67,6 +71,11 @@
   annotations:
     summary: "{{ $labels.resource_kind }} {{ $labels.resource_namespace }}/{{ $labels.resource_name }} breaks {{ $labels.constraint_name }}"
     description: "{{ $labels.msg | reReplaceAll \"^(Gatekeeper )?denied admission: \" \"\" | reReplaceAll \" To exempt this workload.*$\" \"\" }}"
+    team: "__TEAM_TITLE__"
+    effect: "Belongs to __TEAM_TITLE__"
+    # event and message are copies of description and summary (tests/deploy-alerts.sh checks it).
+    event: "{{ $labels.msg | reReplaceAll \"^(Gatekeeper )?denied admission: \" \"\" | reReplaceAll \" To exempt this workload.*$\" \"\" }}"
+    message: "{{ $labels.resource_kind }} {{ $labels.resource_namespace }}/{{ $labels.resource_name }} breaks {{ $labels.constraint_name }}"
     deployed_by: "{{ $labels.request_username }}"
     how_to_exempt: "Either add the workload to workloadPolicies.exemptions in the gatekeeper-constraints values (namespace, kind, name, rules, reason), or set the annotation mapcolonies.io/exempt-cpu-ratio or mapcolonies.io/exempt-mclabels on the workload metadata with the reason as its value."
     # Digest layout (grafana chart template digest_notification): title once, one line per

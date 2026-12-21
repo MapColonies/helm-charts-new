@@ -182,7 +182,9 @@ assert (group["name"], group["folder"]) == ("gatekeeper_daily_report", "Gatekeep
 rules = {r["uid"]: r for r in group["rules"]}
 assert sorted(rules) == ["gk-daily-report-failed", "gk-daily-report-missing"], sorted(rules)
 for r in rules.values():
-    assert r["labels"] == {"severity": "warning", "alert_team": "infra", "notify_resolved": "false"}, r["labels"]
+    assert r["labels"] == {"severity": "warning", "alert_team": "infra", "notify_resolved": "false", "service": "Gatekeeper"}, r["labels"]
+    a = r["annotations"]
+    assert (a["team"], a["effect"], a["event"], a["message"]) == ("Infra", "Belongs to Infra", a["description"], a["summary"]), a
     q = {d["refId"]: d for d in r["data"]}
     assert q[r["condition"]]["datasourceUid"] == "__expr__"
 m = {d["refId"]: d for d in rules["gk-daily-report-missing"]["data"]}
