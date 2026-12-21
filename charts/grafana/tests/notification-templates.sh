@@ -32,6 +32,8 @@ grep -qF 'with index $alerts 0 }}{{ with .Annotations.digest_footer' <<<"$dg" ||
 [ "$(grep -c 'Silence:' <<<"$dg")" = 1 ] || fail "digest must have exactly one Silence link"
 # the per-alert layout does not print the digest_* annotations
 grep -qF '(not (match "^digest_" .Name))' files/notification-templates.yaml || fail "no-resolve message must skip digest_* annotations"
+# nor the external alerting system's fields, which repeat the channel, summary and description
+grep -qF '(not (match "^(team|effect|event|message)$" .Name))' files/notification-templates.yaml || fail "no-resolve message must skip team, effect, event and message"
 
 # 1a. The template stays generic (rule wording is cleaned in the rule) and keeps the silence link.
 tpl=$(sed -n '/no_resolve_notification.message/,$p' files/notification-templates.yaml)

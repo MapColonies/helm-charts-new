@@ -7,7 +7,9 @@ templates:
     # Title: the alert summary. Body, one block per alert: description, then every other
     # annotation as "Name: value" (deployed_by -> "Deployed By: ..."). No label dump and no
     # metrics values, which Grafana's default message adds. digest_* annotations are for
-    # digest_notification and are skipped. A last "Silence:" line keeps the
+    # digest_notification and are skipped, and so are team, effect, event and message, the
+    # external alerting system's fields (team is the channel already; effect repeats it, event and
+    # message repeat description and summary). A last "Silence:" line keeps the
     # link the default message had. Labels are not shown, so a rule routed here needs a summary
     # that is unique per alert. Rule-specific wording belongs in the rule's annotations, not here.
     template: |
@@ -21,7 +23,7 @@ templates:
       {{ end -}}
       {{ $a.Annotations.description }}
       {{ range $a.Annotations.SortedPairs -}}
-      {{ if and (ne .Name "summary") (ne .Name "description") (not (match "^digest_" .Name)) -}}
+      {{ if and (ne .Name "summary") (ne .Name "description") (not (match "^digest_" .Name)) (not (match "^(team|effect|event|message)$" .Name)) -}}
       {{ .Name | reReplaceAll "_" " " | title }}: {{ .Value }}
       {{ end -}}
       {{ end -}}
