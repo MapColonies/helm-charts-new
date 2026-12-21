@@ -9,6 +9,14 @@ contactPoints:
         type: {{ $.Values.grafana.alertingReceiverType }}
         settings:
           url: {{ printf "${%s}" (include "grafana.webhookEnv" .team) | quote }}
+          {{- /* Grafana's default layout without the external alerting fields (files/notification-templates.yaml). */}}
+          {{- if eq $.Values.grafana.alertingReceiverType "slack" }}
+          title: {{ `{{ template "default.title" . }}` | quote }}
+          text: {{ `{{ template "team_notification.message" . }}` | quote }}
+          {{- else if eq $.Values.grafana.alertingReceiverType "teams" }}
+          title: {{ `{{ template "default.title" . }}` | quote }}
+          message: {{ `{{ template "team_notification.message" . }}` | quote }}
+          {{- end }}
         disableResolveMessage: false
   # Same webhook, but never sends a "resolved" message. For alerts labelled
   # notify_resolved="false", e.g. log-based alerts that resolve once their window passes.

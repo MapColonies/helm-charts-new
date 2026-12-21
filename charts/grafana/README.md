@@ -12,12 +12,15 @@ Per team, three contact points on the same webhook (`${<TEAM>_WEBHOOK}`), and a 
 | --- | --- | --- |
 | `notify_resolved="false"` and any `alert_group` | `<team>-alerts-digest` | one digest per team and `alert_group`: grouped by `[alert_team, alert_group]`, first after 1m, follow-ups at most every 5m, repeated after 12h; no "resolved" message |
 | `notify_resolved="false"` | `<team>-alerts-no-resolve` | one message per alert (`group_by: ['...']`); no "resolved" message |
-| anything else | `<team>-alerts` | Grafana's default layout, with "resolved" messages |
+| anything else | `<team>-alerts` | Grafana's default layout without the external alerting fields (`team_notification`), with "resolved" messages |
 
 Message layouts (`files/notification-templates.yaml`, set on Slack and Teams receivers only):
 
+- `team_notification`: Grafana's default message, minus the fields for the external alerting
+  system (labels `system`, `region`, `service`; annotations `team`, `effect`, `event`,
+  `message`). The title is Grafana's default.
 - `no_resolve_notification`: per alert, `description`, then every other annotation as
-  `Name: value` (except `digest_*`), and its Silence link.
+  `Name: value` (except `digest_*` and `team`, `effect`, `event`, `message`), and its Silence link.
 - `digest_notification`: title from the first alert's `digest_title` annotation (else its
   alertname) and the alert count; one line per firing alert from `digest_line` (else
   `summary`), at most 25 with a "showing the first 25 of N" note; the first alert's
