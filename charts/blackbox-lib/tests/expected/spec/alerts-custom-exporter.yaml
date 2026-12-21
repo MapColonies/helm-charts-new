@@ -24,7 +24,12 @@ data:
       - annotations:
           description: The Blackbox probe of {{ $labels.instance }} (service payment-api
             in namespace team-dev) is failing.
+          effect: Belongs to Raster
+          event: The Blackbox probe of {{ $labels.instance }} (service payment-api in
+            namespace team-dev) is failing.
+          message: payment-api is down
           summary: payment-api is down
+          team: Raster
         condition: C
         data:
         - datasourceUid: prometheus
@@ -64,8 +69,10 @@ data:
         labels:
           alert_team: raster
           namespace: team-dev
+          region: eastus
           service: payment-api
           severity: critical
+          system: mapcolonies
         noDataState: OK
         title: payment-api (team-dev) is down
         uid: bb-215d6e36b84a86b4760fc12f31c15c269ede1

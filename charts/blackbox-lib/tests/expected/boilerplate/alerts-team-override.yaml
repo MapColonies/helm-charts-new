@@ -24,7 +24,12 @@ data:
       - annotations:
           description: The Blackbox probe of {{ $labels.instance }} (service t-ts-server-boilerplate
             in namespace team-dev) is failing.
+          effect: Belongs to Raster
+          event: The Blackbox probe of {{ $labels.instance }} (service t-ts-server-boilerplate
+            in namespace team-dev) is failing.
+          message: t-ts-server-boilerplate is down
           summary: t-ts-server-boilerplate is down
+          team: Raster
         condition: C
         data:
         - datasourceUid: prometheus
