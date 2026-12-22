@@ -48,6 +48,21 @@ datasources (`mapcolonies.io/grafana-datasources`).
 - **Health ports:** each sidecar has its own `HEALTH_PORT`: dashboards 8080, alerts 8081, datasources
   8082. The upstream chart sets it only on the init containers. If two sidecars share a port, every
   start logs `OSError: [Errno 98] Address in use` from the one that loses.
+- **Dashboards before Grafana starts:** Grafana provisions dashboards once at startup, before the
+  dashboards sidecar has written any file, and the provider (`disableDelete: false`) deletes a
+  provisioned dashboard whose file is missing. So every pod start deleted all sidecar dashboards from
+  the shared database until the sidecar wrote them back, about 30 s later: with 2 replicas they were
+  gone from both pods, and their version history and stars were lost. The init container
+  `grafana-init-sc-dashboard-list` (`grafana.extraInitContainers`) runs the same k8s-sidecar once
+  with `METHOD=LIST` into the dashboards volume, with the sidecar's image, resources and env, then
+  exits; the watching sidecar takes over from there. Its env is the ConfigMap
+  `<release>-dashboards-list-env` (`templates/dashboards-list-env.yaml`): the sidecar's env as the
+  upstream chart builds it, `grafana.sidecar.dashboards.env` included, minus `REQ_*` (Grafana isn't
+  running yet) and `WATCH_*`. `grafana.sidecar.dashboards.envValueFrom` can't go into a ConfigMap,
+  so the render fails if it is set. Upstream's `sidecar.dashboards.initDashboards` doesn't fit: it replaces the watching
+  sidecar, which needs native sidecar containers (Kubernetes 1.29+). Helm replaces lists, so an
+  override of `extraInitContainers` must keep this entry, and turning the dashboards sidecar off
+  means removing it (the render fails until then).
 
 ## High availability
 

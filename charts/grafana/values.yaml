@@ -106,6 +106,45 @@ grafana:
       env:
         HEALTH_PORT: "8082"
 
+  # Dashboard files before Grafana starts (README, "Provisioning sidecars"). Grafana provisions
+  # dashboards once at startup, before the dashboards sidecar has written any file, and the provider
+  # deletes a provisioned dashboard whose file is missing: every pod start deleted all sidecar
+  # dashboards from the shared database until the sidecar wrote them back (about 30 s, gone from both
+  # replicas; version history and stars lost). This init container runs the same k8s-sidecar once
+  # (METHOD=LIST) into the same volume, with the dashboards sidecar's env, image and resources, then
+  # exits. Its env comes from the <release>-dashboards-list-env ConfigMap.
+  # Not upstream's sidecar.dashboards.initDashboards: that replaces the watching sidecar, which needs
+  # native sidecar containers (Kubernetes 1.29+). It runs as the pod's user, like the sidecar, so the
+  # sidecar can overwrite its files. The upstream chart templates these strings (helpers in
+  # templates/_helpers.tpl, "grafana.dashboardsList.*"). Helm replaces lists:
+  # an override of extraInitContainers must keep this entry.
+  extraInitContainers:
+    - name: '{{ include "grafana.dashboardsList.name" . }}'
+      image: '{{ include "grafana.dashboardsList.image" . }}'
+      imagePullPolicy: '{{ .Values.sidecar.imagePullPolicy }}'
+      # The dashboards sidecar's env with METHOD=LIST, from templates/dashboards-list-env.yaml.
+      envFrom:
+        - configMapRef:
+            name: '{{ .Release.Name }}-dashboards-list-env'
+      # The sidecars' resources (grafana.sidecar.resources).
+      resources:
+        limits:
+          cpu: '{{ include "grafana.dashboardsList.resource" (list . "limits" "cpu" "50m") }}'
+          memory: '{{ include "grafana.dashboardsList.resource" (list . "limits" "memory" "128Mi") }}'
+        requests:
+          cpu: '{{ include "grafana.dashboardsList.resource" (list . "requests" "cpu" "50m") }}'
+          memory: '{{ include "grafana.dashboardsList.resource" (list . "requests" "memory" "32Mi") }}'
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: RuntimeDefault
+      volumeMounts:
+        - name: sc-dashboard-volume
+          mountPath: '{{ .Values.sidecar.dashboards.folder }}'
+
   # Pod volumes, templated by the upstream chart (unlike extraVolumes), so the name follows the release.
   extraContainerVolumes:
     # The alerting provisioning guard script and the chart's file list, for the alerts sidecar.
