@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/MapColonies/helm-charts-new/compare/gatekeeper-constraints-v1.5.0...gatekeeper-constraints-v1.6.0) (2026-12-21)
+
+
+### 🎉 Features
+
+* **gatekeeper-constraints:** add the external alerting fields to the alert rules ([#273](https://github.com/MapColonies/helm-charts-new/issues/273)) ([c5a8563](https://github.com/MapColonies/helm-charts-new/commit/c5a8563d4869f24dd08823f4061b2356ce73e708))
+
 ## [1.5.0](https://github.com/MapColonies/helm-charts-new/compare/gatekeeper-constraints-v1.4.0...gatekeeper-constraints-v1.5.0) (2026-10-29)
 
 
