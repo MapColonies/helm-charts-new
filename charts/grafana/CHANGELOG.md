@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.1](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.3.0...grafana-v2.3.1) (2026-12-22)
+
+
+### 🐛 Bug Fixes
+
+* **grafana:** write the dashboard files before Grafana starts ([#283](https://github.com/MapColonies/helm-charts-new/issues/283)) ([15dae7c](https://github.com/MapColonies/helm-charts-new/commit/15dae7cc963fdfb066b5fa8226f08a209fded8ac))
+
 ## [2.3.0](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.2.0...grafana-v2.3.0) (2026-12-21)
 
 
