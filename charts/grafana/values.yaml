@@ -111,7 +111,8 @@ grafana:
   # deletes a provisioned dashboard whose file is missing: every pod start deleted all sidecar
   # dashboards from the shared database until the sidecar wrote them back (about 30 s, gone from both
   # replicas; version history and stars lost). This init container runs the same k8s-sidecar once
-  # (METHOD=LIST) into the same volume, with the dashboards sidecar's settings, then exits.
+  # (METHOD=LIST) into the same volume, with the dashboards sidecar's env, image and resources, then
+  # exits. Its env comes from the <release>-dashboards-list-env ConfigMap.
   # Not upstream's sidecar.dashboards.initDashboards: that replaces the watching sidecar, which needs
   # native sidecar containers (Kubernetes 1.29+). It runs as the pod's user, like the sidecar, so the
   # sidecar can overwrite its files. The upstream chart templates these strings (helpers in
@@ -121,26 +122,10 @@ grafana:
     - name: '{{ include "grafana.dashboardsList.name" . }}'
       image: '{{ include "grafana.dashboardsList.image" . }}'
       imagePullPolicy: '{{ .Values.sidecar.imagePullPolicy }}'
-      env:
-        - name: METHOD
-          value: LIST
-        - name: LABEL
-          value: '{{ tpl .Values.sidecar.dashboards.label . }}'
-        - name: LABEL_VALUE
-          value: '{{ include "grafana.dashboardsList.labelValue" . }}'
-        - name: FOLDER
-          value: '{{ include "grafana.dashboardsList.folder" . }}'
-        - name: RESOURCE
-          value: '{{ .Values.sidecar.dashboards.resource }}'
-        - name: NAMESPACE
-          value: '{{ include "grafana.dashboardsList.namespace" . }}'
-        - name: FOLDER_ANNOTATION
-          value: '{{ include "grafana.dashboardsList.folderAnnotation" . }}'
-        # Same file names as the sidecar: Grafana tracks provisioned dashboards by path.
-        - name: UNIQUE_FILENAMES
-          value: '{{ .Values.sidecar.enableUniqueFilenames | default false }}'
-        - name: LOG_LEVEL
-          value: '{{ include "grafana.dashboardsList.logLevel" . }}'
+      # The dashboards sidecar's env with METHOD=LIST, from templates/dashboards-list-env.yaml.
+      envFrom:
+        - configMapRef:
+            name: '{{ .Release.Name }}-dashboards-list-env'
       # The sidecars' resources (grafana.sidecar.resources).
       resources:
         limits:

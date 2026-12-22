@@ -54,9 +54,12 @@ datasources (`mapcolonies.io/grafana-datasources`).
   the shared database until the sidecar wrote them back, about 30 s later: with 2 replicas they were
   gone from both pods, and their version history and stars were lost. The init container
   `grafana-init-sc-dashboard-list` (`grafana.extraInitContainers`) runs the same k8s-sidecar once
-  with `METHOD=LIST` into the dashboards volume, with the sidecar's label, folder, resource,
-  namespaces, folder annotation, image and resources, then exits; the watching sidecar takes over
-  from there. Upstream's `sidecar.dashboards.initDashboards` doesn't fit: it replaces the watching
+  with `METHOD=LIST` into the dashboards volume, with the sidecar's image, resources and env, then
+  exits; the watching sidecar takes over from there. Its env is the ConfigMap
+  `<release>-dashboards-list-env` (`templates/dashboards-list-env.yaml`): the sidecar's env as the
+  upstream chart builds it, `grafana.sidecar.dashboards.env` included, minus `REQ_*` (Grafana isn't
+  running yet) and `WATCH_*`. `grafana.sidecar.dashboards.envValueFrom` can't go into a ConfigMap,
+  so the render fails if it is set. Upstream's `sidecar.dashboards.initDashboards` doesn't fit: it replaces the watching
   sidecar, which needs native sidecar containers (Kubernetes 1.29+). Helm replaces lists, so an
   override of `extraInitContainers` must keep this entry, and turning the dashboards sidecar off
   means removing it (the render fails until then).
