@@ -18,7 +18,7 @@
     "charts/datasource-library": "0.1.0",
     "charts/claude-otel-collector": "1.2.1",
     "charts/grafana-datasources": "1.0.0",
-    "charts/app": "2.3.3",
+    "charts/app": "2.3.4",
     "charts/raster-core": "1.3.0",
     "charts/raster-serving": "2.0.0",
     "charts/raster-ingestion": "1.4.1",
