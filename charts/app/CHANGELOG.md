@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.4](https://github.com/MapColonies/helm-charts-new/compare/app-v2.3.3...app-v2.3.4) (2026-12-23)
+
+
+### Helm Chart Updates
+
+* **app:** bump bff - bmm with token ([#285](https://github.com/MapColonies/helm-charts-new/issues/285)) ([06ced23](https://github.com/MapColonies/helm-charts-new/commit/06ced23d6d8675b55a786e67fc1b1c3b9ba1663c))
+
 ## [2.3.3](https://github.com/MapColonies/helm-charts-new/compare/app-v2.3.2...app-v2.3.3) (2026-12-21)
 
 
