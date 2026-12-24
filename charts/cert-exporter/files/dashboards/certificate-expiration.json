@@ -104,7 +104,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "min by (secret_namespace, secret_name, key_name) (cert_exporter_secret_expires_in_seconds{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) / 86400",
+          "expr": "min by (secret_namespace, secret_name, key_name) (((cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} - max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) - time()) / 86400))",
           "legendFormat": "{{secret_namespace}}/{{secret_name}} ({{key_name}})",
           "range": false,
           "refId": "A",
@@ -113,7 +113,7 @@
       ],
       "title": "Days Until Certificate Expiry",
       "type": "stat",
-      "description": "Days until each certificate (secret key) expires, at the end of the selected range. Red under 7 days, orange under 30, yellow under 365."
+      "description": "Days until each certificate (secret key) expires, at the end of the selected range. Red under 7 days, orange under 30, yellow under 365. Certificates that expire on a Friday or Saturday (Israel time: the day is checked at both UTC+2 and UTC+3, so a certificate is caught in winter and in summer; within an hour of midnight it can be counted as the earlier day) count as expiring on the Thursday before, the same way the CertificateExpiresSoon alert counts them, so they turn orange or red in time to handle them on a working day."
     },
     {
       "datasource": {
@@ -161,7 +161,7 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "d"
+                "value": "suffix: days"
               },
               {
                 "id": "decimals",
@@ -205,7 +205,7 @@
             "uid": "__DATASOURCE_UID__"
           },
           "editorMode": "code",
-          "expr": "min by (secret_namespace, secret_name, key_name, issuer) (cert_exporter_secret_expires_in_seconds{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"}) / 86400 < 30",
+          "expr": "min by (secret_namespace, secret_name, key_name, issuer) (((cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} - max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) - time()) / 86400)) < 30",
           "format": "table",
           "instant": true,
           "range": false,
@@ -252,7 +252,230 @@
         }
       ],
       "type": "table",
-      "description": "Certificates that expire within 30 days, or have already expired (negative days). Empty when none do."
+      "description": "Certificates that expire within 30 days, or have already expired (negative days). A Friday or Saturday certificate is also negative from the Thursday before until it really expires: Actual Days in the table below shows the time it really has left. Empty when none do. Certificates that expire on a Friday or Saturday (Israel time: the day is checked at both UTC+2 and UTC+3, so a certificate is caught in winter and in summer; within an hour of midnight it can be counted as the earlier day) count as expiring on the Thursday before, the same way the CertificateExpiresSoon alert counts them, so they turn orange or red in time to handle them on a working day."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "__DATASOURCE_UID__"
+      },
+      "description": "Certificates that expire on a Friday or Saturday (Israel time: the day is checked at both UTC+2 and UTC+3, so a certificate is caught in winter and in summer; within an hour of midnight it can be counted as the earlier day). They count as expiring on the Thursday before, in the alert and in the panels above: Effective Days is what the alert compares with its 30-day threshold. Effective Days is negative from that Thursday until the certificate really expires.",
+      "id": 6,
+      "type": "table",
+      "title": "Certificates Expiring on Friday or Saturday",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "expr": "min by (secret_namespace, secret_name, key_name, cn) (((cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} - max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) - time()) / 86400) and (max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) > 0))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "legendFormat": "__auto",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "expr": "min by (secret_namespace, secret_name, key_name, cn) (((cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} - time()) / 86400) and (max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) > 0))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "legendFormat": "__auto",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DATASOURCE_UID__"
+          },
+          "editorMode": "code",
+          "expr": "max by (secret_namespace, secret_name, key_name, cn) (max without (tz) (label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 7200) == bool 6)), \"tz\", \"2\", \"\", \"\") or label_replace((86400 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 5) + 172800 * (day_of_week(cert_exporter_secret_not_after_timestamp{namespace=~\"$namespace\", secret_namespace=~\"$secret_namespace\", secret_name=~\"$secret_name\"} + 10800) == bool 6)), \"tz\", \"3\", \"\", \"\")) > 0) / 86400 + 4",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "legendFormat": "__auto",
+          "refId": "C"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "includeByName": {},
+            "indexByName": {
+              "secret_namespace": 0,
+              "secret_name": 1,
+              "key_name": 2,
+              "cn": 3,
+              "Value #C": 4,
+              "Value #A": 5,
+              "Value #B": 6
+            },
+            "renameByName": {
+              "secret_namespace": "Secret Namespace",
+              "secret_name": "Secret Name",
+              "key_name": "Key Name",
+              "Value #C": "Expiry Day",
+              "Value #A": "Effective Days (Thursday)",
+              "Value #B": "Actual Days",
+              "cn": "Common Name"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Effective Days (Thursday)",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 7
+              },
+              {
+                "color": "yellow",
+                "value": 30
+              },
+              {
+                "color": "green",
+                "value": 365
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Effective Days (Thursday)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: days"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Actual Days"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: days"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expiry Day"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "5": {
+                        "text": "Friday",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "6": {
+                        "text": "Saturday",
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": "",
+          "countRows": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      }
     }
   ],
   "preload": false,
