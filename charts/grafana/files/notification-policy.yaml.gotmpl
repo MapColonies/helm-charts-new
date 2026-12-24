@@ -8,6 +8,11 @@ policies:
     group_interval: 5m
     repeat_interval: 4h
     routes:
+      # Silent alerts: evaluated and shown, but nobody is notified. Must stay the first route and
+      # without continue, so that no team route gets them.
+      - matchers:
+          - silent = "true"
+        mute_time_intervals: [silent-alerts]
       {{- range .Values.grafana.alertingTeamsWebhooks }}
       - matchers:
           - alert_team = {{ .team | quote }}
@@ -33,4 +38,13 @@ policies:
               - severity =~ "warning|info"
             repeat_interval: 12h # Quieter notifications for non-critical alerts
       {{- end }}
+# The silent route's mute timing, always active. Keep it in this file with the route: Grafana
+# rejects the whole policy tree (every team) if a route names a missing mute timing.
+muteTimes:
+  - orgId: 1
+    name: silent-alerts
+    time_intervals:
+      - times:
+          - start_time: "00:00"
+            end_time: "24:00"
 {{- end }}
