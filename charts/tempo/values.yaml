@@ -56,11 +56,6 @@ tempo-distributed:
       grpc:
         enabled: true
 
-  distributor:
-    config:
-      log_received_spans:
-        enabled: true
-
 # Grafana dashboards, loaded by the Grafana dashboards sidecar.
 dashboards:
   enabled: true
