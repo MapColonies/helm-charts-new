@@ -553,22 +553,36 @@ tests:
           - {labels: '{app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", namespace="infra-services"}', value: 1}
           - {labels: '{app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa", namespace="infra-dev"}', value: 0}
 
-  # Overview uptime table: per team and criticality, unassigned for services without criticality
+  # Uptime by service: every service with its criticality (unassigned without one) and its uptime
   - interval: 1m
     input_series:
       - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="opa", mapcolonies_io_criticality="customer", instance="opa-1"}'
         values: '1x60'
-      - series: 'up{mapcolonies_io_owner="raster", namespace="prod", app_kubernetes_io_name="mapproxy", mapcolonies_io_criticality="customer", instance="mapproxy-1"}'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="grafana", mapcolonies_io_criticality="customer", instance="grafana-1"}'
         values: '1x30 0x30'
-      - series: 'up{mapcolonies_io_owner="raster", namespace="prod", app_kubernetes_io_name="tempo", instance="tempo-1"}'
+      - series: 'up{mapcolonies_io_owner="infra", namespace="infra-services", app_kubernetes_io_name="tempo", instance="tempo-1"}'
         values: '1x60'
     promql_expr_test:
-      - expr: __TEAM_UPTIME__
+      - expr: __UPTIME_SERVICES__
         eval_time: 60m
         exp_samples:
-          - {labels: '{mapcolonies_io_owner="infra", mapcolonies_io_criticality="customer"}', value: 100}
-          - {labels: '{mapcolonies_io_owner="raster", mapcolonies_io_criticality="customer"}', value: 50}
-          - {labels: '{mapcolonies_io_owner="raster", mapcolonies_io_criticality="unassigned"}', value: 100}
+          - {labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="opa", app_kubernetes_io_instance="opa"}', value: 100}
+          - {labels: '{namespace="infra-services", mapcolonies_io_criticality="customer", app_kubernetes_io_name="grafana", app_kubernetes_io_instance="grafana"}', value: 50}
+          - {labels: '{namespace="infra-services", mapcolonies_io_criticality="unassigned", app_kubernetes_io_name="tempo", app_kubernetes_io_instance="tempo"}', value: 100}
+
+  # Uptime by service of a team with only probes: one row per URL (customer without a criticality)
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-exporter-infra", instance="https://grafana.example"}'
+        values: '1x60'
+      - series: 'probe_success{job="blackbox-exporter-infra", instance="https://jenkins.example", criticality="internal"}'
+        values: '1x30 0x30'
+    promql_expr_test:
+      - expr: __UPTIME_SERVICES__
+        eval_time: 60m
+        exp_samples:
+          - {labels: '{app_kubernetes_io_name="grafana.example", criticality="customer", environment="All", instance="https://grafana.example", job="blackbox-exporter-infra", mapcolonies_io_criticality="customer (probe)"}', value: 100}
+          - {labels: '{app_kubernetes_io_name="jenkins.example", criticality="internal", environment="All", instance="https://jenkins.example", job="blackbox-exporter-infra", mapcolonies_io_criticality="internal (probe)"}', value: 50}
 
   # Customer endpoints: down if any customer probe of the team fails; internal probes and the TCP job
   # are left out. Endpoint issues lists only the failing ones, with their status, team and HTTP status.
@@ -651,3 +665,49 @@ tests:
       - expr: __ISSUES_DEV__
         eval_time: 5m
         exp_samples: [{labels: '{namespace="infra-services", mapcolonies_io_criticality="internal", app_kubernetes_io_name="fluentbit", app_kubernetes_io_instance="opa-dev", reason="scrape failing (no pod details)"}', value: 0.1}]
+
+  # Firing alerts: one row per firing alert of the environment (or without a namespace), with
+  # how long it has fired (B) and since when (A, ms), and the details labels joined without a stray
+  # separator; Service is the mclabels name, else the rule's service label, and Target the instance,
+  # else the pod; a pending alert and another environment's alert are left out
+  - interval: 1m
+    input_series:
+      - series: 'ALERTS{alertname="Minio", alertstate="firing", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail"}'
+        values: '60x10'
+      - series: 'ALERTS{alertname="LokiRingUnhealthyMember", alertstate="firing", severity="critical", namespace="infra-services", name="ingester", service="Loki"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", service="Loki"}'
+        values: '120x10'
+      - series: 'ALERTS{alertname="KubePodCrashLooping", alertstate="firing", severity="warning", namespace="prod", pod="api-1", app_kubernetes_io_name="api", service="Infra"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1", app_kubernetes_io_name="api", service="Infra"}'
+        values: '240x10'
+      - series: 'ALERTS{alertname="HighLatency", alertstate="pending", severity="warning", namespace="prod"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="HighLatency", severity="warning", namespace="prod"}'
+        values: '200x10'
+      - series: 'ALERTS{alertname="DevDown", alertstate="firing", severity="critical", namespace="infra-dev"}'
+        values: '1x10'
+      - series: 'ALERTS_FOR_STATE{alertname="DevDown", severity="critical", namespace="infra-dev"}'
+        values: '30x10'
+    promql_expr_test:
+      - expr: __ALERT_FOR_PROD__
+        eval_time: 5m
+        exp_samples:
+          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail", details="Storage · MinIO", shown_target="10.8.0.9:9000"}'
+            value: 240
+          - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", service="Loki", details="ingester", shown_service="Loki"}'
+            value: 180
+          - labels: '{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1", app_kubernetes_io_name="api", service="Infra", shown_service="api", shown_target="api-1"}'
+            value: 60
+      - expr: __ALERT_SINCE_PROD__
+        eval_time: 5m
+        exp_samples:
+          - labels: '{alertname="Minio", severity="critical", instance="10.8.0.9:9000", scope="Storage", target_name="MinIO", impact="S3 writes fail", details="Storage · MinIO", shown_target="10.8.0.9:9000"}'
+            value: 60000
+          - labels: '{alertname="LokiRingUnhealthyMember", severity="critical", namespace="infra-services", name="ingester", service="Loki", details="ingester", shown_service="Loki"}'
+            value: 120000
+          - labels: '{alertname="KubePodCrashLooping", severity="warning", namespace="prod", pod="api-1", app_kubernetes_io_name="api", service="Infra", shown_service="api", shown_target="api-1"}'
+            value: 240000

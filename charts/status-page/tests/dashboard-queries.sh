@@ -40,11 +40,11 @@ quote() { printf "'%s'" "${1//\'/\'\'}"; }
 declare -A q=(
   [STATUS]="status-team.json|Status"
   [UPTIME]="status-team.json|Uptime"
+  [UPTIME_SERVICES]="status-team.json|Uptime by service"
   [TEAM_STATUS]="status-overview.json|Team status"
   [SERVICES]="status-team.json|Services with downtime"
   [STATUS_PROD]="status-team.json|Status|prod"
   [TEAM_STATUS_PROD]="status-overview.json|Team status|prod"
-  [TEAM_UPTIME]="status-overview.json|Uptime by team (%)"
   [ENDPOINTS]="status-overview.json|Customer endpoints (blackbox probes)"
   [ENDPOINTS_PROD]="status-overview.json|Customer endpoints (blackbox probes)|prod"
   [ENDPOINTS_DEV]="status-overview.json|Customer endpoints (blackbox probes)|dev"
@@ -57,6 +57,8 @@ declare -A q=(
   [ISSUES_UP]="status-team.json|Service issues||B"
   [ISSUES_REPLICAS]="status-team.json|Service issues||C"
   [FAILING_STATUS]="status-overview.json|Endpoint issues||B"
+  [ALERT_SINCE_PROD]="status-overview.json|Firing alerts|prod|A"
+  [ALERT_FOR_PROD]="status-overview.json|Firing alerts|prod|B"
 )
 cp tests/dashboard-queries.test.yaml "$work/test.yaml"
 for k in "${!q[@]}"; do
