@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/MapColonies/helm-charts-new/compare/tempo-v1.1.0...tempo-v1.1.1) (2026-12-24)
+
+
+### 🐛 Bug Fixes
+
+* **tempo:** stop logging every received span ([#287](https://github.com/MapColonies/helm-charts-new/issues/287)) ([5d0ffdd](https://github.com/MapColonies/helm-charts-new/commit/5d0ffdd27e88703b38a2405a054f999c8d2983d0))
+
 ## [1.1.0](https://github.com/MapColonies/helm-charts-new/compare/tempo-v1.0.0...tempo-v1.1.0) (2026-12-02)
 
 
