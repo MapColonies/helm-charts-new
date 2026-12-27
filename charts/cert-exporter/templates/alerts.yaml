@@ -3,6 +3,12 @@ Grafana alert rules in files/alerts, loaded by Grafana's alerts sidecar (label m
 The rule files use Grafana's own {{ }} templates, so they are not run through tpl. Instead the __NAME__
 placeholders are replaced with the values below. The rules select the metrics of the exporter in the
 release namespace: dev Prometheus also scrapes the prod exporter.
+The fields the external alerting system reads come from values too: the service label from
+alerts.component, the system and region labels from alerts.system and alerts.region, else
+global.alerting.system and global.alerting.region (the rule gets no such label while the value is
+empty), and the team annotation and effect "Belongs to <team>" from alerts.teamTitle. event and
+message are written in the rule file as copies of description and summary (tests/alerts.sh checks
+they match).
 */}}
 {{- $alerts := .Values.alerts | default dict }}
 {{- if ternary $alerts.enabled true (hasKey $alerts "enabled") }}
@@ -13,6 +19,17 @@ release namespace: dev Prometheus also scrapes the prod exporter.
 {{- $component := toString ($alerts.component | default "cert-exporter") }}
 {{- if not (regexMatch "^[A-Za-z0-9]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $component) }}
 {{- fail (printf "alerts.component must be a folder name like \"cert-exporter\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $component) }}
+{{- end }}
+{{- $teamTitle := toString ($alerts.teamTitle | default (title $team)) }}
+{{- if not (regexMatch "^[A-Za-z0-9]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $teamTitle) }}
+{{- fail (printf "alerts.teamTitle must be a team name like \"Infra\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $teamTitle) }}
+{{- end }}
+{{- $globalAlerting := (.Values.global | default dict).alerting | default dict }}
+{{- $external := dict "__SYSTEM__" (toString ($alerts.system | default $globalAlerting.system | default "")) "__REGION__" (toString ($alerts.region | default $globalAlerting.region | default "")) }}
+{{- range $placeholder, $value := $external }}
+{{- if not (regexMatch "^[A-Za-z0-9._-]*$" $value) }}
+{{- fail (printf "alerts.%s must be letters, digits, ., - and _ only, got %q" (lower (trimAll "_" $placeholder)) $value) }}
+{{- end }}
 {{- end }}
 {{- /* hasKey, not default: default would turn an explicit 0 into 30 */}}
 {{- $days := toString (ternary $alerts.thresholdDays 30 (hasKey $alerts "thresholdDays")) }}
@@ -54,7 +71,16 @@ data:
   | replace "__THRESHOLD_DAYS__" $days
   | replace "__FOR__" $for
   | replace "__SEVERITY__" $severity
-  | replace "__ALERT_TEAM__" $team }}
+  | replace "__ALERT_TEAM__" $team
+  | replace "__SERVICE__" $component
+  | replace "__TEAM_TITLE__" $teamTitle }}
+{{- range $placeholder, $value := $external }}
+{{- if $value }}
+{{- $rules = replace $placeholder $value $rules }}
+{{- else }}
+{{- $rules = regexReplaceAll (printf "(?m)^ *[a-z]+: \"%s\"\n" $placeholder) $rules "" }}
+{{- end }}
+{{- end }}
 {{- if regexMatch "__[A-Z][A-Z_]*__" $rules }}
 {{- fail (printf "%s: placeholder %s left after rendering" $path (regexFind "__[A-Z][A-Z_]*__" $rules)) }}
 {{- end }}

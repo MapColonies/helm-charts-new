@@ -79,6 +79,9 @@ groups:
         labels:
           severity: "__SEVERITY__"
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: "Certificate {{ $labels.secret_namespace }}/{{ $labels.secret_name }} ({{ $labels.key_name }}) expires soon"
           description: >-
@@ -86,3 +89,13 @@ groups:
             ({{ $labels.key_name }}, issuer {{ $labels.issuer }}) expires in {{ printf "%.1f" $values.B.Value }} days.
             {{ if lt $values.A.Value $values.B.Value }}It expires on a Friday or Saturday, so it counts as expiring on the
             Thursday before: {{ printf "%.1f" $values.A.Value }} days. {{ end }}Alerts under __THRESHOLD_DAYS__ days.
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          # event and message are copies of description and summary for the external alerting system;
+          # keep them the same when you change either (tests/alerts.sh checks it)
+          event: >-
+            Certificate {{ $labels.cn }} in secret {{ $labels.secret_namespace }}/{{ $labels.secret_name }}
+            ({{ $labels.key_name }}, issuer {{ $labels.issuer }}) expires in {{ printf "%.1f" $values.B.Value }} days.
+            {{ if lt $values.A.Value $values.B.Value }}It expires on a Friday or Saturday, so it counts as expiring on the
+            Thursday before: {{ printf "%.1f" $values.A.Value }} days. {{ end }}Alerts under __THRESHOLD_DAYS__ days.
+          message: "Certificate {{ $labels.secret_namespace }}/{{ $labels.secret_name }} ({{ $labels.key_name }}) expires soon"
