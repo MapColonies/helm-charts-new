@@ -23,7 +23,28 @@ and password) and `podSecurityContext`. The chart doesn't set an image: without
 `image.repository`, the upstream default `prometheuscommunity/postgres-exporter` is used under the
 site's registry.
 
+## Alerts
+
+`templates/alerts.yaml` renders `files/alerts/*.yaml` into the `<release>-alerts` ConfigMap with the
+`mapcolonies.io/grafana-alerts: "true"` label, for Grafana's alerts sidecar. It's off by default.
+The rules are Grafana copies of the Prometheus PostgreSQL rules (MAPCO-10866 parallel run): same
+expression, `for` and texts, with `$value` written as `$values.A.Value`.
+`PostgreSQLHighConnectionsAzure` has the expression of Prometheus's recording rule
+`pg:connection_usage_percent` inlined, so it keeps working when the cutover removes the Prometheus
+rules, and templates its severity (critical from 100%, else warning) like the Prometheus rule. No
+rule may read a recording rule (`tests/alerts.sh` checks it).
+
+| Value | Default | Description |
+| --- | --- | --- |
+| `alerts.enabled` | `false` | Render the alerts ConfigMap |
+| `alerts.team` | `infra` | `alert_team` label, top-level folder and UID prefix (`<team>-<AlertName>`, at most 40 characters) |
+| `alerts.component` | `PostgreSQL` | Folder under the team folder (`<team>/<component>`) and `service` label |
+| `alerts.teamTitle` | team with a capital first letter | `team` and `effect` annotations |
+| `alerts.system`, `alerts.region` | `global.alerting.system`, `global.alerting.region` | External alerting labels; no label while empty |
+| `alerts.prometheusDatasourceUid` | `prometheus` | Prometheus datasource the rules query |
+
 ## Tests
 
-`make test` builds the upstream dependency in a temporary copy of the chart and checks that the
-defaults reach the rendered Deployment (`tests/render.sh`).
+`make test` runs `tests/alerts.sh`, which renders the alerts ConfigMap from a copy of the chart
+without its dependency, and `tests/render.sh`, which builds the upstream dependency in a temporary
+copy of the chart and checks that the defaults reach the rendered Deployment.

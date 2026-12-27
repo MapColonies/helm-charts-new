@@ -1,0 +1,213 @@
+# Grafana copies of the Prometheus PostgreSQL rules in site-values infra/prometheus/azure-prod/alerts-values.yaml
+# (group blackbox_alerts), for the MAPCO-10866 parallel run: same expression, for and texts, with
+# $value written as $values.A.Value. Each fires for every series its query returns, like Prometheus:
+# C is is_number($A). PostgreSQLHighConnectionsAzure has the expression of Prometheus's recording rule
+# pg:connection_usage_percent inlined, so it doesn't depend on a Prometheus rule, and templates its
+# severity like the Prometheus rule ($$ is a literal $ in provisioned files). Placeholders are filled
+# in by templates/alerts.yaml.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: postgresql
+    folder: "__FOLDER__"
+    interval: 30s
+    rules:
+      - uid: "__ALERT_TEAM__-PostgreSQLDownAzure"
+        title: PostgreSQLDownAzure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'pg_up{job="postgres-exporter"} != 1'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 3m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Database down: catalogs, job manager and the services using it fail"
+        annotations:
+          summary: "PostgreSQL is not processing queries: {{ $labels.instance }}"
+          description: "{{ $labels.instance }} is rejecting query requests from the exporter, and thus probably not allowing DNS requests to work either. User services should not be effected provided at least 1 node is still alive."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "{{ $labels.instance }} is rejecting query requests from the exporter, and thus probably not allowing DNS requests to work either. User services should not be effected provided at least 1 node is still alive."
+          message: "PostgreSQL is not processing queries: {{ $labels.instance }}"
+          process: "PostgreSQL"
+          site_name: "Azure"
+          summary_he: "שרת ה PostgreSQL בAzure לא זמין במשך 3 דקות"
+
+      - uid: "__ALERT_TEAM__-PostgreSQLHighConnectionsAzure"
+        title: PostgreSQLHighConnectionsAzure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: '(100 * sum by (server) (pg_stat_activity_count{job="postgres-exporter"}) / (sum by (server) (pg_settings_max_connections{job="postgres-exporter"} - pg_settings_superuser_reserved_connections{job="postgres-exporter"}))) >= 80'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 3m
+        labels:
+          severity: '{{ if ge $$values.A.Value 100.0 }}critical{{ else }}warning{{ end }}'
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "New database connections may be refused; services fail at 100%"
+        annotations:
+          summary: "PostgreSQL connection usage high on {{ $labels.server }}"
+          description: "PostgreSQL is using {{ printf \"%.1f\" $values.A.Value }}% of its available connections on {{ $labels.server }}. At 100%, services may fail to connect."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "PostgreSQL is using {{ printf \"%.1f\" $values.A.Value }}% of its available connections on {{ $labels.server }}. At 100%, services may fail to connect."
+          message: "PostgreSQL connection usage high on {{ $labels.server }}"
+          process: "PostgreSQL"
+          site_name: "Azure"
+          summary_he: "שימוש בחיבורים ל-PostgreSQL גבוה - {{ printf \"%.1f\" $values.A.Value }}%"
+
+      - uid: "__ALERT_TEAM__-PostgreSQLSlowQueriesAzure"
+        title: PostgreSQLSlowQueriesAzure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'avg by (datname) (rate (pg_stat_activity_max_tx_duration{job="postgres-exporter",datname!~"template.*"}[2m])) > 2 * 60'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Requests that use this database are slow or time out"
+        annotations:
+          summary: "PostgreSQL high number of slow queries for database: {{ $labels.datname }}"
+          description: "PostgreSQL high number of slow queries for database {{ $labels.datname }} with a value of {{ $values.A.Value }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "PostgreSQL high number of slow queries for database {{ $labels.datname }} with a value of {{ $values.A.Value }}"
+          message: "PostgreSQL high number of slow queries for database: {{ $labels.datname }}"
+          process: "PostgreSQL"
+          site_name: "Azure"
+          summary_he: "ישנם שאילתות איטיות ב PostgreSQL בAzure"
+
+      - uid: "__ALERT_TEAM__-PostgreSQLLowQPSAzure"
+        title: PostgreSQLLowQPSAzure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'avg(irate(pg_stat_database_xact_commit{datname!~"template.*"}[5m]) + irate(pg_stat_database_xact_rollback{datname!~"template.*"}[5m])) by (datname) > 10000'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Database under unusual load: queries may slow down for all services"
+        annotations:
+          summary: "PostgreSQL high number of queries per second for database {{ $labels.datname }}"
+          description: "PostgreSQL high number of queries per second for database {{ $labels.datname }} with a value of {{ $values.A.Value }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "PostgreSQL high number of queries per second for database {{ $labels.datname }} with a value of {{ $values.A.Value }}"
+          message: "PostgreSQL high number of queries per second for database {{ $labels.datname }}"
+          process: "PostgreSQL"
+          site_name: "Azure"
+          summary_he: "PostgreSQL high number of queries per second for database {{ $labels.datname }}"
+
+      - uid: "__ALERT_TEAM__-PostgreSQLLowCacheHitRatioAzure"
+        title: PostgreSQLLowCacheHitRatioAzure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'avg(rate(pg_stat_database_blks_hit{datname!~"template.*"}[5m]) / (rate(pg_stat_database_blks_hit{datname!~"template.*"}[5m]) + rate(pg_stat_database_blks_read{datname!~"template.*"}[5m]))) by (datname) < 0.98'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Database reads hit the disk: queries are slower for the services using it"
+        annotations:
+          summary: "PostgreSQL low cache hit rate for database {{ $labels.datname }}"
+          description: "PostgreSQL low on cache hit rate for database {{ $labels.datname }} with a value of {{ $values.A.Value }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "PostgreSQL low on cache hit rate for database {{ $labels.datname }} with a value of {{ $values.A.Value }}"
+          message: "PostgreSQL low cache hit rate for database {{ $labels.datname }}"
+          process: "PostgreSQL"
+          site_name: "Azure"
+          summary_he: "PostgreSQL low cache hit rate for database {{ $labels.datname }}"
