@@ -14,6 +14,8 @@ Per team, three contact points on the same webhook (`${<TEAM>_WEBHOOK}`), and a 
 | `notify_resolved="false"` | `<team>-alerts-no-resolve` | one message per alert (`group_by: ['...']`); no "resolved" message |
 | anything else | `<team>-alerts` | Grafana's default layout without the external alerting fields (`team_notification`), with "resolved" messages |
 
+Alerts labelled `silent: "true"` never reach these routes: see [Silent alerts](#silent-alerts).
+
 Message layouts (`files/notification-templates.yaml`, set on Slack and Teams receivers only):
 
 - `team_notification`: Grafana's default message, minus the fields for the external alerting
@@ -33,6 +35,21 @@ alerts (`gatekeeper-constraints`, `alert_group=gatekeeper-deploy`).
 
 Alertmanager resends the whole group when alerts join it: a digest that comes after the first
 one lists the alerts already sent too.
+
+### Silent alerts
+
+To watch a new rule before it notifies anyone, give it the label `silent: "true"`. The rule is
+evaluated and shown in Grafana, but sends no firing or resolved messages. Adding the label to a rule
+that is already firing can send one last "resolved" message for the alert without it.
+
+- It wins over `severity`, `notify_resolved` and `alert_group`, and covers teams that are not in
+  the list too.
+- Only the exact value `"true"` is silent.
+- The route (first in the policy tree) and the always-active mute timing `silent-alerts` come from
+  this chart. They are only rendered when `alertingTeamsWebhooks` is set, so on an install that never
+  had teams the label does nothing.
+- Limit: a rule with `notification_settings` (its own receiver) bypasses the notification policy
+  tree, so the label has no effect on it.
 
 ## Provisioning sidecars
 

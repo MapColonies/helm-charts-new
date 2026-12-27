@@ -164,7 +164,8 @@ grafana:
   # see files/notification-templates.yaml) for slack and teams receivers. That message shows no
   # labels, so a rule routed there needs a summary that is unique per alert. The
   # notification policy sends alerts labelled `notify_resolved="false"` there (one notification
-  # per alert); all other alerts keep `<team>-alerts` and their resolved messages.
+  # per alert); all other alerts keep `<team>-alerts` and their resolved messages. Alerts labelled
+  # `silent="true"` notify nobody (README, "Silent alerts").
   #
   # Preferred: keep URLs out of values. List only the team and create the Secret yourself,
   # outside the chart, with one key per team:
