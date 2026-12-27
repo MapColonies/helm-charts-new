@@ -29,8 +29,10 @@ site's registry.
 `mapcolonies.io/grafana-alerts: "true"` label, for Grafana's alerts sidecar. It's off by default.
 The rules are Grafana copies of the Prometheus PostgreSQL rules (MAPCO-10866 parallel run): same
 expression, `for` and texts, with `$value` written as `$values.A.Value`.
-`PostgreSQLHighConnectionsAzure` reads Prometheus's recording rule `pg:connection_usage_percent` and
-templates its severity (critical from 100%, else warning) like the Prometheus rule.
+`PostgreSQLHighConnectionsAzure` has the expression of Prometheus's recording rule
+`pg:connection_usage_percent` inlined, so it keeps working when the cutover removes the Prometheus
+rules, and templates its severity (critical from 100%, else warning) like the Prometheus rule. No
+rule may read a recording rule (`tests/alerts.sh` checks it).
 
 | Value | Default | Description |
 | --- | --- | --- |

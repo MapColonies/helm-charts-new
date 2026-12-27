@@ -26,7 +26,7 @@ file=$(rule_file <<<"$out")
 [ "$rules" = 5 ] || fail "expected the 5 PostgreSQL rules, found $rules"
 printf '%s\n' "$file" > "$tmp/rules.yaml"
 python3 - "$rules" "$tmp/rules.yaml" <<'EOF' || fail "the rule file is not what Grafana expects"
-import sys, yaml
+import re, sys, yaml
 f = yaml.safe_load(open(sys.argv[2]))
 assert set(f) == {"apiVersion", "groups"}, f"only apiVersion and groups allowed (provisioning guard), got {set(f)}"
 (g,) = f["groups"]
@@ -51,6 +51,9 @@ for r in rules:
     assert "service_name" not in a, "Grafana rules carry no service_name"
     (q, c) = r["data"]
     assert q["datasourceUid"] == "prometheus" and q["model"]["instant"] is True, q
+    # a recording rule (name with ":") goes away with the Prometheus rules at cutover; with
+    # noDataState OK the copy would then go silent, so its expression must be inlined
+    assert not re.search(r"[A-Za-z_]+:[A-Za-z_:]+", q["model"]["expr"]), r["title"] + " reads a recording rule"
     assert c["model"] == {"refId": "C", "type": "math", "expression": "is_number($A)"}, c
     assert r["condition"] == "C" and r["noDataState"] == "OK" and r["execErrState"] == "Error"
 EOF
