@@ -4,7 +4,7 @@ The rule files use Grafana's own {{ }} templates, so they are not run through tp
 placeholders are replaced with the values below. The rules select the metrics of the exporter in the
 release namespace: dev Prometheus also scrapes the prod exporter.
 The fields the external alerting system reads come from values too: the service label from
-alerts.component, the system and region labels from alerts.system and alerts.region, else
+alerts.service (else alerts.component), the system and region labels from alerts.system and alerts.region, else
 global.alerting.system and global.alerting.region (the rule gets no such label while the value is
 empty), and the team annotation and effect "Belongs to <team>" from alerts.teamTitle. event and
 message are written in the rule file as copies of description and summary (tests/alerts.sh checks
@@ -20,10 +20,21 @@ they match).
 {{- if not (regexMatch "^[A-Za-z0-9]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $component) }}
 {{- fail (printf "alerts.component must be a folder name like \"cert-exporter\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $component) }}
 {{- end }}
-{{- $teamTitle := toString ($alerts.teamTitle | default (title $team)) }}
+{{- /* teamTitle and service count as set unless missing, null or "": not default, which would also skip 0 */}}
+{{- $teamTitle := title $team }}
+{{- if and (not (kindIs "invalid" $alerts.teamTitle)) (ne (toString $alerts.teamTitle) "") }}
+{{- $teamTitle = toString $alerts.teamTitle }}
+{{- end }}
 {{- /* may start with - or _: the default comes from alerts.team, which allows them (_platform) */}}
 {{- if not (regexMatch "^[A-Za-z0-9_-]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $teamTitle) }}
 {{- fail (printf "alerts.teamTitle must be a team name like \"Infra\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $teamTitle) }}
+{{- end }}
+{{- $service := $component }}
+{{- if and (not (kindIs "invalid" $alerts.service)) (ne (toString $alerts.service) "") }}
+{{- $service = toString $alerts.service }}
+{{- end }}
+{{- if not (regexMatch "^[A-Za-z0-9]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $service) }}
+{{- fail (printf "alerts.service must be a service name like \"Certificate expiration\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $service) }}
 {{- end }}
 {{- $globalAlerting := (.Values.global | default dict).alerting | default dict }}
 {{- /* alerts.<key>, else global.alerting.<key>. A value counts as set unless it is missing, null or "":
@@ -64,7 +75,7 @@ not default, which would also skip 0 and fall back to the other system or region
 {{- end }}
 {{- /* The placeholders are replaced one after another, so a value holding a placeholder name would be
 replaced again by a later one (region __SYSTEM__ would become the system) */}}
-{{- range $name, $value := dict "alerts.component" $component "alerts.teamTitle" $teamTitle "alerts.prometheusDatasourceUid" $dsUid "alerts.system" $external.__SYSTEM__ "alerts.region" $external.__REGION__ }}
+{{- range $name, $value := dict "alerts.component" $component "alerts.service" $service "alerts.teamTitle" $teamTitle "alerts.prometheusDatasourceUid" $dsUid "alerts.system" $external.__SYSTEM__ "alerts.region" $external.__REGION__ }}
 {{- if regexMatch "__[A-Z][A-Z_]*__" $value }}
 {{- fail (printf "%s must not contain a placeholder name like __SYSTEM__, got %q" $name $value) }}
 {{- end }}
@@ -90,7 +101,7 @@ data:
   | replace "__FOR__" $for
   | replace "__SEVERITY__" $severity
   | replace "__ALERT_TEAM__" $team
-  | replace "__SERVICE__" $component
+  | replace "__SERVICE__" $service
   | replace "__TEAM_TITLE__" $teamTitle }}
 {{- range $placeholder, $value := $external }}
 {{- if $value }}

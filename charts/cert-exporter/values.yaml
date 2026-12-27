@@ -55,8 +55,10 @@ alerts:
   # top-level Grafana folder.
   team: infra
   # Folder under the team folder: the rules land in <team>/<component>, e.g. infra/cert-exporter.
-  # It is also the rule's service label.
   component: cert-exporter
+  # The rule's service label, for the external alerting system. The same as the Prometheus rule
+  # SSLCertExpiringSoon in site-values. Empty = alerts.component.
+  service: Certificate expiration
   # The team's name for people: the rule's team annotation and its effect annotation,
   # "Belongs to <teamTitle>". Empty = team with a capital first letter (infra -> Infra); set it
   # when that's wrong, e.g. 3D.
