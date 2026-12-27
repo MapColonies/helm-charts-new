@@ -1,0 +1,35 @@
+# Values for the upstream prometheus-postgres-exporter chart go under prometheus-postgres-exporter:.
+# Site-specific values (image registry, pull secret, database connection, security context) come from site-values.
+prometheus-postgres-exporter:
+  # Uses the namespace's existing monitoring ServiceAccount
+  rbac:
+    create: false
+  serviceAccount:
+    create: false
+    name: monitoring
+
+  # MapColonies standard labels; site-values adds mapcolonies.io/environment
+  podLabels:
+    app_kubernetes_io_name: postgres-exporter
+    mapcolonies.io/component: infrastructure
+    mapcolonies.io/part-of: monitoring
+    mapcolonies.io/owner: infra
+    mapcolonies.io/criticality: internal
+    mapcolonies.io/alloy-api-logs: "true"
+
+  # Pod annotations: Prometheus scrapes the exporter through its pod annotations
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9187"
+
+  # Default resources (can be overridden in site-values)
+  resources:
+    requests:
+      cpu: 100m
+      memory: 50Mi
+    limits:
+      cpu: 400m
+      memory: 500Mi
+
+  config:
+    logLevel: info
