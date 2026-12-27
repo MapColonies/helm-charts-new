@@ -16,8 +16,12 @@ chart (7.5.2) with MapColonies defaults. Values for the upstream chart go under
 | `config.logLevel` | `info` |
 
 Maps are merged, so site-values adds labels such as `mapcolonies.io/environment` to the standard
-ones. Site-values sets the image registry and pull secret, `config.datasource` (host, port,
-database and the Secret with the username and password) and `podSecurityContext`.
+ones. Site-values sets the full `image` mapping (`image.registry`, `image.repository`, for
+example `infra/prometheuscommunity/postgres-exporter` for the bundle's copy, and
+`image.pullSecrets`), `config.datasource` (host, port, database and the Secret with the username
+and password) and `podSecurityContext`. The chart doesn't set an image: without
+`image.repository`, the upstream default `prometheuscommunity/postgres-exporter` is used under the
+site's registry.
 
 ## Tests
 
