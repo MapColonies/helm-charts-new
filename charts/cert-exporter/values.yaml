@@ -44,3 +44,27 @@ dashboards:
   namespace: ""
   # UID of the Grafana Prometheus datasource that scrapes cert-exporter
   prometheusDatasourceUid: prometheus
+
+# Grafana copies of the Prometheus certificate rules (files/alerts), loaded by Grafana's alerts sidecar.
+alerts:
+  enabled: false
+  # Team that owns the rules: their alert_team label (which Slack channel they reach), the
+  # top-level Grafana folder and the rule UID prefix (<team>-<AlertName>, at most 40 characters).
+  team: infra
+  # Folder under the team folder. The rules land in <team>/<component>, e.g. infra/cert-exporter,
+  # next to the dashboards. Letters, digits, space, - and _ only.
+  component: cert-exporter
+  # Every rule's service label, for the external alerting system: the same as the Prometheus rule
+  # SSLCertExpiringSoon. Empty = alerts.component.
+  service: Certificate expiration
+  # The team's name for people: every rule's team annotation and its effect annotation,
+  # "Belongs to <teamTitle>". Empty = team with a capital first letter (infra -> Infra).
+  teamTitle: ""
+  # The system and region labels on every rule, for the external alerting system. Empty = use
+  # global.alerting.system / global.alerting.region; no label if those are empty too.
+  # Letters, digits, ., - and _ only.
+  system: ""
+  region: ""
+  # UID of the Grafana Prometheus datasource the rules query: the Prometheus that scrapes
+  # cert-exporter and holds the Prometheus copies of these rules.
+  prometheusDatasourceUid: prometheus
