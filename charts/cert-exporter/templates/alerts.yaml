@@ -21,15 +21,26 @@ they match).
 {{- fail (printf "alerts.component must be a folder name like \"cert-exporter\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $component) }}
 {{- end }}
 {{- $teamTitle := toString ($alerts.teamTitle | default (title $team)) }}
-{{- if not (regexMatch "^[A-Za-z0-9]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $teamTitle) }}
+{{- /* may start with - or _: the default comes from alerts.team, which allows them (_platform) */}}
+{{- if not (regexMatch "^[A-Za-z0-9_-]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $teamTitle) }}
 {{- fail (printf "alerts.teamTitle must be a team name like \"Infra\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $teamTitle) }}
 {{- end }}
 {{- $globalAlerting := (.Values.global | default dict).alerting | default dict }}
-{{- $external := dict "__SYSTEM__" (toString ($alerts.system | default $globalAlerting.system | default "")) "__REGION__" (toString ($alerts.region | default $globalAlerting.region | default "")) }}
-{{- range $placeholder, $value := $external }}
-{{- if not (regexMatch "^[A-Za-z0-9._-]*$" $value) }}
-{{- fail (printf "alerts.%s must be letters, digits, ., - and _ only, got %q" (lower (trimAll "_" $placeholder)) $value) }}
+{{- /* alerts.<key>, else global.alerting.<key>. A value counts as set unless it is missing, null or "":
+not default, which would also skip 0 and fall back to the other system or region */}}
+{{- $external := dict }}
+{{- range $key := list "system" "region" }}
+{{- $value := "" }}
+{{- range $source := list $globalAlerting $alerts }}
+{{- $v := get $source $key }}
+{{- if and (not (kindIs "invalid" $v)) (ne (toString $v) "") }}
+{{- $value = toString $v }}
 {{- end }}
+{{- end }}
+{{- if not (regexMatch "^[A-Za-z0-9._-]*$" $value) }}
+{{- fail (printf "alerts.%s must be letters, digits, ., - and _ only, got %q" $key $value) }}
+{{- end }}
+{{- $_ := set $external (printf "__%s__" (upper $key)) $value }}
 {{- end }}
 {{- /* hasKey, not default: default would turn an explicit 0 into 30 */}}
 {{- $days := toString (ternary $alerts.thresholdDays 30 (hasKey $alerts "thresholdDays")) }}
@@ -50,6 +61,13 @@ they match).
 {{- $dsUid := toString ($alerts.prometheusDatasourceUid | default "prometheus") }}
 {{- if not (regexMatch "^[A-Za-z0-9_-]+$" $dsUid) }}
 {{- fail (printf "alerts.prometheusDatasourceUid must be a datasource uid (letters, digits, - and _), got %q" $dsUid) }}
+{{- end }}
+{{- /* The placeholders are replaced one after another, so a value holding a placeholder name would be
+replaced again by a later one (region __SYSTEM__ would become the system) */}}
+{{- range $name, $value := dict "alerts.component" $component "alerts.teamTitle" $teamTitle "alerts.prometheusDatasourceUid" $dsUid "alerts.system" $external.__SYSTEM__ "alerts.region" $external.__REGION__ }}
+{{- if regexMatch "__[A-Z][A-Z_]*__" $value }}
+{{- fail (printf "%s must not contain a placeholder name like __SYSTEM__, got %q" $name $value) }}
+{{- end }}
 {{- end }}
 {{- $ns := .Release.Namespace }}
 {{- /* Deterministic per namespace, so exporters in different namespaces don't overwrite each other's rule */}}
