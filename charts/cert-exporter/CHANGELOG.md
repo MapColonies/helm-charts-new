@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/MapColonies/helm-charts-new/compare/cert-exporter-v1.1.0...cert-exporter-v1.2.0) (2026-12-27)
+
+
+### 🎉 Features
+
+* **cert-exporter:** add a Grafana copy of the Prometheus SSLCertExpiringSoon alert (MAPCO-10866) ([#294](https://github.com/MapColonies/helm-charts-new/issues/294)) ([9d55cbc](https://github.com/MapColonies/helm-charts-new/commit/9d55cbc669a4f39fa85f76a733cd1e9e64c11c75))
+
 ## [1.1.0](https://github.com/MapColonies/helm-charts-new/compare/cert-exporter-v1.0.1...cert-exporter-v1.1.0) (2026-11-29)
 
 
