@@ -1,0 +1,49 @@
+# Grafana copy of the Prometheus rule in site-values infra/prometheus/azure-{dev,prod}/alerts-values.yaml
+# (group blackbox_alerts, the same in dev and prod), for the MAPCO-10866 parallel run: same expression,
+# for and texts. It fires for every series its query returns, like Prometheus: C is is_number($A).
+# The severity is templated like the Prometheus rule: critical under 7 days, else warning. Grafana has
+# no $value, so the rule reads $values.A.Value ($$ is a literal $ in a provisioned label). Placeholders
+# are filled in by templates/alerts.yaml.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: cert-exporter
+    folder: "__FOLDER__"
+    interval: 30s
+    rules:
+      - uid: "__ALERT_TEAM__-SSLCertExpiringSoon"
+        title: SSLCertExpiringSoon
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'cert_exporter_secret_expires_in_seconds < 2592000'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 90s
+        labels:
+          severity: '{{ if lt $$values.A.Value 604800.0 }}critical{{ else }}warning{{ end }}'
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "When it expires, the service using this certificate breaks for its clients (TLS errors)"
+        annotations:
+          summary: "Certificate expiring soon: {{ $labels.secret_name }}"
+          description: "The certificate in secret '{{ $labels.secret_name }}' (namespace: {{ $labels.secret_namespace }}) will expire in {{ $values.A.Value | humanizeDuration }}."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The certificate in secret '{{ $labels.secret_name }}' (namespace: {{ $labels.secret_namespace }}) will expire in {{ $values.A.Value | humanizeDuration }}."
+          message: "Certificate expiring soon: {{ $labels.secret_name }}"

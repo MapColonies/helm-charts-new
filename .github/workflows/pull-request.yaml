@@ -152,7 +152,9 @@ jobs:
 
       - name: Run chart tests
         if: steps.filter.outputs.chart == 'true'
-        run: make -C charts/cert-exporter test
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip3 install pyyaml
+          make -C charts/cert-exporter test
 
   test_jenkins:
     name: Test jenkins chart

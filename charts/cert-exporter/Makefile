@@ -1,6 +1,7 @@
 # make test: run tests/*.sh in name order. They render a copy of the chart without its
 # dependencies, so no registry access or helm dependency build is needed.
 # tests/dashboard-queries.sh evaluates dashboard queries with promtool; set PROMTOOL to use your own.
+# tests/alerts.sh needs python3 with PyYAML.
 
 PROMETHEUS_VERSION ?= v3.15.0
 PROMTOOL ?= $(CURDIR)/.bin/promtool
