@@ -1,1 +1,2 @@
 {{- include "alloy-wrapper.validateImages" . -}}
+{{- include "alloy-wrapper.validateNamespaces" . -}}

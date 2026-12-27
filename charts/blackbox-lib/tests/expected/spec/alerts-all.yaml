@@ -19,8 +19,13 @@ data:
       - annotations:
           description: The Blackbox probe of {{ $labels.instance }} (service payment-api
             in namespace team-dev) is failing.
+          effect: Belongs to Raster Team
+          event: The Blackbox probe of {{ $labels.instance }} (service payment-api in
+            namespace team-dev) is failing.
+          message: payment-api is down
           summary: payment-api is down
           summary_he: השירות לא זמין
+          team: Raster Team
         condition: C
         data:
         - datasourceUid: prometheus
@@ -60,16 +65,23 @@ data:
           alert_team: raster
           namespace: team-dev
           process: payments
+          region: eastus
           service: payment-api
           severity: warning
+          system: mapcolonies
         noDataState: OK
         title: payment-api (team-dev) is down
         uid: bb-215d6e36b84a86b4760fc12f31c15c269ede1
       - annotations:
           description: The Blackbox probe of {{ $labels.instance }} (service payment-api
             in namespace team-dev) takes longer than 0.5s.
+          effect: Belongs to Raster Team
+          event: The Blackbox probe of {{ $labels.instance }} (service payment-api in
+            namespace team-dev) takes longer than 0.5s.
+          message: payment-api responds slowly
           summary: payment-api responds slowly
           summary_he: השירות לא זמין
+          team: Raster Team
         condition: C
         data:
         - datasourceUid: prometheus
@@ -111,16 +123,23 @@ data:
           alert_team: raster
           namespace: team-dev
           process: payments
+          region: eastus
           service: payment-api
           severity: info
+          system: mapcolonies
         noDataState: OK
         title: payment-api (team-dev) is slow
         uid: bb-0274ca51680bfd6d40ce408125f0191f2e92e
       - annotations:
           description: The TLS certificate of {{ $labels.instance }} (service payment-api
             in namespace team-dev) expires in less than 30 days.
+          effect: Belongs to Raster Team
+          event: The TLS certificate of {{ $labels.instance }} (service payment-api in
+            namespace team-dev) expires in less than 30 days.
+          message: The certificate of payment-api expires soon
           summary: The certificate of payment-api expires soon
           summary_he: השירות לא זמין
+          team: Raster Team
         condition: C
         data:
         - datasourceUid: prometheus
@@ -161,8 +180,10 @@ data:
           alert_team: raster
           namespace: team-dev
           process: payments
+          region: eastus
           service: payment-api
           severity: warning
+          system: mapcolonies
         noDataState: OK
         title: payment-api (team-dev) certificate expires soon
         uid: bb-68561f4b897fcfc71ccaf4466ba9a7361aedd

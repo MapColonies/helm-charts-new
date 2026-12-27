@@ -19,7 +19,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: sum by (cluster, namespace, job, component_path, component_id) (rate(alloy_component_evaluation_slow_seconds[10m])) > 0
+              expr: 'sum by (cluster, namespace, job, component_path, component_id) (rate(alloy_component_evaluation_slow_seconds{namespace="__ALLOY_NAMESPACE__"}[10m])) > 0'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -55,9 +55,16 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Component evaluations are taking too long.
           description: "Component evaluations are taking too long under job {{ $labels.job }}, component_path {{ $labels.component_path }}, component_id {{ $labels.component_id }}."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Component evaluations are taking too long under job {{ $labels.job }}, component_path {{ $labels.component_path }}, component_id {{ $labels.component_id }}."
+          message: Component evaluations are taking too long.
 
       - uid: mx-unhlthy
         title: UnhealthyComponents
@@ -73,7 +80,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: 'sum by (cluster, namespace, job) (alloy_component_controller_running_components{health_type!="healthy"}) > 0'
+              expr: 'sum by (cluster, namespace, job) (alloy_component_controller_running_components{namespace="__ALLOY_NAMESPACE__", health_type!="healthy"}) > 0'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -109,6 +116,13 @@ groups:
         labels:
           severity: warning
           alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
         annotations:
           summary: Unhealthy components detected.
           description: "Unhealthy components detected under job {{ $labels.job }}"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Unhealthy components detected under job {{ $labels.job }}"
+          message: Unhealthy components detected.

@@ -219,6 +219,18 @@
       "extra-files": [
         "README.md"
       ]
+    },
+    "charts/postgres-exporter": {
+      "release-type": "helm",
+      "extra-files": [
+        "README.md"
+      ]
+    },
+    "charts/status-page": {
+      "release-type": "helm",
+      "extra-files": [
+        "README.md"
+      ]
     }
   }
 }

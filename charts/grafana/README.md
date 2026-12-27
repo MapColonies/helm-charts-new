@@ -12,12 +12,17 @@ Per team, three contact points on the same webhook (`${<TEAM>_WEBHOOK}`), and a 
 | --- | --- | --- |
 | `notify_resolved="false"` and any `alert_group` | `<team>-alerts-digest` | one digest per team and `alert_group`: grouped by `[alert_team, alert_group]`, first after 1m, follow-ups at most every 5m, repeated after 12h; no "resolved" message |
 | `notify_resolved="false"` | `<team>-alerts-no-resolve` | one message per alert (`group_by: ['...']`); no "resolved" message |
-| anything else | `<team>-alerts` | Grafana's default layout, with "resolved" messages |
+| anything else | `<team>-alerts` | Grafana's default layout without the external alerting fields (`team_notification`), with "resolved" messages |
+
+Alerts labelled `silent: "true"` never reach these routes: see [Silent alerts](#silent-alerts).
 
 Message layouts (`files/notification-templates.yaml`, set on Slack and Teams receivers only):
 
+- `team_notification`: Grafana's default message, minus the fields for the external alerting
+  system (labels `system`, `region`, `service`; annotations `team`, `effect`, `event`,
+  `message`), and Grafana's default title without those three labels.
 - `no_resolve_notification`: per alert, `description`, then every other annotation as
-  `Name: value` (except `digest_*`), and its Silence link.
+  `Name: value` (except `digest_*` and `team`, `effect`, `event`, `message`), and its Silence link.
 - `digest_notification`: title from the first alert's `digest_title` annotation (else its
   alertname) and the alert count; one line per firing alert from `digest_line` (else
   `summary`), at most 25 with a "showing the first 25 of N" note; the first alert's
@@ -30,6 +35,21 @@ alerts (`gatekeeper-constraints`, `alert_group=gatekeeper-deploy`).
 
 Alertmanager resends the whole group when alerts join it: a digest that comes after the first
 one lists the alerts already sent too.
+
+### Silent alerts
+
+To watch a new rule before it notifies anyone, give it the label `silent: "true"`. The rule is
+evaluated and shown in Grafana, but sends no firing or resolved messages. Adding the label to a rule
+that is already firing can send one last "resolved" message for the alert without it.
+
+- It wins over `severity`, `notify_resolved` and `alert_group`, and covers teams that are not in
+  the list too.
+- Only the exact value `"true"` is silent.
+- The route (first in the policy tree) and the always-active mute timing `silent-alerts` come from
+  this chart. They are only rendered when `alertingTeamsWebhooks` is set, so on an install that never
+  had teams the label does nothing.
+- Limit: a rule with `notification_settings` (its own receiver) bypasses the notification policy
+  tree, so the label has no effect on it.
 
 ## Provisioning sidecars
 
@@ -45,6 +65,21 @@ datasources (`mapcolonies.io/grafana-datasources`).
 - **Health ports:** each sidecar has its own `HEALTH_PORT`: dashboards 8080, alerts 8081, datasources
   8082. The upstream chart sets it only on the init containers. If two sidecars share a port, every
   start logs `OSError: [Errno 98] Address in use` from the one that loses.
+- **Dashboards before Grafana starts:** Grafana provisions dashboards once at startup, before the
+  dashboards sidecar has written any file, and the provider (`disableDelete: false`) deletes a
+  provisioned dashboard whose file is missing. So every pod start deleted all sidecar dashboards from
+  the shared database until the sidecar wrote them back, about 30 s later: with 2 replicas they were
+  gone from both pods, and their version history and stars were lost. The init container
+  `grafana-init-sc-dashboard-list` (`grafana.extraInitContainers`) runs the same k8s-sidecar once
+  with `METHOD=LIST` into the dashboards volume, with the sidecar's image, resources and env, then
+  exits; the watching sidecar takes over from there. Its env is the ConfigMap
+  `<release>-dashboards-list-env` (`templates/dashboards-list-env.yaml`): the sidecar's env as the
+  upstream chart builds it, `grafana.sidecar.dashboards.env` included, minus `REQ_*` (Grafana isn't
+  running yet) and `WATCH_*`. `grafana.sidecar.dashboards.envValueFrom` can't go into a ConfigMap,
+  so the render fails if it is set. Upstream's `sidecar.dashboards.initDashboards` doesn't fit: it replaces the watching
+  sidecar, which needs native sidecar containers (Kubernetes 1.29+). Helm replaces lists, so an
+  override of `extraInitContainers` must keep this entry, and turning the dashboards sidecar off
+  means removing it (the render fails until then).
 
 ## High availability
 

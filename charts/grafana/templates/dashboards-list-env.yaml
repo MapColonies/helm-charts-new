@@ -1,0 +1,70 @@
+{{- /*
+Environment of the dashboards LIST init container (grafana.extraInitContainers in values.yaml, README
+"Provisioning sidecars"): the dashboards sidecar's env, built the way the upstream chart builds it
+(templates/_pod.tpl, container <name>-sc-dashboard), so both write the same files to the same paths.
+sidecar.dashboards.env first, then the chart's own variables, which win over the same name in env,
+as the later of two duplicate env entries does in the sidecar. Left out: METHOD (LIST here instead of
+watchMethod), REQ_* (Grafana isn't running yet, so no reload) and WATCH_* (watch only).
+The values the upstream chart passes through tpl are templated here with this chart's context:
+only .Release and literal text mean the same in both.
+A ConfigMap, not env in values.yaml: the upstream chart can only template that list's strings, so it
+couldn't copy sidecar.dashboards.env or leave out unset variables.
+*/ -}}
+{{- $sidecar := .Values.grafana.sidecar }}
+{{- $d := $sidecar.dashboards }}
+{{- if and $d.enabled (not $d.initDashboards) }}
+{{- if $d.envValueFrom }}
+{{- fail "grafana.sidecar.dashboards.envValueFrom isn't copied to the dashboards LIST init container (grafana.extraInitContainers): add those variables to that container too, then remove this check." }}
+{{- end }}
+{{- $env := dict }}
+{{- range $key, $value := $d.env }}
+{{- $_ := set $env $key (printf "%v" $value) }}
+{{- end }}
+{{- if $d.ignoreAlreadyProcessed }}
+{{- $_ := set $env "IGNORE_ALREADY_PROCESSED" "true" }}
+{{- end }}
+{{- $_ := set $env "METHOD" "LIST" }}
+{{- $_ := set $env "LABEL" (tpl $d.label .) }}
+{{- with $d.labelValue }}
+{{- $_ := set $env "LABEL_VALUE" (tpl . $) }}
+{{- end }}
+{{- if or $sidecar.logLevel $d.logLevel }}
+{{- $_ := set $env "LOG_LEVEL" (printf "%v" (default $sidecar.logLevel $d.logLevel)) }}
+{{- end }}
+{{- $_ := set $env "FOLDER" (printf "%s%s" $d.folder (ternary (printf "/%s" (toString $d.defaultFolderName)) "" (not (empty $d.defaultFolderName)))) }}
+{{- $_ := set $env "RESOURCE" (toString $d.resource) }}
+{{- with $d.resourceName }}
+{{- $_ := set $env "RESOURCE_NAME" (toString .) }}
+{{- end }}
+{{- with $sidecar.enableUniqueFilenames }}
+{{- $_ := set $env "UNIQUE_FILENAMES" (printf "%v" .) }}
+{{- end }}
+{{- with $d.searchNamespace }}
+{{- $_ := set $env "NAMESPACE" (tpl (. | join ",") $) }}
+{{- end }}
+{{- with $sidecar.skipTlsVerify }}
+{{- $_ := set $env "SKIP_TLS_VERIFY" (printf "%v" .) }}
+{{- end }}
+{{- with $d.folderAnnotation }}
+{{- $_ := set $env "FOLDER_ANNOTATION" (toString .) }}
+{{- end }}
+{{- with $d.script }}
+{{- $_ := set $env "SCRIPT" (toString .) }}
+{{- end }}
+{{- range $key, $value := $env }}
+{{- if or (hasPrefix "REQ_" $key) (hasPrefix "WATCH_" $key) }}
+{{- $_ := unset $env $key }}
+{{- end }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-dashboards-list-env
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: grafana
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  {{- toYaml $env | nindent 2 }}
+{{- end }}

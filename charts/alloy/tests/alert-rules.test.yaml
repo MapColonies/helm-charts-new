@@ -84,9 +84,9 @@ tests:
     input_series:
       - series: 'loki_process_dropped_lines_total{job="k8s-scrape",namespace="infra-services",instance="deployment-0",component_id="loki.process.limit_time",component_path="/",reason="too_old"}'
         values: '0x6 38753x34'
-      - series: 'kube_statefulset_replicas{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '1x40'
-      - series: 'kube_statefulset_status_replicas_ready{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '0x6 1x34'
       - series: 'loki_process_dropped_lines_total{job="k8s-scrape",namespace="infra-services",instance="deployment-0",component_id="loki.process.limit_time",component_path="/",reason="log_filter_drop"}'
         values: '0+100x40'
@@ -107,9 +107,9 @@ tests:
     input_series:
       - series: 'loki_process_dropped_lines_total{job="k8s-scrape",namespace="infra-services",instance="deployment-0",component_id="loki.process.limit_time",component_path="/",reason="too_old"}'
         values: '_x6 38753x34'
-      - series: 'kube_statefulset_replicas{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '1x40'
-      - series: 'kube_statefulset_status_replicas_ready{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '0x6 1x34'
     alert_rule_test:
       - eval_time: 3m
@@ -128,9 +128,9 @@ tests:
     input_series:
       - series: 'loki_process_dropped_lines_total{job="k8s-scrape",namespace="infra-services",instance="deployment-0",component_id="loki.process.limit_time",component_path="/",reason="too_old"}'
         values: '0x6 25x34'
-      - series: 'kube_statefulset_replicas{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '1x40'
-      - series: 'kube_statefulset_status_replicas_ready{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '1x40'
     alert_rule_test:
       - eval_time: 3m
@@ -145,9 +145,9 @@ tests:
     input_series:
       - series: 'loki_process_dropped_lines_total{job="k8s-scrape",namespace="infra-services",instance="deployment-0",component_id="loki.process.limit_time",component_path="/",reason="too_old"}'
         values: '0x6 29x34'
-      - series: 'kube_statefulset_replicas{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '1x40'
-      - series: 'kube_statefulset_status_replicas_ready{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '1x5 0 1x34'
     alert_rule_test:
       - eval_time: 3m
@@ -161,13 +161,13 @@ tests:
   # than desired (a pod stuck on a failed node still counts as desired), before lines are lost
   - interval: 1m
     input_series:
-      - series: 'kube_statefulset_replicas{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '1x10'
-      - series: 'kube_statefulset_status_replicas_ready{job="kube-state-metrics",namespace="infra-services",statefulset="alloy-alloy-logs"}'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
         values: '1x3 0x7'
-      - series: 'kube_statefulset_replicas{job="kube-state-metrics",namespace="infra-services",statefulset="other"}'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="other"}'
         values: '1x10'
-      - series: 'kube_statefulset_status_replicas_ready{job="kube-state-metrics",namespace="infra-services",statefulset="other"}'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="other"}'
         values: '0x10'
     alert_rule_test:
       - eval_time: 4m # not ready since 4m: pending for its 1m
@@ -177,3 +177,55 @@ tests:
         alertname: AlloyPodLogsDown
         exp_alerts:
           - exp_labels: {namespace: infra-services, statefulset: alloy-alloy-logs}
+
+  # Another environment's Alloy, as dev's Prometheus also scrapes prod's: the rules are rendered
+  # for infra-services, so a broken Alloy in infra-dev (same StatefulSet name) must not fire them,
+  # also when this namespace's kube-state-metrics reports it (namespace=infra-services, exported_namespace=infra-dev)
+  - interval: 1m
+    input_series:
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-dev",exported_namespace="infra-dev",statefulset="alloy-alloy-logs"}'
+        values: '1x10'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-dev",exported_namespace="infra-dev",statefulset="alloy-alloy-logs"}'
+        values: '0x10'
+      - series: 'cluster_node_gossip_health_score{job="k8s-scrape",namespace="infra-dev",instance="deployment-0"}'
+        values: '1x30'
+      - series: 'alloy_component_controller_running_components{job="k8s-scrape",namespace="infra-dev",instance="deployment-0",health_type="unhealthy"}'
+        values: '1x30'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-dev",statefulset="alloy-alloy-logs"}'
+        values: '1x10'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-dev",statefulset="alloy-alloy-logs"}'
+        values: '0x10'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
+        values: '1x10'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="infra-services",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: AlloyPodLogsDown
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: ClusterNodeUnhealthy
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: UnhealthyComponents
+        exp_alerts: []
+
+  # kube-state-metrics in another namespace: the StatefulSet's namespace is exported_namespace, and the alert
+  # carries it as namespace
+  - interval: 1m
+    input_series:
+      - series: 'loki_process_dropped_lines_total{job="k8s-scrape",namespace="infra-services",instance="deployment-0",component_id="loki.process.limit_time",component_path="/",reason="too_old"}'
+        values: '0x6 38753x34'
+      - series: 'kube_statefulset_replicas{job="k8s-svc-scrape",namespace="monitoring",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
+        values: '1x40'
+      - series: 'kube_statefulset_status_replicas_ready{job="k8s-svc-scrape",namespace="monitoring",exported_namespace="infra-services",statefulset="alloy-alloy-logs"}'
+        values: '0x6 1x34'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AlloyPodLogsDown
+        exp_alerts:
+          - exp_labels: {namespace: infra-services, statefulset: alloy-alloy-logs}
+      - eval_time: 8m
+        alertname: AlloyPodLogsTooOld
+        exp_alerts:
+          - exp_labels: {job: k8s-scrape, namespace: infra-services}

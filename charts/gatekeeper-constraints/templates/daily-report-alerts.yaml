@@ -21,6 +21,12 @@ turning the report off first needs a deploy that deletes them (see the README).
 {{- $r := .Values.dailyReport }}
 {{- $a := $r.alerts }}
 {{- $team := include "gatekeeper-constraints.deployAlertDefaultTeam" . }}
+{{- $teamTitle := include "gatekeeper-constraints.teamTitle" (dict "ctx" . "team" $team) }}
+{{- $external := include "gatekeeper-constraints.externalLabels" . | fromYaml }}
+{{- $missingSummary := printf "No Gatekeeper daily report reached Loki in the last %s" $a.lookback }}
+{{- $missingDescription := printf "The CronJob %s/%s-daily-report (schedule %s UTC) pushed no run to Loki (job=%s). Check its last Job and Pod logs in %s." $r.namespace .Release.Name $r.schedule $r.loki.job $r.namespace }}
+{{- $failedSummary := "A Gatekeeper daily report run was partial or skipped" }}
+{{- $failedDescription := printf "A run of %s/%s-daily-report in the last 3h ended with status partial or skipped. Its reason is in the run line: {job=%q, team=\"_run\"} in Loki, and in the Pod logs." $r.namespace .Release.Name $r.loki.job }}
 {{- $runs := printf "{job=%q, team=\"_run\"}" $r.loki.job }}
 {{- $days := list }}
 {{- range $a.checkDays }}{{ $days = append $days (printf "(day_of_week() == bool %d)" (int .)) }}{{ end }}
@@ -103,9 +109,17 @@ data:
               severity: warning
               alert_team: {{ $team }}
               notify_resolved: "false"
+              service: Gatekeeper
+              {{- range $key, $value := $external }}{{ if $value }}
+              {{ $key }}: {{ $value | quote }}
+              {{- end }}{{ end }}
             annotations:
-              summary: {{ printf "No Gatekeeper daily report reached Loki in the last %s" $a.lookback | quote }}
-              description: {{ printf "The CronJob %s/%s-daily-report (schedule %s UTC) pushed no run to Loki (job=%s). Check its last Job and Pod logs in %s." $r.namespace .Release.Name $r.schedule $r.loki.job $r.namespace | quote }}
+              summary: {{ $missingSummary | quote }}
+              description: {{ $missingDescription | quote }}
+              team: {{ $teamTitle | quote }}
+              effect: {{ printf "Belongs to %s" $teamTitle | quote }}
+              event: {{ $missingDescription | quote }}
+              message: {{ $missingSummary | quote }}
           - uid: gk-daily-report-failed
             title: GatekeeperDailyReportFailed
             condition: C
@@ -152,9 +166,17 @@ data:
               severity: warning
               alert_team: {{ $team }}
               notify_resolved: "false"
+              service: Gatekeeper
+              {{- range $key, $value := $external }}{{ if $value }}
+              {{ $key }}: {{ $value | quote }}
+              {{- end }}{{ end }}
             annotations:
-              summary: "A Gatekeeper daily report run was partial or skipped"
-              description: {{ printf "A run of %s/%s-daily-report in the last 3h ended with status partial or skipped. Its reason is in the run line: {job=%q, team=\"_run\"} in Loki, and in the Pod logs." $r.namespace .Release.Name $r.loki.job | quote }}
+              summary: {{ $failedSummary | quote }}
+              description: {{ $failedDescription | quote }}
+              team: {{ $teamTitle | quote }}
+              effect: {{ printf "Belongs to %s" $teamTitle | quote }}
+              event: {{ $failedDescription | quote }}
+              message: {{ $failedSummary | quote }}
 {{- else }}
 apiVersion: v1
 kind: ConfigMap

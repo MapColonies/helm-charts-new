@@ -5,13 +5,14 @@
 # alloy-logs. A Grafana rule here fires when its query
 # (refId A) has returned a series for its `for`, so each becomes a Prometheus alerting rule on that
 # query with the same `for`.
+# Rendered in namespace infra-services, so the rules only see that namespace's series.
 # Usage: PROMTOOL=/path/to/promtool tests/alert-rules.sh
 source "$(dirname "$0")/lib.sh"
 : "${PROMTOOL:?set PROMTOOL to the promtool binary path}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-alerts=$(render | yq 'select(.kind == "ConfigMap" and .metadata.name == "alloy-alerts") | .data')
+alerts=$(render --namespace infra-services | yq 'select(.kind == "ConfigMap" and .metadata.name == "alloy-alerts") | .data')
 {
   printf '%s\n' 'groups:' '  - name: alloy' '    rules:'
   for file in $(yq 'keys | .[]' <<<"$alerts"); do

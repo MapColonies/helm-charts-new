@@ -1,4 +1,9 @@
-# custom exporter: the availability rule also fires when the team exporter cannot run the probe (or up)
+# custom exporter: the availability rule also fires when the team exporter cannot run the probe (or up).
+# system and region come from global.alerting.
+global:
+  alerting:
+    system: mapcolonies
+    region: eastus
 blackbox:
   enabled: true
   module: payment_json_validation

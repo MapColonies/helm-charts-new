@@ -1,0 +1,12 @@
+apiVersion: v2
+name: postgres-exporter
+description: Wraps the upstream prometheus-postgres-exporter chart with MapColonies defaults
+annotations:
+  domain: infra
+type: application
+version: 1.0.0
+appVersion: "v0.19.1"
+dependencies:
+  - name: prometheus-postgres-exporter
+    version: 7.5.2
+    repository: https://prometheus-community.github.io/helm-charts

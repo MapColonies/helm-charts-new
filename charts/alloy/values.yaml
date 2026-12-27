@@ -163,7 +163,17 @@ alerts:
   team: infra
   # Folder under the team folder. The rules land in <team>/<component>, e.g. infra/Alloy.
   # Letters, digits, space, - and _ only: the value is written inside a quoted YAML string.
+  # It is also every rule's service label.
   component: Alloy
+  # The team's name for people: every rule's team annotation and its effect annotation,
+  # "Belongs to <teamTitle>". Empty = team with a capital first letter (infra -> Infra); set it
+  # when that's wrong, e.g. 3D.
+  teamTitle: ""
+  # The system and region labels on every rule, for the external alerting system. Empty = use
+  # global.alerting.system / global.alerting.region; no label if those are empty too.
+  # Letters, digits, ., - and _ only.
+  system: ""
+  region: ""
 
 # Grafana dashboards in files/dashboards (templates/dashboards.yaml), loaded by the Grafana dashboards sidecar.
 dashboards:

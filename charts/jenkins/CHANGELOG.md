@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/MapColonies/helm-charts-new/compare/jenkins-v1.4.1...jenkins-v1.5.0) (2026-12-27)
+
+
+### 🎉 Features
+
+* **jenkins:** add Grafana copies of the Prometheus Jenkins alerts (MAPCO-10866) ([#291](https://github.com/MapColonies/helm-charts-new/issues/291)) ([07e965e](https://github.com/MapColonies/helm-charts-new/commit/07e965e679193ff5250ec8cf3ebdf542c8f2941d))
+
 ## [1.4.1](https://github.com/MapColonies/helm-charts-new/compare/jenkins-v1.4.0...jenkins-v1.4.1) (2026-11-25)
 
 

@@ -133,4 +133,43 @@ out=$(render "${on[@]}" "${ns[@]}" "${dr[@]}" -s templates/daily-report-alerts.y
 grep -q 'uid: gk-daily-report-missing' <<<"$out" || fail "daily report rules not rendered"
 grep -q 'alert_group\|digest_' <<<"$out" && fail "daily report rules must not carry alert_group or digest_* annotations"
 
+# 13. external alerting fields: service on every rule, team and effect from the rule's team, event and
+#     message copies of description and summary, system and region only when set
+out=$(render "${on[@]}" "${ns[@]}" "${map[@]}" --set 'alerts.teamTitles.3d=3D')
+rules=$(grep -c '^ *- uid: ' <<<"$out")
+[ "$(grep -c '^ *service: Gatekeeper$' <<<"$out")" = "$rules" ] || fail "each rule must have service Gatekeeper"
+grep -q '^ *team: "Raster"$' <<<"$out" || fail "raster's rule must have team Raster"
+grep -q '^ *effect: "Belongs to 3D"$' <<<"$out" || fail "teamTitles must set the 3d rule's effect"
+grep -q '^ *effect: "Belongs to Infra"$' <<<"$out" || fail "the fallback rule must have effect Belongs to Infra"
+grep -qE '^ *(system|region): ' <<<"$out" && fail "no system or region label while unset"
+grep -q '__[A-Z_]*__' <<<"$out" && fail "a placeholder was not replaced"
+f=files/alerts/gatekeeper-deploy.yaml
+[ "$(sed -n 's/^    event: //p' $f)" = "$(sed -n 's/^    description: //p' $f)" ] || fail "event must be a copy of description"
+[ "$(sed -n 's/^    message: //p' $f)" = "$(sed -n 's/^    summary: //p' $f)" ] || fail "message must be a copy of summary"
+# only global.alerting set, as site-values passes it, with the daily report on too: every rule in
+# both ConfigMaps (deploy alerts and daily report) gets system and region from there
+dr=(--set dailyReport.enabled=true --set dailyReport.namespace=infra-dev --set dailyReport.environment=dev
+    --set dailyReport.dashboardUrl=https://grafana.invalid/d/gk-workload-policy
+    --set dailyReport.loki.pushUrl=http://infra-loki-gateway.infra-dev/loki/api/v1/push)
+out=$(render "${on[@]}" "${ns[@]}" "${map[@]}" "${dr[@]}" --set global.alerting.system=mapcolonies --set global.alerting.region=eastus)
+for cm in deploy-alerts daily-report-alerts; do
+  cmrules=$(yq "select(.metadata.name == \"gatekeeper-constraints-$cm\") | .data[]" <<<"$out")
+  n=$(grep -c '^ *- uid: ' <<<"$cmrules")
+  [ "$n" -gt 0 ] || fail "$cm: no rules rendered"
+  [ "$(grep -c '^ *system: "mapcolonies"$' <<<"$cmrules")" = "$n" ] || fail "$cm: system must fall back to global.alerting.system"
+  [ "$(grep -c '^ *region: "eastus"$' <<<"$cmrules")" = "$n" ] || fail "$cm: region must fall back to global.alerting.region"
+done
+# alerts.* wins over global.alerting, in both ConfigMaps
+out=$(render "${on[@]}" "${ns[@]}" "${map[@]}" "${dr[@]}" --set global.alerting.system=other --set global.alerting.region=westeu --set alerts.system=mapcolonies --set alerts.region=eastus)
+for cm in deploy-alerts daily-report-alerts; do
+  cmrules=$(yq "select(.metadata.name == \"gatekeeper-constraints-$cm\") | .data[]" <<<"$out")
+  n=$(grep -c '^ *- uid: ' <<<"$cmrules")
+  [ "$(grep -c '^ *system: "mapcolonies"$' <<<"$cmrules")" = "$n" ] || fail "$cm: alerts.system must win over global.alerting.system"
+  [ "$(grep -c '^ *region: "eastus"$' <<<"$cmrules")" = "$n" ] || fail "$cm: alerts.region must win over global.alerting.region"
+done
+for args in "--set alerts.system=a:b" "--set alerts.teamTitles.raster=a:b"; do
+  # shellcheck disable=SC2086
+  if render "${on[@]}" "${ns[@]}" "${map[@]}" $args >/dev/null 2>&1; then fail "render must fail with $args"; fi
+done
+
 echo "OK"

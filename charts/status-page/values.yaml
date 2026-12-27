@@ -1,0 +1,17 @@
+dashboards:
+  enabled: true
+  # Grafana folder (sidecar folder annotation); "/" nests folders
+  folder: Status Page
+  # Namespace for the ConfigMap, one the Grafana sidecar watches. Empty = release namespace
+  namespace: ""
+  # UID of the Prometheus datasource with the mclabels on up and the blackbox probes
+  prometheusDatasourceUid: prometheus
+  # Environment filter: name, the namespaces of its workloads, releases, a regex on the Helm release
+  # (app.kubernetes.io/instance) of workloads of this environment in another environment's namespaces,
+  # and probeTargets, a regex on the probe target (instance) of its probes; probes no regex matches go to
+  # the last environment without one. Empty = one "All" environment
+  environments: []
+  # Regex on the Helm release of workloads in no environment (e.g. qa releases in a shared namespace)
+  excludeReleases: ""
+  # Selected environment by default. Empty = the first
+  defaultEnvironment: ""

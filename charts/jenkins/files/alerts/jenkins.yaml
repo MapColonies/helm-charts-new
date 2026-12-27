@@ -1,0 +1,290 @@
+# Grafana copies of the Prometheus rules in site-values infra/prometheus/azure-prod/alerts-values.yaml
+# (group jenkins-alerts), for the MAPCO-10866 parallel run: same expression, for and texts. Each
+# fires for every series its query returns, like Prometheus: C is is_number($A), because a query
+# such as up == 0 returns the value 0. Placeholders are filled in by templates/alerts.yaml.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: jenkins
+    folder: "__FOLDER__"
+    interval: 30s
+    rules:
+      - uid: "__ALERT_TEAM__-JenkinsInstanceDown"
+        title: JenkinsInstanceDown
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'up{job="jenkins"} == 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "CI/CD is down: no builds, image publishing or Jenkins deploys"
+        annotations:
+          summary: "Jenkins instance is unreachable"
+          description: "The Jenkins target ({{ $labels.instance }}) has been down for more than 2 minutes."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The Jenkins target ({{ $labels.instance }}) has been down for more than 2 minutes."
+          message: "Jenkins instance is unreachable"
+          process: "Jenkins"
+          site_name: "Azure"
+          summary_he: "Jenkins instance is unreachable"
+
+      - uid: "__ALERT_TEAM__-HighJenkinsJobFailures"
+        title: HighJenkinsJobFailures
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'sum(increase(default_jenkins_builds_failed_build_count_total{job="jenkins"}[5m])) > 5'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Many builds fail: releases and deploys may be blocked"
+        annotations:
+          summary: "High number of Jenkins job failures"
+          description: "More than 5 Jenkins builds have failed in the last 5 minutes."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "More than 5 Jenkins builds have failed in the last 5 minutes."
+          message: "High number of Jenkins job failures"
+          process: "Jenkins"
+          site_name: "Azure"
+          summary_he: "High number of Jenkins job failures"
+
+      - uid: "__ALERT_TEAM__-JenkinsQueueBacklog"
+        title: JenkinsQueueBacklog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'jenkins_queue_size_value{job="jenkins"} > 10'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Builds wait in the queue: CI feedback and deploys are delayed"
+        annotations:
+          summary: "Jenkins build queue is backing up"
+          description: "There are more than 10 jobs waiting in the queue for over 10 minutes."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "There are more than 10 jobs waiting in the queue for over 10 minutes."
+          message: "Jenkins build queue is backing up"
+          process: "Jenkins"
+          site_name: "Azure"
+          summary_he: "Jenkins build queue is backing up"
+
+      - uid: "__ALERT_TEAM__-JenkinsHighHeapUsage"
+        title: JenkinsHighHeapUsage
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'vm_memory_heap_used{job="jenkins"} / vm_memory_heap_max{job="jenkins"} > 0.9'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Jenkins may slow down or crash, stopping CI/CD"
+        annotations:
+          summary: "Jenkins JVM heap usage is high"
+          description: "Jenkins JVM heap usage is at {{ humanizePercentage $values.A.Value }} for over 10 minutes."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Jenkins JVM heap usage is at {{ humanizePercentage $values.A.Value }} for over 10 minutes."
+          message: "Jenkins JVM heap usage is high"
+          process: "Jenkins"
+          site_name: "Azure"
+          summary_he: "Jenkins JVM heap usage is high"
+
+      - uid: "__ALERT_TEAM__-JenkinsHighFileDescriptorUsage"
+        title: JenkinsHighFileDescriptorUsage
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'vm_file_descriptor_ratio{job="jenkins"} > 0.85'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Jenkins may fail to open files or connections and crash, stopping CI/CD"
+        annotations:
+          summary: "Jenkins file descriptor usage is high"
+          description: "Jenkins is using {{ humanizePercentage $values.A.Value }} of its available file descriptors for over 10 minutes."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Jenkins is using {{ humanizePercentage $values.A.Value }} of its available file descriptors for over 10 minutes."
+          message: "Jenkins file descriptor usage is high"
+          process: "Jenkins"
+          site_name: "Azure"
+          summary_he: "Jenkins file descriptor usage is high"
+
+      - uid: "__ALERT_TEAM__-JenkinsExecutorSaturation"
+        title: JenkinsExecutorSaturation
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'sum(jenkins_executor_in_use_value{job="jenkins"}) / sum(jenkins_executor_count_value{job="jenkins"}) > 0.9'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Build capacity is running low: new builds may wait in the queue"
+        annotations:
+          summary: "Jenkins executors are saturated"
+          description: "Jenkins executors are {{ humanizePercentage $values.A.Value }} in use for over 10 minutes."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Jenkins executors are {{ humanizePercentage $values.A.Value }} in use for over 10 minutes."
+          message: "Jenkins executors are saturated"
+          process: "Jenkins"
+          site_name: "Azure"
+          summary_he: "Jenkins executors are saturated"
+
+      - uid: "__ALERT_TEAM__-JenkinsStuckQueueItems"
+        title: JenkinsStuckQueueItems
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'jenkins_queue_stuck_value{job="jenkins"} > 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Some builds are stuck and won't run"
+        annotations:
+          summary: "Jenkins has stuck queue items"
+          description: "There are stuck items in the Jenkins build queue for over 10 minutes (no matching/available executor)."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "There are stuck items in the Jenkins build queue for over 10 minutes (no matching/available executor)."
+          message: "Jenkins has stuck queue items"
+          process: "Jenkins"
+          site_name: "Azure"
+          summary_he: "Jenkins has stuck queue items"

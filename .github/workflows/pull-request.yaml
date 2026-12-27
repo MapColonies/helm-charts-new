@@ -154,6 +154,31 @@ jobs:
         if: steps.filter.outputs.chart == 'true'
         run: make -C charts/cert-exporter test
 
+  test_jenkins:
+    name: Test jenkins chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check for jenkins changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            chart:
+              - 'charts/jenkins/**'
+
+      - name: Set up Helm
+        if: steps.filter.outputs.chart == 'true'
+        uses: azure/setup-helm@v4
+
+      - name: Run chart tests
+        if: steps.filter.outputs.chart == 'true'
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip3 install pyyaml
+          make -C charts/jenkins test
+
   test_kube_state_metrics:
     name: Test kube-state-metrics chart
     runs-on: ubuntu-latest
@@ -177,6 +202,31 @@ jobs:
         if: steps.filter.outputs.chart == 'true'
         run: make -C charts/kube-state-metrics test
 
+  test_postgres_exporter:
+    name: Test postgres-exporter chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check for postgres-exporter changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            chart:
+              - 'charts/postgres-exporter/**'
+
+      - name: Set up Helm
+        if: steps.filter.outputs.chart == 'true'
+        uses: azure/setup-helm@v4
+
+      - name: Run chart tests
+        if: steps.filter.outputs.chart == 'true'
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip3 install pyyaml
+          make -C charts/postgres-exporter test
+
   test_tempo:
     name: Test tempo chart
     runs-on: ubuntu-latest
@@ -199,6 +249,36 @@ jobs:
       - name: Run chart tests
         if: steps.filter.outputs.chart == 'true'
         run: make -C charts/tempo test
+
+  test_status_page:
+    name: Test status-page chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check for status-page changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            chart:
+              - 'charts/status-page/**'
+
+      - name: Set up Helm
+        if: steps.filter.outputs.chart == 'true'
+        uses: azure/setup-helm@v4
+
+      # the dashboard builders use the Grafana Foundation SDK, which needs Python 3.11+
+      - name: Set up Python
+        if: steps.filter.outputs.chart == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run chart tests
+        if: steps.filter.outputs.chart == 'true'
+        run: make -C charts/status-page test
 
   test_otel_collectors:
     name: Test otel-collectors chart

@@ -1,0 +1,7 @@
+# expect-error: blackbox\.alerts\.region must be letters, digits
+blackbox:
+  enabled: true
+  alerts:
+    enabled: true
+    team: raster
+    region: east us
