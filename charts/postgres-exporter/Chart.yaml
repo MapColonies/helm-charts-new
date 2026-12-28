@@ -4,7 +4,7 @@ description: Wraps the upstream prometheus-postgres-exporter chart with MapColon
 annotations:
   domain: infra
 type: application
-version: 1.1.0
+version: 1.1.1
 appVersion: "v0.19.1"
 dependencies:
   - name: prometheus-postgres-exporter
