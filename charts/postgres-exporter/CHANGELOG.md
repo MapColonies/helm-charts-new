@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/MapColonies/helm-charts-new/compare/postgres-exporter-v1.1.0...postgres-exporter-v1.1.1) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **postgres-exporter:** select job="postgres-exporter" in the QPS and cache hit alerts ([#299](https://github.com/MapColonies/helm-charts-new/issues/299)) ([68c0721](https://github.com/MapColonies/helm-charts-new/commit/68c07212d175e5b7de5005872b340c552ed366da))
+
 ## [1.1.0](https://github.com/MapColonies/helm-charts-new/compare/postgres-exporter-v1.0.0...postgres-exporter-v1.1.0) (2026-12-27)
 
 
