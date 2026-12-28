@@ -143,7 +143,7 @@ groups:
             datasourceUid: "__DATASOURCE_UID__"
             model:
               refId: A
-              expr: 'avg(irate(pg_stat_database_xact_commit{datname!~"template.*"}[5m]) + irate(pg_stat_database_xact_rollback{datname!~"template.*"}[5m])) by (datname) > 10000'
+              expr: 'avg(irate(pg_stat_database_xact_commit{job="postgres-exporter",datname!~"template.*"}[5m]) + irate(pg_stat_database_xact_rollback{job="postgres-exporter",datname!~"template.*"}[5m])) by (datname) > 10000'
               instant: true
           - refId: C
             datasourceUid: __expr__
@@ -183,7 +183,7 @@ groups:
             datasourceUid: "__DATASOURCE_UID__"
             model:
               refId: A
-              expr: 'avg(rate(pg_stat_database_blks_hit{datname!~"template.*"}[5m]) / (rate(pg_stat_database_blks_hit{datname!~"template.*"}[5m]) + rate(pg_stat_database_blks_read{datname!~"template.*"}[5m]))) by (datname) < 0.98'
+              expr: 'avg(rate(pg_stat_database_blks_hit{job="postgres-exporter",datname!~"template.*"}[5m]) / (rate(pg_stat_database_blks_hit{job="postgres-exporter",datname!~"template.*"}[5m]) + rate(pg_stat_database_blks_read{job="postgres-exporter",datname!~"template.*"}[5m]))) by (datname) < 0.98'
               instant: true
           - refId: C
             datasourceUid: __expr__
