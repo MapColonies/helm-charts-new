@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/MapColonies/helm-charts-new/compare/kube-state-metrics-v1.0.0...kube-state-metrics-v1.1.0) (2026-12-28)
+
+
+### 🎉 Features
+
+* **kube-state-metrics:** add Grafana copies of the KubeStateMetricsProd rules (MAPCO-10866) ([#303](https://github.com/MapColonies/helm-charts-new/issues/303)) ([9024709](https://github.com/MapColonies/helm-charts-new/commit/9024709de1ae216b9d6d5845d2a05f4935e27166))
+
 ## 1.0.0 (2026-11-30)
 
 
