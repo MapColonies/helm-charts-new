@@ -1,7 +1,7 @@
 # kube-state-metrics
 
 Wraps the upstream [kube-state-metrics](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-state-metrics)
-chart (7.2.2) and provisions its Grafana dashboard. Values for the upstream chart go under
+chart (7.2.2) and provisions its Grafana dashboard and alert rules. Values for the upstream chart go under
 `kube-state-metrics:`; keep `fullnameOverride` there so resource names don't change.
 
 ## Dashboards
@@ -24,7 +24,35 @@ exporter (the dev one has no nodes or quotas); on sites without it, Grafana pick
 Through the Prometheus Service scrape, `namespace` is the exporter's namespace and
 `exported_namespace` the object's; every query filters on both.
 
+## Alerts
+
+`templates/alerts.yaml` renders `files/alerts/*.yaml` into the `<release>-alerts` ConfigMap with the
+`mapcolonies.io/grafana-alerts: "true"` label, for Grafana's alerts sidecar. It's off by default.
+The rules are Grafana copies of the three Prometheus `KubeStateMetricsProd` rules (MAPCO-10866
+parallel run): same expression, `for` and texts. They share the alert name, so each UID ends in its
+target:
+
+| UID | Fires when | `for` |
+| --- | --- | --- |
+| `infra-KubeStateMetricsProd-restarts` | a prod or integration container restarted more than 3 times in 30 minutes | 1m |
+| `infra-KubeStateMetricsProd-jobs` | a prod or integration Job has failed pods | 1m |
+| `infra-KubeStateMetricsProd-pvc` | a prod or integration PVC isn't `Bound` | 24h |
+
+The rules select `exported_namespace`, so they match only through the Prometheus Service scrape
+and only where the exporter watches `prod` and `integration`.
+
+| Value | Default | Description |
+| --- | --- | --- |
+| `alerts.enabled` | `false` | Render the alerts ConfigMap |
+| `alerts.team` | `infra` | `alert_team` label, top-level folder and UID prefix (`<team>-<AlertName>-<target>`, at most 40 characters) |
+| `alerts.component` | `kube-state-metrics` | Folder under the team folder (`<team>/<component>`) and `service` label |
+| `alerts.teamTitle` | team with a capital first letter | `team` and `effect` annotations |
+| `alerts.system`, `alerts.region` | `global.alerting.system`, `global.alerting.region` | External alerting labels; no label while empty |
+| `alerts.prometheusDatasourceUid` | `prometheus` | Prometheus datasource the rules query |
+
 ## Tests
 
-`make test` renders the chart without its dependency and checks the ConfigMap and the dashboard
-(`tests/dashboards.sh`), then evaluates the main queries with promtool (`tests/dashboard-queries.sh`).
+`make test` renders the chart without its dependency and checks the alerts ConfigMap
+(`tests/alerts.sh`, needs python3 with PyYAML), the dashboards ConfigMap and the dashboard
+(`tests/dashboards.sh`), then evaluates the main dashboard queries with promtool
+(`tests/dashboard-queries.sh`).
