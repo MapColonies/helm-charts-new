@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/MapColonies/helm-charts-new/compare/postgres-exporter-v1.1.1...postgres-exporter-v1.1.2) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **postgres-exporter, minio-monitoring:** render deleteRules for the alert UIDs when alerts are off ([#304](https://github.com/MapColonies/helm-charts-new/issues/304)) ([c3dad97](https://github.com/MapColonies/helm-charts-new/commit/c3dad9713ed5012fa5d7e638e3fc04bd56594c12))
+
 ## [1.1.1](https://github.com/MapColonies/helm-charts-new/compare/postgres-exporter-v1.1.0...postgres-exporter-v1.1.1) (2026-12-28)
 
 
