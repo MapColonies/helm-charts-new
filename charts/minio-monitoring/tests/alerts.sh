@@ -34,6 +34,8 @@ assert [(r["uid"], r["title"]) for r in rules] == [
     ("infra-Minio-capacity", "Minio"),
     ("infra-TcpServiceUnavailableAzure-s3", "TcpServiceUnavailableAzure"),
 ], [r["uid"] for r in rules]
+# when MinIO is down its scrape fails and the node count is missing, not 0: the rule must also fire then
+assert rules[0]["data"][0]["model"]["expr"].endswith(' or (up{job="minio-app"} == 0)'), rules[0]["data"][0]["model"]["expr"]
 for r in rules:
     assert len(r["uid"]) <= 40
     assert r["labels"]["alert_team"] == "infra" and r["labels"]["service"] == "MinIO", r["labels"]

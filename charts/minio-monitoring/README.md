@@ -13,7 +13,7 @@ The rules are Grafana copies of the Prometheus rules (MAPCO-10866 parallel run):
 
 | UID | Alert | Fires when |
 | --- | --- | --- |
-| `<team>-Minio-nodes` | `Minio` | No MinIO node is online for 3m |
+| `<team>-Minio-nodes` | `Minio` | No MinIO node is online, or Prometheus can't scrape MinIO, for 3m. The only `minio-app` target is MinIO itself, so when MinIO is down the node count is missing, not 0 |
 | `<team>-Minio-capacity` | `Minio` | MinIO usable capacity is over 85% used for 3m: critical over 90%, else warning |
 | `<team>-TcpServiceUnavailableAzure-s3` | `TcpServiceUnavailableAzure` | The S3 TCP probe isn't scraped for 180s |
 
