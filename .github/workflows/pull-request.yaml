@@ -229,6 +229,31 @@ jobs:
           python3 -c 'import yaml' 2>/dev/null || pip3 install pyyaml
           make -C charts/postgres-exporter test
 
+  test_minio_monitoring:
+    name: Test minio-monitoring chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check for minio-monitoring changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            chart:
+              - 'charts/minio-monitoring/**'
+
+      - name: Set up Helm
+        if: steps.filter.outputs.chart == 'true'
+        uses: azure/setup-helm@v4
+
+      - name: Run chart tests
+        if: steps.filter.outputs.chart == 'true'
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip3 install pyyaml
+          make -C charts/minio-monitoring test
+
   test_tempo:
     name: Test tempo chart
     runs-on: ubuntu-latest
