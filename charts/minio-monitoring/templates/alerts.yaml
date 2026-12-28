@@ -1,4 +1,3 @@
-{{- if .Values.alerts.enabled }}
 {{- /*
 Grafana alert rules for MinIO and the S3 endpoint, loaded by Grafana's alerts sidecar (label mapcolonies.io/grafana-alerts).
 The rule files use Grafana's own {{ }} templates, so they are not run through tpl. Instead the
@@ -7,6 +6,10 @@ placeholders are replaced: __ALERT_TEAM__ with alerts.team (also the UID prefix)
 alerts.teamTitle, __DATASOURCE_UID__ with alerts.prometheusDatasourceUid, and __SYSTEM__ and
 __REGION__ with alerts.system and alerts.region, else global.alerting.system and
 global.alerting.region (a rule gets no such label while the value is empty).
+
+With alerts.enabled false the ConfigMap holds only deleteRules for the same UIDs, under the same
+keys: Grafana keeps a provisioned rule that only disappears from the files, so turning the
+alerts off has to delete them (like gatekeeper-constraints' daily report rules).
 */}}
 {{- $team := toString .Values.alerts.team }}
 {{- if not (regexMatch "^[a-z0-9_-]+$" $team) }}
@@ -49,15 +52,25 @@ data:
 {{- $rules = regexReplaceAll (printf "(?m)^ *[a-z]+: \"%s\"\n" $placeholder) $rules "" }}
 {{- end }}
 {{- end }}
+{{- $uids := list }}
 {{- range regexFindAll "(?m)^ *- uid: \"[^\"]*\"" $rules -1 }}
 {{- $uid := regexReplaceAll "^ *- uid: \"([^\"]*)\"" . "${1}" }}
 {{- if gt (len $uid) 40 }}
 {{- fail (printf "%s: rule UID %q is longer than Grafana's 40 characters; use a shorter alerts.team" $path $uid) }}
 {{- end }}
+{{- $uids = append $uids $uid }}
 {{- end }}
 {{- if regexMatch "__[A-Z][A-Z_]*__" $rules }}
 {{- fail (printf "%s: placeholder %s left after rendering" $path (regexFind "__[A-Z][A-Z_]*__" $rules)) }}
 {{- end }}
+{{- if $.Values.alerts.enabled }}
 {{ $rules | indent 4 }}
+{{- else }}
+    apiVersion: 1
+    deleteRules:
+{{- range $uids }}
+      - orgId: 1
+        uid: {{ . | quote }}
+{{- end }}
 {{- end }}
 {{- end }}

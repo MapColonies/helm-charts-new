@@ -1,8 +1,12 @@
 alerts:
+  # false renders deleteRules for the rules' UIDs instead: Grafana keeps a provisioned rule after
+  # its ConfigMap is gone, so set this to false and deploy to remove the rules (before an uninstall
+  # too).
   enabled: false
   # Team that owns the rules: their alert_team label (which Slack channel they reach), the
   # top-level Grafana folder and the rule UID prefix (<team>-<AlertName>-<target>, at most 40
-  # characters).
+  # characters). Changing it changes the UIDs and Grafana keeps the old rules: first deploy with
+  # enabled: false and the old team, then change the team.
   team: infra
   # Folder under the team folder. The rules land in <team>/<component>, e.g. infra/MinIO.
   # Letters, digits, space, - and _ only. It is also every rule's service label.
