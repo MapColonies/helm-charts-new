@@ -26,7 +26,7 @@
     "charts/blackbox-lib": "0.3.0",
     "charts/blackbox-exporter": "0.1.0",
     "charts/cert-exporter": "1.2.0",
-    "charts/kube-state-metrics": "1.0.0",
+    "charts/kube-state-metrics": "1.1.0",
     "charts/status-page": "1.1.0",
     "charts/postgres-exporter": "1.1.1",
     "charts/minio-monitoring": "1.0.0"

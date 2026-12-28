@@ -5,7 +5,7 @@ description: Wraps the upstream kube-state-metrics chart and provisions its
 annotations:
   domain: infra
 type: application
-version: 1.0.0
+version: 1.1.0
 appVersion: "2.18.0"
 dependencies:
   - name: kube-state-metrics
