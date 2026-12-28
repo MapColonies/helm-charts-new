@@ -14,8 +14,17 @@ rules=$(grep -c '^      - uid: ' "$src/files/alerts/kube-state-metrics.yaml")
 # rule_file: the rendered kube-state-metrics.yaml from a ConfigMap on stdin
 rule_file() { awk '$0 == "  kube-state-metrics.yaml: |" { on = 1; next } on && /^  [^ ]/ { exit } on { print substr($0, 5) }'; }
 
-# 1. off by default, and the dashboards ConfigMap doesn't change when alerts are on
-grep -q 'could not find template' <<<"$(render)" || fail "the alerts ConfigMap must not render by default"
+# 1. off by default: the same ConfigMap and key hold only deleteRules for the rules' UIDs (Grafana
+#    keeps a provisioned rule whose file is gone), following alerts.team; the dashboards ConfigMap
+#    doesn't change when alerts are on
+uids=$(sed -n 's/^      - uid: "__ALERT_TEAM__-\(.*\)"$/\1/p' "$src/files/alerts/kube-state-metrics.yaml")
+for team in infra 3d; do
+  out=$(render --set alerts.team=$team)
+  grep -q '^  name: infra-ksm-alerts$' <<<"$out" || fail "alerts off must render <release>-alerts"
+  grep -q '^    mapcolonies.io/grafana-alerts: "true"$' <<<"$out" || fail "alerts off: the sidecar label is missing"
+  expected=$(printf 'apiVersion: 1\ndeleteRules:\n'; while read -r u; do printf '  - orgId: 1\n    uid: "%s-%s"\n' "$team" "$u"; done <<<"$uids")
+  [ "$(rule_file <<<"$out")" = "$expected" ] || fail "alerts off (team $team) must render only deleteRules for the $rules UIDs"
+done
 dashboards() { helm template infra-ksm "$tmp/kube-state-metrics" --namespace infra-x --show-only templates/dashboards.yaml "$@"; }
 [ "$(dashboards)" = "$(dashboards --set alerts.enabled=true)" ] || fail "alerts.enabled must not change the dashboards"
 

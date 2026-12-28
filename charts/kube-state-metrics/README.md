@@ -41,9 +41,17 @@ target:
 The rules select `exported_namespace`, so they match only through the Prometheus Service scrape
 and only where the exporter watches `prod` and `integration`.
 
+Grafana keeps a provisioned rule after its file is gone. So with `alerts.enabled: false` the
+ConfigMap holds only `deleteRules` for the rules' UIDs, under the same keys:
+
+- **Turning the alerts off:** set `alerts.enabled: false` and deploy. Removing the ConfigMap alone
+  (or uninstalling the release) leaves the rules firing in Grafana; deploy with `false` first.
+- **Changing `alerts.team`:** it changes the UIDs and the folder, and the old rules stay. Deploy
+  with `alerts.enabled: false` and the old team first, then change the team and turn the alerts on.
+
 | Value | Default | Description |
 | --- | --- | --- |
-| `alerts.enabled` | `false` | Render the alerts ConfigMap |
+| `alerts.enabled` | `false` | Render the rules; `false` renders `deleteRules` for their UIDs |
 | `alerts.team` | `infra` | `alert_team` label, top-level folder and UID prefix (`<team>-<AlertName>-<target>`, at most 40 characters) |
 | `alerts.component` | `kube-state-metrics` | Folder under the team folder (`<team>/<component>`) and `service` label |
 | `alerts.teamTitle` | team with a capital first letter | `team` and `effect` annotations |
