@@ -1,0 +1,135 @@
+# Grafana copies of the Prometheus MinIO rules and the S3 TCP rule in site-values
+# infra/prometheus/azure-prod/alerts-values.yaml (group blackbox_alerts), for the MAPCO-10866 parallel
+# run: same expression, for and texts, with $value written as $values.A.Value. Each fires for every
+# series its query returns, like Prometheus: C is is_number($A). Minio-nodes also fires when Prometheus
+# can't scrape MinIO: its only target is MinIO itself, so when MinIO is down the node count is missing,
+# not 0. Both Minio rules share an alert name, so their UIDs end in -nodes and -capacity; the S3 TCP
+# rule shares its name with the SFTP probe rule, so its UID ends in -s3 (ADR 5.4). The capacity rule
+# templates its severity like the Prometheus rule ($$ is a literal $ in provisioned files).
+# Placeholders are filled in by templates/alerts.yaml.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: minio
+    folder: "__FOLDER__"
+    interval: 30s
+    rules:
+      - uid: "__ALERT_TEAM__-Minio-nodes"
+        title: Minio
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: '(minio_cluster_health_nodes_online_count{job="minio-app"} < 1) or (up{job="minio-app"} == 0)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 3m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "MinIO is down: all S3 reads and writes fail (ingestion, exports, logs, traces)"
+        annotations:
+          summary: "Minio is down"
+          description: "Minio is down"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Minio is down"
+          message: "Minio is down"
+          process: "Infra"
+          site_name: "Azure"
+          summary_he: "Minio is down"
+
+      - uid: "__ALERT_TEAM__-Minio-capacity"
+        title: Minio
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'round((minio_cluster_health_capacity_usable_total_bytes{job="minio-app"} - minio_cluster_health_capacity_usable_free_bytes{job="minio-app"}) / minio_cluster_health_capacity_usable_total_bytes{job="minio-app"} * 100, 0.1) > 85'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 3m
+        labels:
+          severity: '{{ if gt $$values.A.Value 90.0 }}critical{{ else }}warning{{ end }}'
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "MinIO storage is filling up: at 99% full it rejects all writes (ingestion, exports, logs, traces)"
+        annotations:
+          summary: "Minio has low free disk space"
+          description: "Disk usage on Minio is at {{ $values.A.Value }}%. Please investigate."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Disk usage on Minio is at {{ $values.A.Value }}%. Please investigate."
+          message: "Minio has low free disk space"
+          process: "Infra"
+          site_name: "Azure"
+          summary_he: "Minio low disk space"
+
+      - uid: "__ALERT_TEAM__-TcpServiceUnavailableAzure-s3"
+        title: TcpServiceUnavailableAzure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'up{job="blackbox-exporter-tcp", instance=~".*s3.mapcolonies.net:9000.*"} == 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 180s
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "The S3 TCP probe isn't scraped: MinIO's availability isn't being checked"
+        annotations:
+          summary: "S3 Azure is unavailable ({{ $labels.instance }})!"
+          description: "S3 Azure is unavailable ({{ $labels.instance }})!"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "S3 Azure is unavailable ({{ $labels.instance }})!"
+          message: "S3 Azure is unavailable ({{ $labels.instance }})!"
+          process: "S3 Object Storage"
+          site_name: "Azure"
+          summary_he: "שירות S3 מנוהל לא זמין"
