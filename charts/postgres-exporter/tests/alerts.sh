@@ -14,8 +14,16 @@ rules=$(grep -c '^      - uid: ' "$src/files/alerts/postgresql.yaml")
 # rule_file: the rendered postgresql.yaml from a ConfigMap on stdin
 rule_file() { awk '$0 == "  postgresql.yaml: |" { on = 1; next } on && /^  [^ ]/ { exit } on { print substr($0, 5) }'; }
 
-# 1. off by default
-grep -q 'could not find template' <<<"$(render)" || fail "the alerts ConfigMap must not render by default"
+# 1. off by default: the same ConfigMap and key hold only deleteRules for the rules' UIDs (Grafana
+#    keeps a provisioned rule whose file is gone), following alerts.team
+uids=$(sed -n 's/^      - uid: "__ALERT_TEAM__-\(.*\)"$/\1/p' "$src/files/alerts/postgresql.yaml")
+for team in infra 3d; do
+  out=$(render --set alerts.team=$team)
+  grep -q '^  name: infra-postgres-exporter-alerts$' <<<"$out" || fail "alerts off must render <release>-alerts"
+  grep -q '^    mapcolonies.io/grafana-alerts: "true"$' <<<"$out" || fail "alerts off: the sidecar label is missing"
+  expected=$(printf 'apiVersion: 1\ndeleteRules:\n'; while read -r u; do printf '  - orgId: 1\n    uid: "%s-%s"\n' "$team" "$u"; done <<<"$uids")
+  [ "$(rule_file <<<"$out")" = "$expected" ] || fail "alerts off (team $team) must render only deleteRules for the $rules UIDs"
+done
 
 # 2. on: one ConfigMap with the sidecar label, every rule in infra/PostgreSQL with alert_team "infra"
 #    and a UID infra-<title>, evaluated every 30s, no placeholder left
