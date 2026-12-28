@@ -1,0 +1,132 @@
+# Grafana copies of the three Prometheus KubeStateMetricsProd rules in site-values
+# infra/prometheus/azure-prod/alerts-values.yaml, for the MAPCO-10866 parallel run: same expression,
+# for and texts. Each fires for every series its query returns, like Prometheus: C is is_number($A).
+# The three rules share an alert name, so their UIDs end in -restarts, -jobs and -pvc (ADR 5.4).
+# Through the Prometheus Service scrape, namespace is the exporter's namespace and
+# exported_namespace the object's. Placeholders are filled in by templates/alerts.yaml.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: kube-state-metrics
+    folder: "__FOLDER__"
+    interval: 30s
+    rules:
+      - uid: "__ALERT_TEAM__-KubeStateMetricsProd-restarts"
+        title: KubeStateMetricsProd
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: '(changes(kube_pod_container_status_restarts_total{exported_namespace=~"prod|integration"}[30m])>3)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "A prod/integration pod keeps restarting: its service is unstable or down"
+        annotations:
+          summary: "{{ $labels.pod }} is in crash loop"
+          description: "{{ $labels.pod }} is in crash loop"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "{{ $labels.pod }} is in crash loop"
+          message: "{{ $labels.pod }} is in crash loop"
+          process: "Infra"
+          site_name: "Azure"
+          summary_he: "{{ $labels.pod }} is in crash loop"
+
+      - uid: "__ALERT_TEAM__-KubeStateMetricsProd-jobs"
+        title: KubeStateMetricsProd
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: '(kube_job_status_failed{exported_namespace=~"integration|prod"} > 0)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "A prod/integration Kubernetes job failed: its task didn't complete"
+        annotations:
+          summary: "{{ $labels.job_name }} job is failing"
+          description: "{{ $labels.job_name }} job is failing"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "{{ $labels.job_name }} job is failing"
+          message: "{{ $labels.job_name }} job is failing"
+          process: "Infra"
+          site_name: "Azure"
+          summary_he: "Job {{ $labels.job_name }} is failing"
+
+      - uid: "__ALERT_TEAM__-KubeStateMetricsProd-pvc"
+        title: KubeStateMetricsProd
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: '(kube_persistentvolumeclaim_status_phase{phase!="Bound",exported_namespace=~"integration|prod"} > 0)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 24h
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "A prod/integration pod can't start: its volume isn't bound"
+        annotations:
+          summary: "{{ $labels.persistentvolumeclaim }} pvc is not bound"
+          description: "{{ $labels.persistentvolumeclaim }} pvc is not bound"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "{{ $labels.persistentvolumeclaim }} pvc is not bound"
+          message: "{{ $labels.persistentvolumeclaim }} pvc is not bound"
+          process: "Infra"
+          site_name: "Azure"
+          summary_he: "pvc {{ $labels.persistentvolumeclaim }} is not bound for 24 hours"
