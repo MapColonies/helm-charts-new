@@ -4,4 +4,4 @@ description: Grafana alert rules for MinIO and the S3 endpoint
 annotations:
   domain: infra
 type: application
-version: 1.0.0
+version: 1.0.1
