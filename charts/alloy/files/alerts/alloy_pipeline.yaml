@@ -5,6 +5,10 @@
 # AlloyMemoryGrowth fires at 80% of the alloy and alloy-logs memory limits from this chart's values.
 # Like Prometheus, each rule fires once per series its query returns: C is is_number($A), not a
 # classic condition, which would reduce the query to one alert without the series' labels.
+# The fifth rule in the group, AlloyLogsDropped (info), isn't copied on purpose: it fires on any
+# too_old drop by loki.process.limit_time, so in prod it fires on every Alloy pod for hours each day,
+# and Alertmanager sends info alerts nowhere. A Grafana copy would post to the team's Slack
+# channel. AlloyPodLogsTooOld (alloy_pod_logs.yaml) alerts on drops while alloy-logs is down.
 apiVersion: 1
 groups:
   - orgId: 1
