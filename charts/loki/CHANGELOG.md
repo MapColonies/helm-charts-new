@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/MapColonies/helm-charts-new/compare/loki-v1.4.0...loki-v1.5.0) (2026-12-29)
+
+
+### 🎉 Features
+
+* **loki:** add Grafana copies of the Prometheus Loki rules (MAPCO-10866) ([#310](https://github.com/MapColonies/helm-charts-new/issues/310)) ([1e6733d](https://github.com/MapColonies/helm-charts-new/commit/1e6733d90799cc28c3d53bf0cbe1bf6d01548499))
+
 ## [1.4.0](https://github.com/MapColonies/helm-charts-new/compare/loki-v1.3.1...loki-v1.4.0) (2026-11-29)
 
 
