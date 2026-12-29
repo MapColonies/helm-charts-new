@@ -120,3 +120,28 @@ dashboards:
   namespace: ""
   # UID of the Grafana Prometheus datasource that scrapes Loki
   prometheusDatasourceUid: prometheus
+
+alerts:
+  # false renders deleteRules for the rules' UIDs instead: Grafana keeps a provisioned rule after
+  # its ConfigMap is gone, so set this to false and deploy to remove the rules (before an uninstall
+  # too).
+  enabled: false
+  # Team that owns the rules: their alert_team label (which Slack channel they reach), the
+  # top-level Grafana folder and the rule UID prefix (<team>-<AlertName>-<target>, at most 40
+  # characters). Changing it changes the UIDs and Grafana keeps the old rules: first deploy with
+  # enabled: false and the old team, then change the team.
+  team: infra
+  # Folder under the team folder. The rules land in <team>/<component>, e.g. infra/Loki, next to
+  # the dashboard. Letters, digits, space, - and _ only. It is also every rule's service label.
+  component: Loki
+  # The team's name for people: every rule's team annotation and its effect annotation,
+  # "Belongs to <teamTitle>". Empty = team with a capital first letter (infra -> Infra).
+  teamTitle: ""
+  # The system and region labels on every rule, for the external alerting system. Empty = use
+  # global.alerting.system / global.alerting.region; no label if those are empty too.
+  # Letters, digits, ., - and _ only.
+  system: ""
+  region: ""
+  # UID of the Grafana Prometheus datasource the rules query: the Prometheus that scrapes Loki and
+  # holds the Prometheus copies of these rules.
+  prometheusDatasourceUid: prometheus

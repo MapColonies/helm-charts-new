@@ -1,0 +1,136 @@
+# Grafana copies of the three Prometheus Loki rules in site-values
+# infra/prometheus/azure-prod/alerts-values.yaml (ServiceUnavailableAzure for Loki and loki.rules), for
+# the MAPCO-10866 parallel run: same expression, for and texts. Each fires for every series its query
+# returns, like Prometheus: C is is_number($A). ServiceUnavailableAzure is used by several
+# Prometheus rules, so its UID ends in -loki (ADR 5.4). The expressions select this release's
+# Loki (__NAMESPACE__ and __INSTANCE__ are the release namespace and name); prod Prometheus
+# scrapes only its own namespace, so ServiceUnavailableAzure's namespace filter changes nothing
+# there. Placeholders are filled in by templates/alerts.yaml.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: loki
+    folder: "__FOLDER__"
+    interval: 30s
+    rules:
+      - uid: "__ALERT_TEAM__-ServiceUnavailableAzure-loki"
+        title: ServiceUnavailableAzure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'up{namespace="__NAMESPACE__", app_kubernetes_io_instance="__INSTANCE__"} == 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 90s
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "A Loki pod is down: some log writes or queries may fail or be slow"
+        annotations:
+          summary: "Loki is down ({{ $labels.app_kubernetes_io_name }})!"
+          description: "Loki is down ({{ $labels.app_kubernetes_io_name }})!"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Loki is down ({{ $labels.app_kubernetes_io_name }})!"
+          message: "Loki is down ({{ $labels.app_kubernetes_io_name }})!"
+          process: "Loki"
+          site_name: "Azure"
+          summary_he: "שירות Loki לא זמין."
+
+      - uid: "__ALERT_TEAM__-LokiIngestionDropped"
+        title: LokiIngestionDropped
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'sum by (namespace, reason) (rate(loki_discarded_samples_total{namespace="__NAMESPACE__", app_kubernetes_io_instance="__INSTANCE__"}[5m])) / scalar(sum(rate(loki_distributor_lines_received_total{namespace="__NAMESPACE__", app_kubernetes_io_instance="__INSTANCE__"}[5m]))) > 0.01'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Some logs are discarded and won't be searchable"
+        annotations:
+          summary: "Loki is discarding more than 1% of incoming logs (reason: {{ $labels.reason }})"
+          description: "Loki is rejecting samples at ingestion. Rejected log lines are permanently lost."
+          runbook: "The reason label points to the cause: rate_limited / per_stream_rate_limit / stream_limit -> limits_config; greater_than_max_sample_age / too_far_behind -> late or replayed logs; line_too_long -> source app. Check Loki write pod logs."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Loki is rejecting samples at ingestion. Rejected log lines are permanently lost."
+          message: "Loki is discarding more than 1% of incoming logs (reason: {{ $labels.reason }})"
+          process: "Loki"
+          site_name: "Azure"
+          summary_he: "Loki משמיט לוגים בקליטה (אובדן מידע)"
+
+      - uid: "__ALERT_TEAM__-LokiRingUnhealthyMember"
+        title: LokiRingUnhealthyMember
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'max by (namespace, name) (loki_ring_members{namespace="__NAMESPACE__", app_kubernetes_io_instance="__INSTANCE__", state="Unhealthy"}) > 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Log writes or queries may fail or return incomplete results"
+        annotations:
+          summary: "Loki {{ $labels.name }} ring has an unhealthy member"
+          description: "A member of the Loki {{ $labels.name }} ring stopped heartbeating without leaving the ring. Some rings (e.g. ingester) block newly started Loki pods from becoming ready until it is removed."
+          runbook: "Port-forward a Loki pod on :3100 and open its ring page - write pod: /ring (ingester), /pattern/ring, /distributor/ring; backend pod: /compactor/ring, /indexgateway/ring, /scheduler/ring. Forget the UNHEALTHY instance if its pod no longer exists."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "A member of the Loki {{ $labels.name }} ring stopped heartbeating without leaving the ring. Some rings (e.g. ingester) block newly started Loki pods from becoming ready until it is removed."
+          message: "Loki {{ $labels.name }} ring has an unhealthy member"
+          process: "Loki"
+          site_name: "Azure"
+          summary_he: "רכיב לא תקין בטבעת {{ $labels.name }} של Loki"
