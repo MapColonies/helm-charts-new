@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/MapColonies/helm-charts-new/compare/alloy-v1.6.0...alloy-v1.7.0) (2026-12-29)
+
+
+### 🎉 Features
+
+* **alloy:** add Grafana copies of the Prometheus alloy-pipeline rules (MAPCO-10866) ([#308](https://github.com/MapColonies/helm-charts-new/issues/308)) ([aa1ce71](https://github.com/MapColonies/helm-charts-new/commit/aa1ce719365a10432cfe936aec89b4e8c324e052))
+
 ## [1.6.0](https://github.com/MapColonies/helm-charts-new/compare/alloy-v1.5.1...alloy-v1.6.0) (2026-12-21)
 
 
