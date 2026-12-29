@@ -11,6 +11,11 @@ summary (tests/alerts.sh checks they match).
 __ALLOY_NAMESPACE__ becomes the release namespace: every query selects only its own Alloy's
 series, so a Prometheus that also scrapes another environment's Alloy (dev's sees prod's) doesn't
 make this Grafana alert about it.
+files/alerts/alloy_pipeline.yaml (Grafana copies of the Prometheus alloy-pipeline rules) renders
+only with alerts.pipeline.enabled: __ALLOY_INSTANCE__ becomes the release name, and the memory limit
+placeholders the alloy and alloy-logs resources.limits.memory (as written, and in bytes). Off, the
+same key holds only deleteRules for its UIDs: Grafana keeps a provisioned rule that only disappears
+from the files.
 */}}
 {{- $team := toString .Values.alerts.team }}
 {{- if not (regexMatch "^[a-z0-9_-]+$" $team) }}
@@ -40,9 +45,30 @@ metadata:
   labels:
     mapcolonies.io/grafana-alerts: "true"
 data:
+{{- $pipeline := (.Values.alerts.pipeline | default dict).enabled }}
 {{- range $path, $_ := .Files.Glob "files/alerts/*.yaml" }}
   {{ base $path }}: |
+{{- if and (eq (base $path) "alloy_pipeline.yaml") (not $pipeline) }}
+    apiVersion: 1
+    deleteRules:
+{{- range regexFindAll "(?m)^ *- uid: __ALERT_TEAM__-[A-Za-z0-9]+$" ($.Files.Get $path) -1 }}
+      - orgId: 1
+        uid: {{ regexReplaceAll "^ *- uid: __ALERT_TEAM__" . $team | quote }}
+{{- end }}
+{{- continue }}
+{{- end }}
 {{- $rules := $.Files.Get $path | replace "__ALERT_TEAM__" $team | replace "__FOLDER__" $folder | replace "__ALLOY_LOGS_STATEFULSET__" (include "alloy-wrapper.podLogsStatefulSet" $) | replace "__ALLOY_NAMESPACE__" $.Release.Namespace | replace "__SERVICE__" $component | replace "__TEAM_TITLE__" $teamTitle }}
+{{- if eq (base $path) "alloy_pipeline.yaml" }}
+{{- $limits := dict }}
+{{- range $workload := list "alloy" "alloy-logs" }}
+{{- $limit := dig "alloy" "resources" "limits" "memory" "" (index $.Values $workload) }}
+{{- if not $limit }}
+{{- fail (printf "alerts.pipeline.enabled needs %s.alloy.resources.limits.memory: AlloyMemoryGrowth fires at 80%% of it" $workload) }}
+{{- end }}
+{{- $_ := set $limits $workload (toString $limit) }}
+{{- end }}
+{{- $rules = $rules | replace "__ALLOY_INSTANCE__" $.Release.Name | replace "__ALLOY_LOGS_MEMORY_LIMIT_BYTES__" (include "alloy-wrapper.bytes" (get $limits "alloy-logs")) | replace "__ALLOY_MEMORY_LIMIT_BYTES__" (include "alloy-wrapper.bytes" $limits.alloy) | replace "__ALLOY_LOGS_MEMORY_LIMIT__" (get $limits "alloy-logs") | replace "__ALLOY_MEMORY_LIMIT__" $limits.alloy }}
+{{- end }}
 {{- range $placeholder, $value := $external }}
 {{- if $value }}
 {{- $rules = replace $placeholder $value $rules }}

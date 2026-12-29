@@ -1,0 +1,233 @@
+# Grafana copies of the Prometheus alloy-pipeline.rules in site-values
+# infra/prometheus/azure-prod/alerts-values.yaml, for the MAPCO-10866 parallel run: same expression,
+# for, severity and texts. Rendered only with alerts.pipeline.enabled; otherwise this file holds
+# deleteRules for the same UIDs (templates/alerts.yaml). __ALLOY_INSTANCE__ is the release name;
+# AlloyMemoryGrowth fires at 80% of the alloy and alloy-logs memory limits from this chart's values.
+# Like Prometheus, each rule fires once per series its query returns: C is is_number($A), not a
+# classic condition, which would reduce the query to one alert without the series' labels.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: alloy_pipeline
+    folder: "__FOLDER__"
+    interval: 30s
+    rules:
+      - uid: __ALERT_TEAM__-AlloyExportFailed
+        title: AlloyExportFailed
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'increase(otelcol_exporter_send_failed_log_records_total{namespace="__ALLOY_NAMESPACE__", app_kubernetes_io_instance="__ALLOY_INSTANCE__"}[5m]) > 0'
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: is_number($A)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Logs from this Alloy pod are lost: it can't send them to Loki"
+        annotations:
+          summary: "Alloy log export failed (Data Loss)"
+          description: "The OTel exporter failed to reach the Loki gateway. Log records are being permanently dropped."
+          runbook: "Check Loki gateway health: oc get pods -n infra-services | grep loki-gateway. Check Alloy exporter logs. Inspect otelcol_exporter_queue_size."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The OTel exporter failed to reach the Loki gateway. Log records are being permanently dropped."
+          message: "Alloy log export failed (Data Loss)"
+          process: "Alloy"
+          site_name: "Azure"
+          summary_he: "כשל בייצוא הלוגים של Alloy (אובדן מידע)"
+
+      - uid: __ALERT_TEAM__-AlloyQueueSaturated
+        title: AlloyQueueSaturated
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'otelcol_exporter_queue_size{namespace="__ALLOY_NAMESPACE__", app_kubernetes_io_instance="__ALLOY_INSTANCE__"} / clamp_min(otelcol_exporter_queue_capacity{namespace="__ALLOY_NAMESPACE__", app_kubernetes_io_instance="__ALLOY_INSTANCE__"}, 1) > 0.8'
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: is_number($A)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Log delivery is delayed; logs are dropped if the queue fills"
+        annotations:
+          summary: "Alloy internal queue is over 80% full"
+          description: "The buffer between Alloy and Loki is saturating. Data loss will begin if the queue fills completely."
+          runbook: "Check Loki ingester/gateway latency in Grafana. Check otelcol_exporter_send_duration_milliseconds. Consider short-term queue_size increase."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "The buffer between Alloy and Loki is saturating. Data loss will begin if the queue fills completely."
+          message: "Alloy internal queue is over 80% full"
+          process: "Alloy"
+          site_name: "Azure"
+          summary_he: "התור הפנימי של Alloy מלא מעל 80%"
+
+      - uid: __ALERT_TEAM__-AlloyMemoryGrowth
+        title: AlloyMemoryGrowth
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'process_resident_memory_bytes{namespace="__ALLOY_NAMESPACE__", app_kubernetes_io_instance="__ALLOY_INSTANCE__", app_kubernetes_io_name="alloy"} > 0.8 * __ALLOY_MEMORY_LIMIT_BYTES__ or process_resident_memory_bytes{namespace="__ALLOY_NAMESPACE__", app_kubernetes_io_instance="__ALLOY_INSTANCE__", app_kubernetes_io_name="alloy-logs"} > 0.8 * __ALLOY_LOGS_MEMORY_LIMIT_BYTES__'
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: is_number($A)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Alloy may be OOM-killed, losing logs and metrics while it restarts"
+        annotations:
+          summary: "Alloy pod memory is critically high"
+          description: "An Alloy process has exceeded 80% of its memory limit (alloy __ALLOY_MEMORY_LIMIT__, alloy-logs __ALLOY_LOGS_MEMORY_LIMIT__). Pod is at risk of OOMKilled."
+          runbook: "Check pod age (if only oldest is firing, likely slow queue drain). If all fire, check go_memstats_heap_inuse_bytes for leak. Mitigation: set GOMEMLIMIT just under the memory limit."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "An Alloy process has exceeded 80% of its memory limit (alloy __ALLOY_MEMORY_LIMIT__, alloy-logs __ALLOY_LOGS_MEMORY_LIMIT__). Pod is at risk of OOMKilled."
+          message: "Alloy pod memory is critically high"
+          process: "Alloy"
+          site_name: "Azure"
+          summary_he: "צריכת הזיכרון של פוד Alloy קריטית"
+
+      - uid: __ALERT_TEAM__-AlloyReceiverRefused
+        title: AlloyReceiverRefused
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'increase(otelcol_receiver_refused_log_records_total{namespace="__ALLOY_NAMESPACE__", app_kubernetes_io_instance="__ALLOY_INSTANCE__"}[5m]) > 0'
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: is_number($A)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "OTLP logs sent to this Alloy pod are rejected and lost"
+        annotations:
+          summary: "Alloy rejected incoming OTLP logs"
+          description: "Applications are attempting to push logs to the Alloy OTLP receiver, but Alloy is refusing the payloads."
+          runbook: "Check Alloy logs for 'bad request' or payload format errors. Verify the applications pushing to port 4318 are sending valid OTLP JSON/gRPC."
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Applications are attempting to push logs to the Alloy OTLP receiver, but Alloy is refusing the payloads."
+          message: "Alloy rejected incoming OTLP logs"
+          process: "Alloy"
+          site_name: "Azure"
+          summary_he: "Alloy מסרב לקבל לוגי OTLP"

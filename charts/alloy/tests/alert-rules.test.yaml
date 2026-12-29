@@ -229,3 +229,79 @@ tests:
         alertname: AlloyPodLogsTooOld
         exp_alerts:
           - exp_labels: {job: k8s-scrape, namespace: infra-services}
+
+  # alloy-pipeline copies (alerts.pipeline.enabled): log export failures, refused OTLP logs, a queue over
+  # 80% and memory over 80% of the limit (alloy 1536Mi = 1610612736 bytes, alloy-logs 1Gi = 1073741824)
+  # fire once their `for` has passed, for this release's pods in this namespace only
+  - interval: 1m
+    input_series:
+      - series: 'otelcol_exporter_send_failed_log_records_total{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",instance="deployment-0"}'
+        values: '0x5 10+10x20'
+      - series: 'otelcol_receiver_refused_log_records_total{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",instance="deployment-0"}'
+        values: '0x5 10+10x20'
+      - series: 'otelcol_exporter_queue_size{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",instance="deployment-0"}'
+        values: '900x25'
+      - series: 'otelcol_exporter_queue_capacity{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",instance="deployment-0"}'
+        values: '1000x25'
+      - series: 'process_resident_memory_bytes{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",app_kubernetes_io_name="alloy",instance="deployment-0"}'
+        values: '1300000000x25'
+      - series: 'process_resident_memory_bytes{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",app_kubernetes_io_name="alloy-logs",instance="statefulset-0"}'
+        values: '858000000x25'
+      # the same signals from another environment's Alloy and from another release don't fire
+      - series: 'otelcol_exporter_send_failed_log_records_total{job="k8s-scrape",namespace="infra-dev",app_kubernetes_io_instance="alloy",instance="deployment-0"}'
+        values: '0+10x25'
+      - series: 'otelcol_receiver_refused_log_records_total{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="other",instance="other-0"}'
+        values: '0+10x25'
+      - series: 'process_resident_memory_bytes{job="k8s-scrape",namespace="infra-dev",app_kubernetes_io_instance="alloy",app_kubernetes_io_name="alloy-logs",instance="statefulset-0"}'
+        values: '1000000000x25'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: AlloyExportFailed
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: AlloyExportFailed
+        exp_alerts:
+          - exp_labels: {job: k8s-scrape, namespace: infra-services, app_kubernetes_io_instance: alloy, instance: deployment-0}
+      - eval_time: 13m
+        alertname: AlloyReceiverRefused
+        exp_alerts:
+          - exp_labels: {job: k8s-scrape, namespace: infra-services, app_kubernetes_io_instance: alloy, instance: deployment-0}
+      - eval_time: 4m
+        alertname: AlloyQueueSaturated
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: AlloyQueueSaturated
+        exp_alerts:
+          - exp_labels: {job: k8s-scrape, namespace: infra-services, app_kubernetes_io_instance: alloy, instance: deployment-0}
+      - eval_time: 9m
+        alertname: AlloyMemoryGrowth
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: AlloyMemoryGrowth
+        exp_alerts:
+          - exp_labels: {job: k8s-scrape, namespace: infra-services, app_kubernetes_io_instance: alloy, app_kubernetes_io_name: alloy, instance: deployment-0}
+
+  # alloy-logs memory over 80% of its 1Gi limit fires; a quiet pipeline doesn't
+  - interval: 1m
+    input_series:
+      - series: 'process_resident_memory_bytes{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",app_kubernetes_io_name="alloy-logs",instance="statefulset-0"}'
+        values: '860000000x25'
+      - series: 'process_resident_memory_bytes{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",app_kubernetes_io_name="alloy",instance="deployment-0"}'
+        values: '1288000000x25'
+      - series: 'otelcol_exporter_send_failed_log_records_total{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",instance="deployment-0"}'
+        values: '5x25'
+      - series: 'otelcol_exporter_queue_size{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",instance="deployment-0"}'
+        values: '800x25'
+      - series: 'otelcol_exporter_queue_capacity{job="k8s-scrape",namespace="infra-services",app_kubernetes_io_instance="alloy",instance="deployment-0"}'
+        values: '1000x25'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: AlloyMemoryGrowth
+        exp_alerts:
+          - exp_labels: {job: k8s-scrape, namespace: infra-services, app_kubernetes_io_instance: alloy, app_kubernetes_io_name: alloy-logs, instance: statefulset-0}
+      - eval_time: 15m
+        alertname: AlloyExportFailed
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: AlloyQueueSaturated
+        exp_alerts: []
