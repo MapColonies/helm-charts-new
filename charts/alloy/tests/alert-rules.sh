@@ -12,13 +12,16 @@ source "$(dirname "$0")/lib.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-alerts=$(render --namespace infra-services | yq 'select(.kind == "ConfigMap" and .metadata.name == "alloy-alerts") | .data')
+# With the alloy-pipeline copies on, at prod's memory limits (alloy 1536Mi, alloy-logs 1Gi)
+alerts=$(render --namespace infra-services --set alerts.pipeline.enabled=true \
+  --set alloy.alloy.resources.limits.memory=1536Mi --set alloy-logs.alloy.resources.limits.memory=1Gi | yq 'select(.kind == "ConfigMap" and .metadata.name == "alloy-alerts") | .data')
 {
   printf '%s\n' 'groups:' '  - name: alloy' '    rules:'
   for file in $(yq 'keys | .[]' <<<"$alerts"); do
-    # Only refId A becomes the Prometheus rule, so every rule's condition must be C: last(A) > 0
-    bad=$(F=$file yq '.[env(F)]' <<<"$alerts" | yq '.groups[].rules[] | select(.condition != "C" or ([.data[] | select(.refId == "C") | .model | select(.type == "classic_conditions" and (.conditions | length) == 1 and .conditions[0].evaluator.type == "gt" and (.conditions[0].evaluator.params | length) == 1 and .conditions[0].evaluator.params[0] == 0 and (.conditions[0].query.params | length) == 1 and .conditions[0].query.params[0] == "A" and .conditions[0].reducer.type == "last")] | length) != 1) | .title')
-    [[ -z $bad ]] || fail "rules whose condition isn't last(A) > 0, which promtool can't check: $bad"
+    # Only refId A becomes the Prometheus rule, so every rule's condition must be C: last(A) > 0, or
+    # is_number($A) (fires for every series A returns, like a Prometheus rule)
+    bad=$(F=$file yq '.[env(F)]' <<<"$alerts" | yq '.groups[].rules[] | select(.condition != "C" or ([.data[] | select(.refId == "C") | .model | select((.type == "classic_conditions" and (.conditions | length) == 1 and .conditions[0].evaluator.type == "gt" and (.conditions[0].evaluator.params | length) == 1 and .conditions[0].evaluator.params[0] == 0 and (.conditions[0].query.params | length) == 1 and .conditions[0].query.params[0] == "A" and .conditions[0].reducer.type == "last") or (.type == "math" and .expression == "is_number($A)"))] | length) != 1) | .title')
+    [[ -z $bad ]] || fail "rules whose condition isn't last(A) > 0 or is_number($A), which promtool can't check: $bad"
     F=$file yq '.[env(F)]' <<<"$alerts" \
       | yq -N '.groups[].rules[] | [{"alert": .title, "expr": (.data[] | select(.refId == "A") | .model.expr), "for": .for}]'
   done | sed 's/^/      /'

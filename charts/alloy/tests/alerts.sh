@@ -6,10 +6,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-render() { helm template infra-alloy . --show-only templates/alerts.yaml "$@"; }
+# The checks below run with the alloy-pipeline copies on (section 6 checks them on and off); they
+# need both memory limits.
+pipeline=(--set alerts.pipeline.enabled=true --set alloy.alloy.resources.limits.memory=1536Mi --set alloy-logs.alloy.resources.limits.memory=1Gi)
+render_off() { helm template infra-alloy . --show-only templates/alerts.yaml "$@"; }
+render() { render_off "${pipeline[@]}" "$@"; }
 fail() { echo "FAIL: $1" >&2; exit 1; }
 files=$(ls files/alerts/*.yaml | wc -l | tr -d ' ')
-rules=$(grep -c '__ALERT_TEAM__' files/alerts/*.yaml | awk -F: '{n+=$2} END{print n}')
+rules=$(grep -c 'alert_team: "__ALERT_TEAM__"' files/alerts/*.yaml | awk -F: '{n+=$2} END{print n}')
 
 # 1. defaults: every file in infra/Alloy, every rule alert_team "infra", no placeholder left
 out=$(render)
@@ -90,6 +94,44 @@ done
 # A leading or trailing space would make a second folder that looks like the first one.
 for component in 'My "Alloy"' 'a:b' ' Alloy' 'Alloy '; do
   if render --set "alerts.component=$component" >/dev/null 2>&1; then fail "render must fail with alerts.component=$component"; fi
+done
+
+# 6. the alloy-pipeline copies (files/alerts/alloy_pipeline.yaml)
+# pipeline_file: the rendered alloy_pipeline.yaml from a ConfigMap on stdin
+pipeline_file() { awk '$0 == "  alloy_pipeline.yaml: |" { on = 1; next } on && /^  [^ ]/ { exit } on { print substr($0, 5) }'; }
+names=$(sed -n 's/^      - uid: __ALERT_TEAM__-\(.*\)$/\1/p' files/alerts/alloy_pipeline.yaml)
+[ "$(xargs <<<"$names")" = "AlloyExportFailed AlloyQueueSaturated AlloyMemoryGrowth AlloyReceiverRefused" ] \
+  || fail "alloy_pipeline.yaml must hold the 4 alloy-pipeline copies, got: $(xargs <<<"$names")"
+# off by default: the same key holds only deleteRules for the 4 UIDs, following alerts.team; no other file changes
+for team in infra raster; do
+  expected=$(printf 'apiVersion: 1\ndeleteRules:\n'; while read -r n; do printf '  - orgId: 1\n    uid: "%s-%s"\n' "$team" "$n"; done <<<"$names")
+  [ "$(render_off --set alerts.team=$team | pipeline_file)" = "$expected" ] || fail "pipeline off (team $team) must render only deleteRules for the 4 UIDs"
+done
+[ "$(render_off | awk '$0 == "  alloy_pipeline.yaml: |" { skip = 1; next } skip && /^  [^ ]/ { skip = 0 } !skip')" = \
+  "$(render | awk '$0 == "  alloy_pipeline.yaml: |" { skip = 1; next } skip && /^  [^ ]/ { skip = 0 } !skip')" ] \
+  || fail "alerts.pipeline.enabled must change only alloy_pipeline.yaml"
+# on: UIDs <team>-<AlertName>, 30s like Prometheus, the release name as app_kubernetes_io_instance,
+# AlloyMemoryGrowth at 80% of each limit (in bytes) with the limits named in its texts
+file=$(render --namespace infra-dev | pipeline_file)
+[ "$(sed -n 's/^      - uid: //p' <<<"$file" | xargs)" = "$(sed 's/^/infra-/' <<<"$names" | xargs)" ] || fail "pipeline UIDs must be infra-<AlertName>"
+[ "$(sed -n 's/^        title: //p' <<<"$file" | xargs)" = "$(xargs <<<"$names")" ] || fail "pipeline titles must be the Prometheus alert names"
+grep -q '^    name: alloy_pipeline$' <<<"$file" && grep -q '^    interval: 30s$' <<<"$file" || fail "pipeline group must be alloy_pipeline, every 30s"
+[ "$(grep -c 'app_kubernetes_io_instance="infra-alloy"' <<<"$file")" = 4 ] || fail "every pipeline query must select the release name as app_kubernetes_io_instance"
+grep -qF 'app_kubernetes_io_name="alloy"} > 0.8 * 1610612736 or ' <<<"$file" || fail "AlloyMemoryGrowth must fire at 80% of the alloy limit (1536Mi)"
+grep -qF "app_kubernetes_io_name=\"alloy-logs\"} > 0.8 * 1073741824'" <<<"$file" || fail "AlloyMemoryGrowth must fire at 80% of the alloy-logs limit (1Gi)"
+[ "$(grep -c '(alloy 1536Mi, alloy-logs 1Gi)' <<<"$file")" = 2 ] || fail "AlloyMemoryGrowth description and event must name both limits"
+[ "$(sed -n 's/^          severity: //p' <<<"$file" | xargs)" = "critical warning warning warning" ] || fail "pipeline severities must match Prometheus"
+# one alert per series, like Prometheus: a classic condition would reduce each query to one unlabelled alert
+[ "$(grep -c '^              expression: is_number(\$A)$' <<<"$file")" = 4 ] && ! grep -q 'classic_conditions' <<<"$file" \
+  || fail "every pipeline rule's condition must be is_number(\$A)"
+grep -qF "alloy-logs\"} > 0.8 * 805306368'" <<<"$(render_off --set alerts.pipeline.enabled=true --set alloy.alloy.resources.limits.memory=1536Mi --set alloy-logs.alloy.resources.limits.memory=768Mi | pipeline_file)" \
+  || fail "the alloy-logs threshold must follow its limit (768Mi)"
+# a missing limit fails the render
+for workload in alloy alloy-logs; do
+  other=$([ $workload = alloy ] && echo alloy-logs || echo alloy)
+  if render_off --set alerts.pipeline.enabled=true --set "$other.alloy.resources.limits.memory=1Gi" --set "$workload.alloy.resources.limits.memory=" >/dev/null 2>&1; then
+    fail "alerts.pipeline.enabled without $workload.alloy.resources.limits.memory must fail the render"
+  fi
 done
 
 echo "OK"
