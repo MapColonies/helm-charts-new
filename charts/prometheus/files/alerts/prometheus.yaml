@@ -6,8 +6,11 @@
 # so its UID ends in -prometheus (ADR 5.4). The rules query the Prometheus they watch: while it is
 # down they can't evaluate and go to the Error state (execErrState), which Grafana sends as a
 # DatasourceError alert with the rule's labels (rulename is the rule's title) instead of firing.
+# PrometheusTSDBCompactionFailed keeps its last state instead (KeepLast): with for 0s, one failed
+# evaluation, such as during a Prometheus restart, would send that alert at once.
 # PrometheusStorageFull watches the PVC in prometheus.server.persistentVolume.existingClaim, in the
-# release namespace. Placeholders are filled in by templates/alerts.yaml.
+# release namespace: exported_namespace is the PVC's namespace, namespace is kube-state-metrics' own
+# (the Prometheus rule filters on namespace). Placeholders are filled in by templates/alerts.yaml.
 apiVersion: 1
 groups:
   - orgId: 1
@@ -106,7 +109,7 @@ groups:
             datasourceUid: "__DATASOURCE_UID__"
             model:
               refId: A
-              expr: 'prometheus_tsdb_storage_blocks_bytes / on() kube_persistentvolumeclaim_resource_requests_storage_bytes{persistentvolumeclaim="__STORAGE_PVC__", job="k8s-svc-scrape", namespace="__NAMESPACE__"} > 0.85'
+              expr: 'prometheus_tsdb_storage_blocks_bytes / on() kube_persistentvolumeclaim_resource_requests_storage_bytes{persistentvolumeclaim="__STORAGE_PVC__", job="k8s-svc-scrape", exported_namespace="__NAMESPACE__"} > 0.85'
               instant: true
           - refId: C
             datasourceUid: __expr__
@@ -263,7 +266,7 @@ groups:
               type: math
               expression: is_number($A)
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         labels:
           severity: critical

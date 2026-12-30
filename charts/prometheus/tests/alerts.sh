@@ -71,7 +71,7 @@ for r in rules:
     e = q["model"]["expr"]
     # PrometheusStorageFull watches the chart's PVC in the release namespace, and its texts name it
     if r["title"] == "PrometheusStorageFull":
-        assert 'persistentvolumeclaim="infra-prometheus-storage", job="k8s-svc-scrape", namespace="infra-x"' in e, e
+        assert 'persistentvolumeclaim="infra-prometheus-storage", job="k8s-svc-scrape", exported_namespace="infra-x"' in e, e
         assert all("infra-prometheus-storage" in a[k] for k in ("summary", "description", "summary_he")), a
     else:
         assert "namespace=" not in e and "infra-prometheus-storage" not in e, e
@@ -79,7 +79,9 @@ for r in rules:
     # noDataState OK the copy would then go silent, so its expression must be inlined
     assert not re.search(r"[A-Za-z_]+:[A-Za-z_:]+", q["model"]["expr"]), r["uid"] + " reads a recording rule"
     assert c["model"] == {"refId": "C", "type": "math", "expression": "is_number($A)"}, c
-    assert r["condition"] == "C" and r["noDataState"] == "OK" and r["execErrState"] == "Error"
+    assert r["condition"] == "C" and r["noDataState"] == "OK", r
+    # with for 0s, Error would alert on a single failed evaluation (a Prometheus restart)
+    assert r["execErrState"] == ("KeepLast" if r["for"] == "0s" else "Error"), (r["uid"], r["execErrState"])
 EOF
 grep -q '__[A-Z][A-Z_]*__' <<<"$file" && fail "a placeholder was not replaced"
 # Grafana expands $ everywhere except annotations and query models; the guard rejects it elsewhere
@@ -104,7 +106,7 @@ grep -q '^        folder: "3d/Prometheus"$' <<<"$out" || fail "the folder must f
 #     with alerts on
 out=$(helm template prom-2 "$tmp/prometheus" --namespace mon --show-only templates/alerts.yaml --set alerts.enabled=true \
   --set prometheus.server.persistentVolume.existingClaim=prom-data)
-grep -q 'persistentvolumeclaim="prom-data", job="k8s-svc-scrape", namespace="mon"' <<<"$out" || fail "PrometheusStorageFull must follow the release namespace and existingClaim"
+grep -q 'persistentvolumeclaim="prom-data", job="k8s-svc-scrape", exported_namespace="mon"' <<<"$out" || fail "PrometheusStorageFull must follow the release namespace and existingClaim"
 [ "$(grep -c 'prom-data' <<<"$out")" = 6 ] || fail "the PVC name must be in the expression and in the 5 texts that name it"
 grep -q 'infra-x\|infra-prometheus-storage' <<<"$out" && fail "the default namespace or PVC is left in the rules"
 render --set alerts.enabled=true --set prometheus.server.persistentVolume.existingClaim= >/dev/null && fail "alerts on without existingClaim must fail the render"
