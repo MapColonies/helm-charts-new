@@ -61,21 +61,10 @@ templates:
       {{- end }}
   - orgId: 1
     name: team_notification
-    # Message layout for the regular <team>-alerts contact points, based on Grafana's default
-    # message (default.message and __text_alert_list in grafana/alerting
-    # templates/default_template.go). Differences:
-    # - The external alerting system's fields are left out: the labels system, region and service,
-    #   and the annotations team, effect, event and message. They are for that system, and event
-    #   and message repeat description and summary.
-    # - Each alert starts with its summary: Slack folds a long message after a few lines.
-    #   A DatasourceError alert has the rule's summary too ("Minio is down"), but only the query
-    #   failed, so it says that instead.
-    # - No "Value: A=10.001, C=1" line: the numbers have no unit, and C is the rule's condition,
-    #   1 for every firing alert. A rule whose number matters writes it, with its unit, in its text.
-    # - No bold: Slack writes it *so* and Teams **so**, and both use this template.
-    # The title is Grafana's default.title (__subject in the same file), whose "(...)" lists the
-    # common labels that aren't group labels, minus the same three labels and impact, a sentence.
-    # Not run through Helm tpl: the braces are Grafana's.
+    # Layout for the regular <team>-alerts contact points: Grafana's default message and title, with
+    # each alert's summary first and without the external alerting system's fields and the raw query
+    # values (they have no unit: write a number that matters in the rule's text). No bold, because
+    # Slack and Teams write it differently. Not run through Helm tpl: the braces are Grafana's.
     template: |
       {{ define "team_notification.title" }}[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ if gt (.Alerts.Resolved | len) 0 }}, RESOLVED:{{ .Alerts.Resolved | len }}{{ end }}{{ end }}] {{ .GroupLabels.SortedPairs.Values | join " " }} {{ with (.CommonLabels.Remove .GroupLabels.Names).Remove (stringSlice "system" "region" "service" "impact") }}{{ if . }}({{ .Values | join " " }}){{ end }}{{ end }}{{ end }}
 
