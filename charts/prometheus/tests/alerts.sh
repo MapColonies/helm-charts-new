@@ -62,6 +62,8 @@ for r in rules:
     assert a["team"] == "Infra" and a["effect"] == "Belongs to Infra", a
     assert a["message"] == a["summary"] and a["event"] == a.get("description", a["summary"]), r["uid"]
     assert "service_name" not in a, "Grafana rules carry no service_name"
+    if r["title"] == "PrometheusSlowScrape":
+        assert '{{ with $values.A }}took {{ printf "%.1f" .Value }}s{{ else }}not measured{{ end }}' in a["summary"], "the text must give the measured seconds (none when the query fails): the Slack message has no value line"
     if r["title"] in process:
         assert a["process"] == process[r["title"]] and a["site_name"] == "Azure" and a["summary_he"], a
     else:

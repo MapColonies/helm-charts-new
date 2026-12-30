@@ -1,8 +1,8 @@
 # Grafana copies of the eight Prometheus self-monitoring rules in site-values
 # infra/prometheus/azure-prod/alerts-values.yaml (ServiceUnavailableAzure for Prometheus and the
 # Prometheus* rules), for the MAPCO-10866 parallel run: same expression, for, severity and texts
-# (each rule keeps the annotations it has there). Each fires for every series its query returns,
-# like Prometheus: C is is_number($A). ServiceUnavailableAzure is used by several Prometheus rules,
+# (each rule keeps the annotations it has there, except that PrometheusSlowScrape's text gives the
+# measured seconds). Each fires for every series its query returns, like Prometheus: C is is_number($A). ServiceUnavailableAzure is used by several Prometheus rules,
 # so its UID ends in -prometheus (ADR 5.4). The rules query the Prometheus they watch: while it is
 # down they can't evaluate and go to the Error state (execErrState), which Grafana sends as a
 # DatasourceError alert with the rule's labels (rulename is the rule's title) instead of firing.
@@ -312,8 +312,8 @@ groups:
           region: "__REGION__"
           impact: "Metrics from this target may be missing (scrapes near the timeout)"
         annotations:
-          summary: "Scrape of {{ $labels.job }}/{{ $labels.instance }} taking >8s (timeout is 10s)"
+          summary: "Scrape of {{ $labels.job }}/{{ $labels.instance }} {{ with $values.A }}took {{ printf \"%.1f\" .Value }}s{{ else }}not measured{{ end }} (alert above 8s, timeout 10s)"
           team: "__TEAM_TITLE__"
           effect: "Belongs to __TEAM_TITLE__"
-          event: "Scrape of {{ $labels.job }}/{{ $labels.instance }} taking >8s (timeout is 10s)"
-          message: "Scrape of {{ $labels.job }}/{{ $labels.instance }} taking >8s (timeout is 10s)"
+          event: "Scrape of {{ $labels.job }}/{{ $labels.instance }} {{ with $values.A }}took {{ printf \"%.1f\" .Value }}s{{ else }}not measured{{ end }} (alert above 8s, timeout 10s)"
+          message: "Scrape of {{ $labels.job }}/{{ $labels.instance }} {{ with $values.A }}took {{ printf \"%.1f\" .Value }}s{{ else }}not measured{{ end }} (alert above 8s, timeout 10s)"
