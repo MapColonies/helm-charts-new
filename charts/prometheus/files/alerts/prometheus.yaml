@@ -1,0 +1,319 @@
+# Grafana copies of the eight Prometheus self-monitoring rules in site-values
+# infra/prometheus/azure-prod/alerts-values.yaml (ServiceUnavailableAzure for Prometheus and the
+# Prometheus* rules), for the MAPCO-10866 parallel run: same expression, for, severity and texts
+# (each rule keeps the annotations it has there). Each fires for every series its query returns,
+# like Prometheus: C is is_number($A). ServiceUnavailableAzure is used by several Prometheus rules,
+# so its UID ends in -prometheus (ADR 5.4). The rules query the Prometheus they watch: while it is
+# down they can't evaluate and go to the Error state (execErrState), which Grafana sends as a
+# DatasourceError alert with the rule's labels (rulename is the rule's title) instead of firing.
+# PrometheusTSDBCompactionFailed keeps its last state instead (KeepLast): with for 0s, one failed
+# evaluation, such as during a Prometheus restart, would send that alert at once.
+# PrometheusStorageFull watches the PVC in prometheus.server.persistentVolume.existingClaim, in the
+# release namespace: exported_namespace is the PVC's namespace, namespace is kube-state-metrics' own
+# (the Prometheus rule filters on namespace). Placeholders are filled in by templates/alerts.yaml.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: prometheus
+    folder: "__FOLDER__"
+    interval: 30s
+    rules:
+      - uid: "__ALERT_TEAM__-ServiceUnavailableAzure-prometheus"
+        title: ServiceUnavailableAzure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'up{job="prometheus"} == 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 90s
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Prometheus can't scrape itself: its own health isn't monitored"
+        annotations:
+          summary: "Prometheus is down!"
+          description: "Prometheus is down!"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Prometheus is down!"
+          message: "Prometheus is down!"
+          process: "Prometheus"
+          site_name: "Azure"
+          summary_he: "Prometheus is down"
+
+      - uid: "__ALERT_TEAM__-PrometheusWALCorruption"
+        title: PrometheusWALCorruption
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'increase(prometheus_tsdb_wal_corruptions_total[5m]) > 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 90s
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Recent metrics may be lost and Prometheus may fail to restart"
+        annotations:
+          summary: "Prometheus WAL corruption detected!"
+          description: "Prometheus WAL corruption detected!"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Prometheus WAL corruption detected!"
+          message: "Prometheus WAL corruption detected!"
+          process: "Prometheus"
+          site_name: "Azure"
+          summary_he: "Prometheus WAL corruption detected!"
+
+      - uid: "__ALERT_TEAM__-PrometheusStorageFull"
+        title: PrometheusStorageFull
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'prometheus_tsdb_storage_blocks_bytes / on() kube_persistentvolumeclaim_resource_requests_storage_bytes{persistentvolumeclaim="__STORAGE_PVC__", job="k8s-svc-scrape", exported_namespace="__NAMESPACE__"} > 0.85'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "When the Prometheus disk fills, metrics and alerts stop"
+        annotations:
+          summary: "Prometheus PVC __STORAGE_PVC__  TSDB is using more than 85% of PVC storage"
+          description: "__STORAGE_PVC__ pvc is almost full"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "__STORAGE_PVC__ pvc is almost full"
+          message: "Prometheus PVC __STORAGE_PVC__  TSDB is using more than 85% of PVC storage"
+          process: "Infra"
+          site_name: "Azure"
+          summary_he: "Prometheus PVC __STORAGE_PVC__ TSDB is using more than 85% of PVC storage"
+
+      - uid: "__ALERT_TEAM__-PrometheusTargetDown"
+        title: PrometheusTargetDown
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'up{job="prometheus"} == 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Prometheus can't scrape itself: its own health isn't monitored"
+        annotations:
+          summary: "Target {{ $labels.job }}/{{ $labels.instance }} is down for 5 min"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Target {{ $labels.job }}/{{ $labels.instance }} is down for 5 min"
+          message: "Target {{ $labels.job }}/{{ $labels.instance }} is down for 5 min"
+
+      - uid: "__ALERT_TEAM__-PrometheusConfigReloadFailed"
+        title: PrometheusConfigReloadFailed
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'prometheus_config_last_reload_successful == 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "New scrape and alert rule changes aren't applied (the old config keeps running)"
+        annotations:
+          summary: "Prometheus config reload failed — new scrape/alert config not applied"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Prometheus config reload failed — new scrape/alert config not applied"
+          message: "Prometheus config reload failed — new scrape/alert config not applied"
+
+      - uid: "__ALERT_TEAM__-PrometheusRuleEvaluationSlow"
+        title: PrometheusRuleEvaluationSlow
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'prometheus_rule_group_last_duration_seconds > 25'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Alerts may be evaluated late or skipped"
+        annotations:
+          summary: "Rule group {{ $labels.rule_group }} evaluation >25s (interval is 30s)"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Rule group {{ $labels.rule_group }} evaluation >25s (interval is 30s)"
+          message: "Rule group {{ $labels.rule_group }} evaluation >25s (interval is 30s)"
+
+      - uid: "__ALERT_TEAM__-PrometheusTSDBCompactionFailed"
+        title: PrometheusTSDBCompactionFailed
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'increase(prometheus_tsdb_compactions_failed_total[1h]) > 0'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: KeepLast
+        for: 0s
+        labels:
+          severity: critical
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Prometheus disk use grows and queries slow down; may lead to data loss"
+        annotations:
+          summary: "Prometheus TSDB compaction failed"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Prometheus TSDB compaction failed"
+          message: "Prometheus TSDB compaction failed"
+
+      - uid: "__ALERT_TEAM__-PrometheusSlowScrape"
+        title: PrometheusSlowScrape
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__DATASOURCE_UID__"
+            model:
+              refId: A
+              expr: 'scrape_duration_seconds > 8'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: is_number($A)
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          alert_team: "__ALERT_TEAM__"
+          service: "__SERVICE__"
+          system: "__SYSTEM__"
+          region: "__REGION__"
+          impact: "Metrics from this target may be missing (scrapes near the timeout)"
+        annotations:
+          summary: "Scrape of {{ $labels.job }}/{{ $labels.instance }} taking >8s (timeout is 10s)"
+          team: "__TEAM_TITLE__"
+          effect: "Belongs to __TEAM_TITLE__"
+          event: "Scrape of {{ $labels.job }}/{{ $labels.instance }} taking >8s (timeout is 10s)"
+          message: "Scrape of {{ $labels.job }}/{{ $labels.instance }} taking >8s (timeout is 10s)"
