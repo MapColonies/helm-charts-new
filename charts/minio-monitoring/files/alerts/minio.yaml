@@ -5,7 +5,8 @@
 # can't scrape MinIO: its only target is MinIO itself, so when MinIO is down the node count is missing,
 # not 0. Both Minio rules share an alert name, so their UIDs end in -nodes and -capacity; the S3 TCP
 # rule shares its name with the SFTP probe rule, so its UID ends in -s3 (ADR 5.4). The capacity rule
-# templates its severity like the Prometheus rule ($$ is a literal $ in provisioned files).
+# templates its severity like the Prometheus rule ($$ is a literal $ in provisioned files); without
+# "and $$values.A" the label would be the template's own text when the query fails (DatasourceError).
 # Placeholders are filled in by templates/alerts.yaml.
 apiVersion: 1
 groups:
@@ -77,7 +78,7 @@ groups:
         execErrState: Error
         for: 3m
         labels:
-          severity: '{{ if gt $$values.A.Value 90.0 }}critical{{ else }}warning{{ end }}'
+          severity: '{{ if and $$values.A (gt $$values.A.Value 90.0) }}critical{{ else }}warning{{ end }}'
           alert_team: "__ALERT_TEAM__"
           service: "__SERVICE__"
           system: "__SYSTEM__"
