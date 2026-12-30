@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/MapColonies/helm-charts-new/compare/prometheus-v1.4.0...prometheus-v1.4.1) (2026-12-30)
+
+
+### 🐛 Bug Fixes
+
+* **prometheus:** give the measured seconds in the PrometheusSlowScrape text (MAPCO-10866) ([#320](https://github.com/MapColonies/helm-charts-new/issues/320)) ([aaa9e38](https://github.com/MapColonies/helm-charts-new/commit/aaa9e38180d756693e8b950b5150bfac252a5feb))
+
 ## [1.4.0](https://github.com/MapColonies/helm-charts-new/compare/prometheus-v1.3.0...prometheus-v1.4.0) (2026-12-30)
 
 
