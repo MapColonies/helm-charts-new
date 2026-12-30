@@ -68,9 +68,10 @@ templates:
     #   and the annotations team, effect, event and message. They are for that system, and event
     #   and message repeat description and summary.
     # - Each alert starts with its summary: Slack folds a long message after a few lines.
-    # - Value shows what the query measured, rounded, and not C, the rule's condition, which is 1
-    #   for every firing alert. The refId is written only when there are several values. Rules with
-    #   classic_conditions have their value in C0, so only the exact name C is skipped.
+    #   A DatasourceError alert has the rule's summary too ("Minio is down"), but only the query
+    #   failed, so it says that instead.
+    # - No "Value: A=10.001, C=1" line: the numbers have no unit, and C is the rule's condition,
+    #   1 for every firing alert. A rule whose number matters writes it, with its unit, in its text.
     # - No bold: Slack writes it *so* and Teams **so**, and both use this template.
     # The title is Grafana's default.title (__subject in the same file), whose "(...)" lists the
     # common labels that aren't group labels, minus the same three labels and impact, a sentence.
@@ -85,8 +86,9 @@ templates:
       {{ template "team_notification.alert_list" .Alerts.Resolved }}{{ end }}{{ end }}
 
       {{ define "team_notification.alert_list" }}{{ range . }}
-      {{ with .Annotations.summary }}{{ . }}
-      {{ end }}{{ template "team_notification.value" . }}Labels:
+      {{ if eq .Labels.alertname "DatasourceError" }}Can't check the rule {{ .Labels.rulename }}: its query failed
+      {{ else }}{{ with .Annotations.summary }}{{ . }}
+      {{ end }}{{ end }}Labels:
       {{ range .Labels.SortedPairs }}{{ if not (match "^(system|region|service)$" .Name) }} - {{ .Name }} = {{ .Value }}
       {{ end }}{{ end }}{{ with .Annotations.Remove (stringSlice "summary" "team" "effect" "event" "message") }}Annotations:
       {{ range .SortedPairs }} - {{ .Name }} = {{ .Value }}
@@ -95,6 +97,3 @@ templates:
       {{ end }}{{ if gt (len .DashboardURL) 0 }}Dashboard: {{ .DashboardURL }}
       {{ end }}{{ if gt (len .PanelURL) 0 }}Panel: {{ .PanelURL }}
       {{ end }}{{ end }}{{ end }}
-
-      {{ define "team_notification.value" }}{{ $one := false }}{{ $many := false }}{{ range $ref, $v := .Values }}{{ if ne $ref "C" }}{{ $many = $one }}{{ $one = true }}{{ end }}{{ end }}{{ if $one }}Value: {{ $sep := "" }}{{ range $ref, $v := .Values }}{{ if ne $ref "C" }}{{ $sep }}{{ if $many }}{{ $ref }}={{ end }}{{ if ge $v 1000.0 }}{{ printf "%.0f" $v }}{{ else }}{{ printf "%.4g" $v }}{{ end }}{{ $sep = ", " }}{{ end }}{{ end }}
-      {{ end }}{{ end }}
