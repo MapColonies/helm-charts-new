@@ -12,7 +12,7 @@ Per team, three contact points on the same webhook (`${<TEAM>_WEBHOOK}`), and a 
 | --- | --- | --- |
 | `notify_resolved="false"` and any `alert_group` | `<team>-alerts-digest` | one digest per team and `alert_group`: grouped by `[alert_team, alert_group]`, first after 1m, follow-ups at most every 5m, repeated after 12h; no "resolved" message |
 | `notify_resolved="false"` | `<team>-alerts-no-resolve` | one message per alert (`group_by: ['...']`); no "resolved" message |
-| anything else | `<team>-alerts` | Grafana's default layout without the external alerting fields (`team_notification`), with "resolved" messages |
+| anything else | `<team>-alerts` | Grafana's default layout with the summary first and without the external alerting fields (`team_notification`), with "resolved" messages |
 
 Alerts labelled `silent: "true"` never reach these routes: see [Silent alerts](#silent-alerts).
 
@@ -20,7 +20,9 @@ Message layouts (`files/notification-templates.yaml`, set on Slack and Teams rec
 
 - `team_notification`: Grafana's default message, minus the fields for the external alerting
   system (labels `system`, `region`, `service`; annotations `team`, `effect`, `event`,
-  `message`), and Grafana's default title without those three labels.
+  `message`). Each alert starts with its `summary`, and `Value` shows only what the query
+  measured, not `C`, the rule's condition. The title is Grafana's default title without those
+  three labels and `impact`.
 - `no_resolve_notification`: per alert, `description`, then every other annotation as
   `Name: value` (except `digest_*` and `team`, `effect`, `event`, `message`), and its Silence link.
 - `digest_notification`: title from the first alert's `digest_title` annotation (else its

@@ -61,31 +61,40 @@ templates:
       {{- end }}
   - orgId: 1
     name: team_notification
-    # Message layout for the regular <team>-alerts contact points: Grafana's default message
-    # (default.message and __text_alert_list in grafana/alerting templates/default_template.go),
-    # except that the external alerting system's fields are left out: the labels system, region
-    # and service, and the annotations team, effect, event and message. They are for that system,
-    # and event and message repeat description and summary. Everything else stays as Grafana
-    # writes it. The title is Grafana's default.title (__subject in the same file), whose
-    # "(...)" lists the common labels that aren't group labels, minus the same three labels.
+    # Message layout for the regular <team>-alerts contact points, based on Grafana's default
+    # message (default.message and __text_alert_list in grafana/alerting
+    # templates/default_template.go). Differences:
+    # - The external alerting system's fields are left out: the labels system, region and service,
+    #   and the annotations team, effect, event and message. They are for that system, and event
+    #   and message repeat description and summary.
+    # - Each alert starts with its summary: Slack folds a long message after a few lines.
+    # - Value shows what the query measured, rounded, and not C, the rule's condition, which is 1
+    #   for every firing alert. The refId is written only when there are several values. Rules with
+    #   classic_conditions have their value in C0, so only the exact name C is skipped.
+    # - No bold: Slack writes it *so* and Teams **so**, and both use this template.
+    # The title is Grafana's default.title (__subject in the same file), whose "(...)" lists the
+    # common labels that aren't group labels, minus the same three labels and impact, a sentence.
     # Not run through Helm tpl: the braces are Grafana's.
     template: |
-      {{ define "team_notification.title" }}[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ if gt (.Alerts.Resolved | len) 0 }}, RESOLVED:{{ .Alerts.Resolved | len }}{{ end }}{{ end }}] {{ .GroupLabels.SortedPairs.Values | join " " }} {{ with (.CommonLabels.Remove .GroupLabels.Names).Remove (stringSlice "system" "region" "service") }}{{ if . }}({{ .Values | join " " }}){{ end }}{{ end }}{{ end }}
+      {{ define "team_notification.title" }}[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ if gt (.Alerts.Resolved | len) 0 }}, RESOLVED:{{ .Alerts.Resolved | len }}{{ end }}{{ end }}] {{ .GroupLabels.SortedPairs.Values | join " " }} {{ with (.CommonLabels.Remove .GroupLabels.Names).Remove (stringSlice "system" "region" "service" "impact") }}{{ if . }}({{ .Values | join " " }}){{ end }}{{ end }}{{ end }}
 
-      {{ define "team_notification.message" }}{{ if gt (len .Alerts.Firing) 0 }}**Firing**
+      {{ define "team_notification.message" }}{{ if gt (len .Alerts.Firing) 0 }}Firing:
       {{ template "team_notification.alert_list" .Alerts.Firing }}{{ if gt (len .Alerts.Resolved) 0 }}
 
-      {{ end }}{{ end }}{{ if gt (len .Alerts.Resolved) 0 }}**Resolved**
+      {{ end }}{{ end }}{{ if gt (len .Alerts.Resolved) 0 }}Resolved:
       {{ template "team_notification.alert_list" .Alerts.Resolved }}{{ end }}{{ end }}
 
       {{ define "team_notification.alert_list" }}{{ range . }}
-      Value: {{ template "__text_values_list" . }}
-      Labels:
+      {{ with .Annotations.summary }}{{ . }}
+      {{ end }}{{ template "team_notification.value" . }}Labels:
       {{ range .Labels.SortedPairs }}{{ if not (match "^(system|region|service)$" .Name) }} - {{ .Name }} = {{ .Value }}
-      {{ end }}{{ end }}Annotations:
-      {{ range .Annotations.SortedPairs }}{{ if not (match "^(team|effect|event|message)$" .Name) }} - {{ .Name }} = {{ .Value }}
+      {{ end }}{{ end }}{{ with .Annotations.Remove (stringSlice "summary" "team" "effect" "event" "message") }}Annotations:
+      {{ range .SortedPairs }} - {{ .Name }} = {{ .Value }}
       {{ end }}{{ end }}{{ if gt (len .GeneratorURL) 0 }}Source: {{ .GeneratorURL }}
       {{ end }}{{ if gt (len .SilenceURL) 0 }}Silence: {{ .SilenceURL }}
       {{ end }}{{ if gt (len .DashboardURL) 0 }}Dashboard: {{ .DashboardURL }}
       {{ end }}{{ if gt (len .PanelURL) 0 }}Panel: {{ .PanelURL }}
       {{ end }}{{ end }}{{ end }}
+
+      {{ define "team_notification.value" }}{{ $one := false }}{{ $many := false }}{{ range $ref, $v := .Values }}{{ if ne $ref "C" }}{{ $many = $one }}{{ $one = true }}{{ end }}{{ end }}{{ if $one }}Value: {{ $sep := "" }}{{ range $ref, $v := .Values }}{{ if ne $ref "C" }}{{ $sep }}{{ if $many }}{{ $ref }}={{ end }}{{ if ge $v 1000.0 }}{{ printf "%.0f" $v }}{{ else }}{{ printf "%.4g" $v }}{{ end }}{{ $sep = ", " }}{{ end }}{{ end }}
+      {{ end }}{{ end }}

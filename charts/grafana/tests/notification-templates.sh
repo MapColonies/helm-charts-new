@@ -53,15 +53,19 @@ grep -qF 'text: "{{ template \"digest_notification.message\" . }}"' <<<"$dg" || 
 plain=$(cp_block infra-alerts "$out")
 grep -qF 'title: "{{ template \"team_notification.title\" . }}"' <<<"$plain" || fail "slack regular: title must be team_notification"
 grep -qF 'text: "{{ template \"team_notification.message\" . }}"' <<<"$plain" || fail "slack regular: text must be team_notification"
-# team_notification is Grafana's default message minus the external alerting fields
+# team_notification is Grafana's default message minus the external alerting fields, with each
+# alert's summary first and only the measured value
 tm=$(sed -n '/name: team_notification/,$p' files/notification-templates.yaml)
 grep -qF '{{ define "team_notification.message" }}' <<<"$tm" || fail "team_notification.message missing"
 grep -qF '{{ define "team_notification.title" }}' <<<"$tm" || fail "team_notification.title missing"
-grep -qF '.Remove (stringSlice "system" "region" "service")' <<<"$tm" || fail "team_notification.title must drop system, region and service"
+grep -qF '.Remove (stringSlice "system" "region" "service" "impact")' <<<"$tm" || fail "team_notification.title must drop system, region, service and impact"
 grep -qF ', RESOLVED:{{ .Alerts.Resolved | len }}' <<<"$tm" || fail "team_notification.title must keep the RESOLVED count like Grafana's __subject"
 grep -qF 'if not (match "^(system|region|service)$" .Name)' <<<"$tm" || fail "team_notification must skip system, region and service labels"
-grep -qF 'if not (match "^(team|effect|event|message)$" .Name)' <<<"$tm" || fail "team_notification must skip team, effect, event and message"
-for k in GeneratorURL SilenceURL DashboardURL PanelURL __text_values_list; do grep -qF "$k" <<<"$tm" || fail "team_notification must keep $k like Grafana's default"; done
+grep -qF '.Annotations.Remove (stringSlice "summary" "team" "effect" "event" "message")' <<<"$tm" || fail "team_notification must skip team, effect, event, message and the summary it already shows"
+[ "$(grep -A1 -F '{{ define "team_notification.alert_list" }}' <<<"$tm" | tail -1 | sed 's/^ *//')" = '{{ with .Annotations.summary }}{{ . }}' ] || fail "team_notification must start each alert with its summary"
+[ "$(grep -oF 'if ne $ref "C"' <<<"$tm" | wc -l | tr -d ' ')" = 2 ] || fail "team_notification must leave out C (the condition), and only C: classic conditions have their value in C0"
+sed '/^ *#/d' <<<"$tm" | grep -qF '**' && fail "team_notification must not use ** (Slack shows it as text)"
+for k in GeneratorURL SilenceURL DashboardURL PanelURL; do grep -qF "$k" <<<"$tm" || fail "team_notification must keep $k like Grafana's default"; done
 
 # 3. Teams uses message instead of text.
 out=$(render --set grafana.alertingReceiverType=teams)
