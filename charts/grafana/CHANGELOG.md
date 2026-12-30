@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.0](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.3.1...grafana-v2.4.0) (2026-12-30)
+
+
+### 🎉 Features
+
+* **grafana:** let a silent="true" label mute an alert rule ([#288](https://github.com/MapColonies/helm-charts-new/issues/288)) ([c8eca3c](https://github.com/MapColonies/helm-charts-new/commit/c8eca3c53d461710624d9ff86b5def3210d94870))
+
+
+### 🐛 Bug Fixes
+
+* **grafana:** put the summary first in Slack messages and drop the raw query values (MAPCO-10866) ([#319](https://github.com/MapColonies/helm-charts-new/issues/319)) ([5721b00](https://github.com/MapColonies/helm-charts-new/commit/5721b0045e6c44276bc455c0b0afc7b7c5e7721a))
+
 ## [2.3.1](https://github.com/MapColonies/helm-charts-new/compare/grafana-v2.3.0...grafana-v2.3.1) (2026-12-22)
 
 
