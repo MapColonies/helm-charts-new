@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/MapColonies/helm-charts-new/compare/prometheus-v1.3.0...prometheus-v1.4.0) (2026-12-30)
+
+
+### 🎉 Features
+
+* **prometheus:** add Grafana copies of the Prometheus self-monitoring rules (MAPCO-10866) ([#312](https://github.com/MapColonies/helm-charts-new/issues/312)) ([5b1a72e](https://github.com/MapColonies/helm-charts-new/commit/5b1a72e0badee99c34cfe352d2239c85b650f595))
+
 ## [1.3.0](https://github.com/MapColonies/helm-charts-new/compare/prometheus-v1.2.0...prometheus-v1.3.0) (2026-11-26)
 
 
