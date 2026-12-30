@@ -2,8 +2,9 @@
 # (group blackbox_alerts, the same in dev and prod), for the MAPCO-10866 parallel run: same expression,
 # for and texts. It fires for every series its query returns, like Prometheus: C is is_number($A).
 # The severity is templated like the Prometheus rule: critical under 7 days, else warning. Grafana has
-# no $value, so the rule reads $values.A.Value ($$ is a literal $ in a provisioned label). Placeholders
-# are filled in by templates/alerts.yaml.
+# no $value, so the rule reads $values.A.Value ($$ is a literal $ in a provisioned label); without
+# "and $$values.A" the label would be the template's own text when the query fails (DatasourceError).
+# Placeholders are filled in by templates/alerts.yaml.
 apiVersion: 1
 groups:
   - orgId: 1
@@ -34,7 +35,7 @@ groups:
         execErrState: Error
         for: 90s
         labels:
-          severity: '{{ if lt $$values.A.Value 604800.0 }}critical{{ else }}warning{{ end }}'
+          severity: '{{ if and $$values.A (lt $$values.A.Value 604800.0) }}critical{{ else }}warning{{ end }}'
           alert_team: "__ALERT_TEAM__"
           service: "__SERVICE__"
           system: "__SYSTEM__"
