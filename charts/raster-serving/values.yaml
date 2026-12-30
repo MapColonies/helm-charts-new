@@ -252,7 +252,9 @@ pp-geoserver:
 # Grafana dashboards
 # ====================================================================================================
 # Every JSON file in files/dashboards, loaded by the Grafana dashboards sidecar.
+# To turn off a single one, set <file name without .json>.enabled to false, e.g. mapproxy.enabled.
 dashboards:
+  # Main switch for all dashboards.
   # Enable in one environment per Grafana: a Grafana that watches several namespaces
   # (integration and prod) would otherwise get every dashboard twice with the same UID.
   enabled: false
@@ -269,6 +271,7 @@ dashboards:
   # UID of the Grafana Loki datasource with the pod logs (error tiles and links to the logs)
   lokiDatasourceUid: aerw3p4zssr28c
   mapproxy:
+    enabled: true
     # Response time ranges for the "requests by response time" and QoS panels, in ms:
     # low is 0 to lowMaxMs, mid is lowMaxMs to midMaxMs, high is anything slower.
     # Counts are exact when a limit is also a bucket of the request_duration_seconds metrics

@@ -1,7 +1,8 @@
 {{- /*
 Grafana dashboards from files/dashboards/*.json, loaded by Grafana's dashboards sidecar
 (label mapcolonies.io/grafana-dashboards). To add a dashboard, add its JSON file there;
-the __PLACEHOLDER__ values below work in every file.
+the __PLACEHOLDER__ values below work in every file. dashboards.<file name>.enabled: false
+turns off a single dashboard; without that setting it is on.
 */}}
 {{- $dashboards := .Values.dashboards | default dict }}
 {{- if $dashboards.enabled }}
@@ -24,6 +25,14 @@ the __PLACEHOLDER__ values below work in every file.
   "__MID_MAX_DOUBLE_MS__" (mulf $mid 2 | toString)
   "__MID_MAX_SECONDS__" (divf $mid 1000 | toString)
 }}
+{{- $paths := list }}
+{{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
+{{- $config := get $dashboards (base $path | trimSuffix ".json") | default dict }}
+{{- if ternary $config.enabled true (hasKey $config "enabled") }}
+{{- $paths = append $paths $path }}
+{{- end }}
+{{- end }}
+{{- if $paths }}
 {{- $uids := dict }}
 apiVersion: v1
 kind: ConfigMap
@@ -35,7 +44,7 @@ metadata:
   annotations:
     mapcolonies.io/grafana-dashboards-folder: {{ required "dashboards.folder is required" $dashboards.folder | quote }}
 data:
-{{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
+{{- range $path := $paths }}
 {{- $json := $.Files.Get $path }}
 {{- range $placeholder, $value := $placeholders }}
 {{- $json = $json | replace $placeholder $value }}
@@ -54,5 +63,6 @@ data:
 {{- $_ := set $uids $uid $path }}
   {{ base $path }}: |-
 {{ $json | indent 4 }}
+{{- end }}
 {{- end }}
 {{- end }}
