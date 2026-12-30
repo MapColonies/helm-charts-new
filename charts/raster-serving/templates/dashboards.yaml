@@ -1,0 +1,58 @@
+{{- /*
+Grafana dashboards from files/dashboards/*.json, loaded by Grafana's dashboards sidecar
+(label mapcolonies.io/grafana-dashboards). To add a dashboard, add its JSON file there;
+the __PLACEHOLDER__ values below work in every file.
+*/}}
+{{- $dashboards := .Values.dashboards | default dict }}
+{{- if $dashboards.enabled }}
+{{- $ranges := $dashboards.mapproxy.latencyRanges }}
+{{- $low := float64 $ranges.lowMaxMs }}
+{{- $mid := float64 $ranges.midMaxMs }}
+{{- if or (le $low 0.0) (ge $low $mid) }}
+{{- fail "dashboards.mapproxy.latencyRanges: lowMaxMs must be above 0 and below midMaxMs" }}
+{{- end }}
+{{- $placeholders := dict
+  "__PROMETHEUS_DATASOURCE_UID__" (required "dashboards.prometheusDatasourceUid is required" $dashboards.prometheusDatasourceUid)
+  "__KUBERNETES_DATASOURCE_UID__" (required "dashboards.kubernetesDatasourceUid is required" $dashboards.kubernetesDatasourceUid)
+  "__LOKI_DATASOURCE_UID__" (required "dashboards.lokiDatasourceUid is required" $dashboards.lokiDatasourceUid)
+  "__DEFAULT_NAMESPACE__" ($dashboards.defaultNamespace | default .Release.Namespace)
+  "__LOW_MAX_MS__" (toString $low)
+  "__LOW_MAX_HALF_MS__" (divf $low 2 | toString)
+  "__LOW_MAX_SECONDS__" (divf $low 1000 | toString)
+  "__MID_MAX_MS__" (toString $mid)
+  "__MID_MAX_HALF_MS__" (divf $mid 2 | toString)
+  "__MID_MAX_DOUBLE_MS__" (mulf $mid 2 | toString)
+  "__MID_MAX_SECONDS__" (divf $mid 1000 | toString)
+}}
+{{- $uids := dict }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-dashboards
+  namespace: {{ $dashboards.namespace | default .Release.Namespace }}
+  labels:
+    mapcolonies.io/grafana-dashboards: "true"
+  annotations:
+    mapcolonies.io/grafana-dashboards-folder: {{ required "dashboards.folder is required" $dashboards.folder | quote }}
+data:
+{{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
+{{- $json := $.Files.Get $path }}
+{{- range $placeholder, $value := $placeholders }}
+{{- $json = $json | replace $placeholder $value }}
+{{- end }}
+{{- $parsed := fromJson $json }}
+{{- if hasKey $parsed "Error" }}
+{{- fail (printf "%s: invalid JSON" $path) }}
+{{- end }}
+{{- if regexMatch "__[A-Z][A-Z_]*__" $json }}
+{{- fail (printf "%s: placeholder %s left after rendering" $path (regexFind "__[A-Z][A-Z_]*__" $json)) }}
+{{- end }}
+{{- $uid := required (printf "%s: uid is required" $path) $parsed.uid }}
+{{- if hasKey $uids $uid }}
+{{- fail (printf "%s: uid %s is already used by %s" $path $uid (get $uids $uid)) }}
+{{- end }}
+{{- $_ := set $uids $uid $path }}
+  {{ base $path }}: |-
+{{ $json | indent 4 }}
+{{- end }}
+{{- end }}

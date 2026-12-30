@@ -246,3 +246,33 @@ pp-geoserver:
       image:
         repository: common/nginx/nginx-prometheus-exporter
         tag: 1.4.1
+
+
+# ====================================================================================================
+# Grafana dashboards
+# ====================================================================================================
+# Every JSON file in files/dashboards, loaded by the Grafana dashboards sidecar.
+dashboards:
+  # Enable in one environment per Grafana: a Grafana that watches several namespaces
+  # (integration and prod) would otherwise get every dashboard twice with the same UID.
+  enabled: false
+  # Grafana folder (sidecar folder annotation). "/" nests folders
+  folder: Raster
+  # Namespace for the ConfigMap. Must be one the Grafana sidecar watches. Empty = release namespace
+  namespace: ""
+  # Namespace selected when a dashboard opens. Empty = release namespace
+  defaultNamespace: ""
+  # UID of the Grafana Prometheus datasource with the service metrics
+  prometheusDatasourceUid: prometheus
+  # UID of the Grafana Prometheus datasource with container CPU and memory (pods tables)
+  kubernetesDatasourceUid: cexc82qu1ko3kc
+  # UID of the Grafana Loki datasource with the pod logs (error tiles and links to the logs)
+  lokiDatasourceUid: aerw3p4zssr28c
+  mapproxy:
+    # Response time ranges for the "requests by response time" and QoS panels, in ms:
+    # low is 0 to lowMaxMs, mid is lowMaxMs to midMaxMs, high is anything slower.
+    # Counts are exact when a limit is also a bucket of the request_duration_seconds metrics
+    # (5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000 or 10000 ms), otherwise estimated.
+    latencyRanges:
+      lowMaxMs: 100
+      midMaxMs: 500
