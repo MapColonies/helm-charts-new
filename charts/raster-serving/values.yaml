@@ -255,9 +255,10 @@ pp-geoserver:
 # To turn off a single one, set <file name without .json>.enabled to false, e.g. mapproxy.enabled.
 dashboards:
   # Main switch for all dashboards.
-  # Enable in one environment per Grafana: a Grafana that watches several namespaces
-  # (integration and prod) would otherwise get every dashboard twice with the same UID.
-  enabled: false
+  # Keep it on in only one environment per Grafana and set it to false in the others: a Grafana that
+  # watches several namespaces (integration and prod) would otherwise get every dashboard twice
+  # with the same UID.
+  enabled: true
   # Grafana folder (sidecar folder annotation). "/" nests folders
   folder: Raster
   # Namespace for the ConfigMap. Must be one the Grafana sidecar watches. Empty = release namespace
