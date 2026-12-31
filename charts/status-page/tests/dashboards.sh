@@ -93,8 +93,8 @@ jq -e '[.panels[] | select(.title == "Services with downtime") | .fieldConfig.de
 jq -e '[.links[] | select(.url? == "/d/status-overview")] | length == 1' <<<"$json" >/dev/null || fail "$file: no link to the overview"
 
 # 4. the overview: every up selector keeps the environments' namespaces, and every query with one
-#    keeps the selected environment (status_env); team tiles, endpoints and the uptime table open the
-#    team dashboard with the team, environment and time range
+#    keeps the selected environment (status_env); team tiles and endpoints open the team dashboard
+#    with the team, environment and time range; it shows the current state, so no time picker
 json=$(dashboard_json status-overview.json <<<"$out")
 e=$(exprs <<<"$json")
 [ -z "$(up_selectors <<<"$e" | grep -vF 'namespace=~".*"' || true)" ] \
@@ -102,8 +102,10 @@ e=$(exprs <<<"$json")
 [ -z "$(grep -F 'up{mapcolonies_io_owner' <<<"$e" | grep -vF 'and on (status_env) label_replace(vector(1), "status_env", "${environment:text}", "", "")' || true)" ] \
   || fail "overview: a query with an up selector without the Environment filter"
 jq -e '[.. | objects | .url? | strings | select(startswith("/d/status-team?var-team=$")
-  and contains("${environment:queryparam}") and contains("${__url_time_range}"))] | length >= 3' <<<"$json" >/dev/null \
-  || fail "overview: team tiles, endpoints and the uptime table must link to the team dashboard"
+  and contains("${environment:queryparam}") and contains("${__url_time_range}"))] | length >= 2' <<<"$json" >/dev/null \
+  || fail "overview: team tiles and endpoints must link to the team dashboard"
+jq -e '.timepicker.hidden == true and ([.panels[] | select(.title | test("[Uu]ptime"))] | length == 0)' <<<"$json" >/dev/null \
+  || fail "overview: shows the current state only (no time picker, no uptime; uptime is on the team page)"
 jq -e '[.. | objects | .url? | strings | select(startswith("/d/") and (startswith("/d/status-team") | not))] | length == 0' <<<"$json" >/dev/null \
   || fail "overview: unexpected dashboard link"
 
