@@ -42,7 +42,7 @@ for r in rules:
     assert r["labels"]["alert_team"] == "infra" and r["labels"]["service"] == "Certificate expiration", r["labels"]
     # SSLCertExpiringSoon templates its severity like the Prometheus rule; Grafana gets $values
     if r["title"] == "SSLCertExpiringSoon":
-        assert r["labels"]["severity"] == "{{ if lt $$values.A.Value 604800.0 }}critical{{ else }}warning{{ end }}", r["labels"]
+        assert r["labels"]["severity"] == "{{ if and $$values.A (lt $$values.A.Value 604800.0) }}critical{{ else }}warning{{ end }}", r["labels"]
     else:
         assert r["labels"]["severity"] in ("critical", "warning", "info"), r["labels"]
     assert not any(re.search(r"\$value\b(?!s)", v) for v in list(r["annotations"].values()) + list(r["labels"].values())), \
@@ -66,7 +66,7 @@ grep -q '__[A-Z][A-Z_]*__' <<<"$file" && fail "a placeholder was not replaced"
 # ($$ is a literal $, used by the templated severity)
 # shellcheck disable=SC2016
 bad=$(grep -n '\$' <<<"$file" | grep -vE '^[0-9]+: *(#|summary: |description: |event: |message: )|^[0-9]+: *expression: is_number\(\$A\)$' \
-  | grep -vF "severity: '{{ if lt \$\$values.A.Value 604800.0 }}critical{{ else }}warning{{ end }}'" || true)
+  | grep -vF "severity: '{{ if and \$\$values.A (lt \$\$values.A.Value 604800.0) }}critical{{ else }}warning{{ end }}'" || true)
 [ -z "$bad" ] || fail "\$ outside annotations and query models: $bad"
 
 # 3. system and region from alerts.*, else global.alerting.* (as site-values passes it); alerts.* wins;
