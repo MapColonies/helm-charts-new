@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/MapColonies/helm-charts-new/compare/minio-monitoring-v1.0.1...minio-monitoring-v1.0.2) (2026-12-31)
+
+
+### 🐛 Bug Fixes
+
+* **minio-monitoring:** keep a valid severity when the capacity query fails (MAPCO-10866) ([#316](https://github.com/MapColonies/helm-charts-new/issues/316)) ([ed3e7f9](https://github.com/MapColonies/helm-charts-new/commit/ed3e7f91c2b9941845ed5e9285072abb3f3e5816))
+
 ## [1.0.1](https://github.com/MapColonies/helm-charts-new/compare/minio-monitoring-v1.0.0...minio-monitoring-v1.0.1) (2026-12-28)
 
 
