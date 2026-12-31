@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.3](https://github.com/MapColonies/helm-charts-new/compare/postgres-exporter-v1.1.2...postgres-exporter-v1.1.3) (2026-12-31)
+
+
+### 🐛 Bug Fixes
+
+* **postgres-exporter:** keep a valid severity when the connections query fails (MAPCO-10866) ([#318](https://github.com/MapColonies/helm-charts-new/issues/318)) ([8f9aa90](https://github.com/MapColonies/helm-charts-new/commit/8f9aa90d040e70d4cb7faf8edb541a0801727a24))
+
 ## [1.1.2](https://github.com/MapColonies/helm-charts-new/compare/postgres-exporter-v1.1.1...postgres-exporter-v1.1.2) (2026-12-28)
 
 
