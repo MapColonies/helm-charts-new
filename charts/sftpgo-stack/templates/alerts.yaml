@@ -3,7 +3,8 @@ Grafana alert rules for the SFTP storage, loaded by Grafana's alerts sidecar (la
 The rule files use Grafana's own {{ }} templates, so they are not run through tpl. Instead the
 placeholders are replaced: __ALERT_TEAM__ with alerts.team (also the UID prefix), __FOLDER__ with
 <alerts.team>/<alerts.component>, __SERVICE__ with alerts.component, __TEAM_TITLE__ with
-alerts.teamTitle, __DATASOURCE_UID__ with alerts.prometheusDatasourceUid, __NAMESPACE__ with the
+alerts.teamTitle, __DATASOURCE_UID__ with alerts.prometheusDatasourceUid, else
+dashboards.prometheusDatasourceUid, __NAMESPACE__ with the
 release namespace, __MOUNTPOINT__ with dashboards.mountpoint, __NODE_EXPORTER__ with the
 node-exporter deployment's name, and __SYSTEM__ and __REGION__ with alerts.system and alerts.region, else global.alerting.system and
 global.alerting.region (a rule gets no such label while the value is empty).
@@ -24,9 +25,9 @@ alerts off has to delete them (like gatekeeper-constraints' daily report rules).
 {{- if not (regexMatch "^[A-Za-z0-9]([A-Za-z0-9 _-]*[A-Za-z0-9_-])?$" $teamTitle) }}
 {{- fail (printf "alerts.teamTitle must be a team name like \"Infra\" (letters, digits, space, - and _, not starting or ending with a space), got %q" $teamTitle) }}
 {{- end }}
-{{- $dsUid := toString .Values.alerts.prometheusDatasourceUid }}
+{{- $dsUid := toString (.Values.alerts.prometheusDatasourceUid | default .Values.dashboards.prometheusDatasourceUid | default "") }}
 {{- if not (regexMatch "^[A-Za-z0-9_-]+$" $dsUid) }}
-{{- fail (printf "alerts.prometheusDatasourceUid must be a Grafana datasource UID (letters, digits, - and _), got %q" $dsUid) }}
+{{- fail (printf "alerts.prometheusDatasourceUid (empty: dashboards.prometheusDatasourceUid) must be a Grafana datasource UID (letters, digits, - and _), got %q" $dsUid) }}
 {{- end }}
 {{- $mountpoint := toString .Values.dashboards.mountpoint }}
 {{- if not (regexMatch "^/[A-Za-z0-9/_-]*$" $mountpoint) }}

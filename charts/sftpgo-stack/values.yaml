@@ -92,7 +92,7 @@ alerts:
   # Letters, digits, ., - and _ only.
   system: ""
   region: ""
-  # UID of the Grafana Prometheus datasource the rules query: the Prometheus that scrapes the
-  # node-exporter and holds the Prometheus copies of these rules. The rules watch
-  # dashboards.mountpoint in the release namespace.
-  prometheusDatasourceUid: prometheus
+  # UID of the Grafana Prometheus datasource the rules query. Empty = use
+  # dashboards.prometheusDatasourceUid. The rules watch dashboards.mountpoint in the release
+  # namespace.
+  prometheusDatasourceUid: ""

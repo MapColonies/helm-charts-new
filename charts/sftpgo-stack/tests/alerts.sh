@@ -92,13 +92,17 @@ grep -q '^          - uid: "3d-LowStorageAzure"$' <<<"$out" || fail "the UID pre
 grep -q '^        folder: "3d/SFTPGo"$' <<<"$out" || fail "the folder must follow alerts.team"
 [ "$(grep -c '^              team: "3D"$' <<<"$out")" = "$rules" ] || fail "team must follow alerts.teamTitle"
 [ "$(grep -c '^                datasourceUid: "prom-2"$' <<<"$out")" = "$rules" ] || fail "datasourceUid must follow alerts.prometheusDatasourceUid"
+out=$(render --set alerts.enabled=true --set dashboards.prometheusDatasourceUid=prom-3)
+[ "$(grep -c '^                datasourceUid: "prom-3"$' <<<"$out")" = "$rules" ] || fail "datasourceUid must fall back to dashboards.prometheusDatasourceUid"
+out=$(render --set alerts.enabled=true --set dashboards.prometheusDatasourceUid=prom-3 --set alerts.prometheusDatasourceUid=prom-2)
+[ "$(grep -c '^                datasourceUid: "prom-2"$' <<<"$out")" = "$rules" ] || fail "alerts.prometheusDatasourceUid must win over dashboards.prometheusDatasourceUid"
 out=$(helm template sftp-2 "$tmp/sftpgo-stack" --namespace files --show-only templates/alerts.yaml --set alerts.enabled=true --set dashboards.mountpoint=/data)
 [ "$(grep -o '{mountpoint="/data", namespace="files"}' <<<"$out" | wc -l | tr -d ' ')" = 5 ] || fail "every selector must follow the release namespace and dashboards.mountpoint"
 grep -q 'restart deploy/sftp-2-node-exporter in files' <<<"$out" || fail "the restart hint must follow the release"
 grep -q '/mnt\|infra-x\|infra-sftpgo' <<<"$out" && fail "the default mountpoint, namespace or release is left in the rules"
 
 # 5. bad values fail the render
-for bad in "alerts.team=Infra" "alerts.component=a/b" "alerts.prometheusDatasourceUid=a b" "alerts.system=a\"b" \
+for bad in "alerts.team=Infra" "alerts.component=a/b" "alerts.prometheusDatasourceUid=a b" "dashboards.prometheusDatasourceUid=" "alerts.system=a\"b" \
            "dashboards.mountpoint=mnt" "alerts.team=a-team-name-that-is-far-too-long"; do
   render --set alerts.enabled=true --set "$bad" >/dev/null && fail "--set $bad must fail the render"
 done
