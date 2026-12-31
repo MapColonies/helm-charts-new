@@ -48,7 +48,7 @@ for r in rules:
     assert len(r["uid"]) <= 40
     assert r["labels"]["alert_team"] == "infra" and r["labels"]["service"] == "MinIO", r["labels"]
     # the capacity rule templates its severity like the Prometheus rule; Grafana gets $values
-    templated = "{{ if gt $$values.A.Value 90.0 }}critical{{ else }}warning{{ end }}"
+    templated = "{{ if and $$values.A (gt $$values.A.Value 90.0) }}critical{{ else }}warning{{ end }}"
     if r["uid"] == "infra-Minio-capacity":
         assert r["labels"]["severity"] == templated, r["labels"]
     else:
@@ -71,7 +71,7 @@ PY
 grep -q '__[A-Z][A-Z_]*__' <<<"$file" && fail "a placeholder was not replaced"
 # Grafana expands $ everywhere except annotations and query models; the guard rejects it elsewhere
 # ($$ is a literal $, used by the templated severity)
-bad=$(grep -n '\$' <<<"$file" | grep -vE '^[0-9]+: *(#|summary: |description: |event: |message: |summary_he: )|^[0-9]+: *expression: is_number\(\$A\)$' | grep -vF "severity: '{{ if gt \$\$values.A.Value 90.0 }}critical{{ else }}warning{{ end }}'" || true)
+bad=$(grep -n '\$' <<<"$file" | grep -vE '^[0-9]+: *(#|summary: |description: |event: |message: |summary_he: )|^[0-9]+: *expression: is_number\(\$A\)$' | grep -vF "severity: '{{ if and \$\$values.A (gt \$\$values.A.Value 90.0) }}critical{{ else }}warning{{ end }}'" || true)
 [ -z "$bad" ] || fail "\$ outside annotations and query models: $bad"
 
 # 3. system and region from global.alerting, as site-values passes it; alerts.* wins
