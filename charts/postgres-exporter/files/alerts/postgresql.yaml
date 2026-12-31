@@ -3,8 +3,9 @@
 # $value written as $values.A.Value. Each fires for every series its query returns, like Prometheus:
 # C is is_number($A). PostgreSQLHighConnectionsAzure has the expression of Prometheus's recording rule
 # pg:connection_usage_percent inlined, so it doesn't depend on a Prometheus rule, and templates its
-# severity like the Prometheus rule ($$ is a literal $ in provisioned files). Placeholders are filled
-# in by templates/alerts.yaml.
+# severity like the Prometheus rule ($$ is a literal $ in provisioned files); without "and $$values.A"
+# the label would be the template's own text when the query fails (DatasourceError). Placeholders are
+# filled in by templates/alerts.yaml.
 apiVersion: 1
 groups:
   - orgId: 1
@@ -75,7 +76,7 @@ groups:
         execErrState: Error
         for: 3m
         labels:
-          severity: '{{ if ge $$values.A.Value 100.0 }}critical{{ else }}warning{{ end }}'
+          severity: '{{ if and $$values.A (ge $$values.A.Value 100.0) }}critical{{ else }}warning{{ end }}'
           alert_team: "__ALERT_TEAM__"
           service: "__SERVICE__"
           system: "__SYSTEM__"
