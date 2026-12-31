@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/MapColonies/helm-charts-new/compare/sftpgo-stack-v1.3.1...sftpgo-stack-v1.4.0) (2026-12-31)
+
+
+### 🎉 Features
+
+* **sftpgo-stack:** add Grafana copies of the Prometheus SFTP storage rules (MAPCO-10866) ([#314](https://github.com/MapColonies/helm-charts-new/issues/314)) ([b8a6bfa](https://github.com/MapColonies/helm-charts-new/commit/b8a6bfa3daba3e8095d07325854d989e963e5891))
+
 ## [1.3.1](https://github.com/MapColonies/helm-charts-new/compare/sftpgo-stack-v1.3.0...sftpgo-stack-v1.3.1) (2026-11-25)
 
 
