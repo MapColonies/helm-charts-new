@@ -1,6 +1,6 @@
 {
     "charts/openshift-routes": "1.0.2",
-    "charts/sftpgo-stack": "1.3.1",
+    "charts/sftpgo-stack": "1.4.0",
     "charts/alloy": "1.7.0",
     "charts/grafana": "2.4.0",
     "charts/keycloak": "1.1.1",
