@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/MapColonies/helm-charts-new/compare/cert-exporter-v1.2.0...cert-exporter-v1.2.1) (2026-12-31)
+
+
+### 🐛 Bug Fixes
+
+* **cert-exporter:** keep a valid severity when the certificate query fails (MAPCO-10866) ([#317](https://github.com/MapColonies/helm-charts-new/issues/317)) ([50c68ee](https://github.com/MapColonies/helm-charts-new/commit/50c68eeaae521b2734588e1ab1ace62a7a89f418))
+
 ## [1.2.0](https://github.com/MapColonies/helm-charts-new/compare/cert-exporter-v1.1.0...cert-exporter-v1.2.0) (2026-12-27)
 
 
